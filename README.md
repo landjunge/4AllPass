@@ -301,6 +301,7 @@ cd frontend && npm run test:e2e:user-watch
 ### Technische Dokumentation
 
 - [Dokumentationsübersicht](docs/README.md)
+- [UI-Schema / UI implementation contract](docs/UI-SCHEMA.md)
 - [Sicherheitsgrenze](docs/security-boundary.md)
 - [Bedrohungsmodell](docs/threat-model.md)
 - [Vault-Protokoll](docs/vault-protocol.md)

@@ -44,6 +44,7 @@ Vier veröffentlichte Installationsdateien der Version 0.1.2-rc.3 sind direkt ve
 ## Dokumentation
 
 [Haupt-README mit deutscher und englischer Dokumentation](README.md)
+· [UI-Schema](docs/UI-SCHEMA.md)
 
 ## Lizenz
 

@@ -3,6 +3,8 @@
 **Status:** Flächenkarte für Grok Build. Keine Spec.  
 **Shape:** [`architecture.md`](architecture.md). **Was läuft:** [`security-boundary.md`](security-boundary.md).
 
+Der aktuelle Layout-, Navigations- und Fokusvertrag steht im [UI-Schema](UI-SCHEMA.md).
+
 Eine View = ein Kasten. Zahl = Fläche. Ein Satz daneben. HTML-Wireframe öffnen (Gnom-Hub-V1-Grau, nummeriert): [screenshots/index.html](screenshots/index.html).
 
 ---

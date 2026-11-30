@@ -78,7 +78,7 @@ Package checks include sidecar startup and the machine-access denial cases. Inde
 ## Installation
 
 1. If upgrading from an earlier preview, read the security notice above first. Create an encrypted backup before updating.
-2. Download the appropriate package from the buttons above or the release and compare the SHA-256 checksum. Use the matching DMG on macOS, x64 Setup on Windows, or x64 AppImage on Linux. macOS may ask for **Control-click → Open** on the first launch of the ad-hoc signed app.
+2. Download the appropriate package from the buttons above or the release and compare the SHA-256 checksum. Use the matching DMG on macOS, x64 Setup on Windows, or x64 AppImage on Linux. If macOS blocks the ad-hoc-signed app on first launch after you have verified its source and SHA-256 checksum, choose **System Settings → Privacy & Security → Open Anyway** for this app. [Apple instructions](https://support.apple.com/en-us/102445)
 3. Open 4AllPass and create a local vault or open your existing vault. [Terminal installation and updates](docs/install-terminal.md)
 
 ## Documentation

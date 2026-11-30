@@ -67,7 +67,7 @@ Die Paketprüfungen belegen unter anderem Sidecar-Start und die vorgesehenen Abl
 ## Installation
 
 1. Lies bei einem Wechsel von einer älteren Vorabversion zuerst den Sicherheitshinweis oben. Lege vor der Aktualisierung eine verschlüsselte Sicherung an.
-2. Lade das passende Paket über die Schaltflächen oben oder über das Release und vergleiche die SHA-256-Prüfsumme. Nutze auf macOS das passende DMG, auf Windows das x64-Setup und unter Linux das x64-AppImage. Für die ad-hoc signierte macOS-App kann beim ersten Start **Rechtsklick → Öffnen** nötig sein.
+2. Lade das passende Paket über die Schaltflächen oben oder über das Release und vergleiche die SHA-256-Prüfsumme. Nutze auf macOS das passende DMG, auf Windows das x64-Setup und unter Linux das x64-AppImage. Wenn macOS die ad-hoc signierte App beim ersten Öffnen trotz geprüfter Quelle und SHA-256-Prüfsumme blockiert, wähle für diese App unter **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**. [Apple-Anleitung](https://support.apple.com/en-us/102445)
 3. Öffne 4AllPass und lege einen lokalen Tresor an oder öffne deinen bestehenden Tresor. [Terminal-Installation und Aktualisierung](docs/install-terminal.md)
 
 ## Dokumentation

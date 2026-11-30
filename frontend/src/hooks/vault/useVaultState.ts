@@ -1,5 +1,5 @@
 import { LineError, type Line } from "../../lib/copy-mode.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { generatePassword } from "../../lib/entries.ts";
 import type { BrowserLoginRow } from "../../lib/import.ts";
 import { applyTemplate, BUILTIN_TEMPLATES, parseProviderTemplate } from "../../lib/providers.ts";
@@ -57,6 +57,8 @@ const rotationUnchangedNotice: Line = {
   en: "Identical to the previous key. Was a new one actually created at the provider?",
 };
 
+const emptyEntries: VaultEntry[] = [];
+
 export function useVaultState() {
   const { vault, saveEntries } = useApp();
   const { t } = useCopy();
@@ -103,8 +105,10 @@ export function useVaultState() {
     setTrashRetentionDaysState(vaultId ? getTrashRetentionDays(vaultId) : null);
   }, [vaultId]);
 
-  const allEntries = vault?.entries ?? [];
-  const entries = activeEntries(allEntries);
+  const allEntries = vault?.entries ?? emptyEntries;
+  // Cleanup previews bind to the entry array. Presentation updates such as
+  // leak-check status must leave that binding intact for the current vault.
+  const entries = useMemo(() => activeEntries(allEntries), [allEntries]);
   const trashEntries = trashedEntries(allEntries);
   const selected = entries.find((entry) => entry.id === selectedId) ?? null;
 

@@ -60,12 +60,6 @@ header {
   margin: 0 auto 8px;
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .family-product-header {
   flex: 1 1 auto;
   display: flex;
@@ -90,16 +84,6 @@ header {
   font-size: var(--text-sm);
   letter-spacing: 0.04em;
   padding: 3px 9px;
-}
-
-.lang-switch button.is-current {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.lock-pill {
-  font-size: var(--text-sm);
-  color: var(--muted);
 }
 
 main {
@@ -879,7 +863,6 @@ form.banner {
 .row.active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg-panel));
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .row-main {

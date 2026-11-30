@@ -21,8 +21,8 @@ export function VaultDetailEmpty({ onAdd }: { onAdd: (kind?: EntryKind) => void 
       <h3>{t({ de: "Welchen Zugang suche ich?", en: "Which login am I looking for?" })}</h3>
       <p className="muted">
         {t({
-          de: "Links die Liste. Login, API-Key oder Server-Zugang rechts öffnen.",
-          en: "List on the left. Open a login, API key, or server login on the right.",
+          de: "Wähle einen Login, API-Key oder Server-Zugang aus der Liste.",
+          en: "Choose a login, API key, or server login from the list.",
         })}
       </p>
       <p className="hint">

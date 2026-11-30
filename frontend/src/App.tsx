@@ -48,36 +48,38 @@ export function App(): ReactNode {
           <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
         </span>
         <FamilyProductHeader />
-        <LanguageSwitch />
-        {email ? (
-          <div className="header-actions">
-            {email === "local@127.0.0.1" ? null : (
-              <span className="muted small" data-testid="account-email">
-                {email}
+        <div className="header-utilities">
+          <LanguageSwitch />
+          {email ? (
+            <div className="header-actions">
+              {email === "local@127.0.0.1" ? null : (
+                <span className="muted small header-account" data-testid="account-email">
+                  {email}
+                </span>
+              )}
+              <span className="sr-only" data-testid="lock-state" aria-hidden="true">
+                {lockState}
               </span>
-            )}
-            <span className="sr-only" data-testid="lock-state">
-              {lockState}
-            </span>
-            {vaults.length > 0 ? (
-              <span className="lock-pill" aria-hidden="true">
-                {lockState === "UNLOCKED"
-                  ? t({ de: "🔓 Tresor geöffnet", en: "Vault open" })
-                  : t({ de: "🔒 Gesperrt", en: "Locked" })}
-              </span>
-            ) : null}
-            {lockState === "UNLOCKED" ? (
-              <button type="button" className="secondary" onClick={lock} data-testid="lock">
-                {t({ de: "Sperren", en: "Lock" })}
-              </button>
-            ) : null}
-            {email !== "local@127.0.0.1" ? (
-              <button type="button" className="link" onClick={() => void signOut()}>
-                {t({ de: "Abmelden", en: "Sign out" })}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+              {vaults.length > 0 ? (
+                <span className="lock-indicator" data-open={lockState === "UNLOCKED"}>
+                  {lockState === "UNLOCKED"
+                    ? t({ de: "Tresor geöffnet", en: "Vault open" })
+                    : t({ de: "Gesperrt", en: "Locked" })}
+                </span>
+              ) : null}
+              {lockState === "UNLOCKED" ? (
+                <button type="button" className="secondary" onClick={lock} data-testid="lock">
+                  {t({ de: "Sperren", en: "Lock" })}
+                </button>
+              ) : null}
+              {email !== "local@127.0.0.1" ? (
+                <button type="button" className="link" onClick={() => void signOut()}>
+                  {t({ de: "Abmelden", en: "Sign out" })}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </header>
 
       {error ? (

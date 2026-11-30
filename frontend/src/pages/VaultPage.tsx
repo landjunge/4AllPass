@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useApp } from "../state/app-state.tsx";
 import { RecoveryMasterDialog } from "../components/RecoveryMasterDialog.tsx";
 import { AccessBrokerHost } from "../components/AccessBrokerHost.tsx";
@@ -24,8 +24,15 @@ export function VaultPage(): ReactNode {
   const vault = useVaultState();
   const search = useVaultSearch(vault.entries);
   const health = useVaultHealth(vault.entries);
+  const detailRef = useRef<HTMLElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
 
   if (!vault.vault) return null;
+
+  const startNew: typeof vault.startNew = (kind) => {
+    detailTrigger.current = null;
+    vault.startNew(kind);
+  };
 
   return (
     <div className="vault">
@@ -38,126 +45,146 @@ export function VaultPage(): ReactNode {
         }}
       /> : null}
       <AccessBrokerHost entries={vault.entries} />
-      <VaultTabs
-        tab={vault.tab}
-        revision={vault.vault.revision}
-        vaultKeyVersion={vault.vault.vaultKeyVersion}
-        onChange={vault.setTab}
-      />
-
-      {vault.tab === "settings" ? (
-        <VaultSettings
-          pane={vault.settingsPane}
-          onPaneChange={vault.setSettingsPane}
+      <div className="vault-workspace">
+        <VaultTabs
+          tab={vault.tab}
           revision={vault.vault.revision}
           vaultKeyVersion={vault.vault.vaultKeyVersion}
-          entries={vault.entries}
-          health={health.health}
-          leakCheckStatus={health.leakCheckStatus}
-          trashEntries={vault.trashEntries}
-          trashBusy={vault.busy}
-          trashRetentionDays={vault.trashRetentionDays}
-          onRestoreTrashEntry={(entry) => void vault.restoreTrashEntry(entry)}
-          onPurgeTrashEntry={(entry) => void vault.purgeTrashEntry(entry)}
-          onTrashRetentionDaysChange={vault.setTrashRetentionDays}
-          onApplyCleanup={vault.applyVaultCleanup}
-          onEditEntry={(entry) => {
-            vault.setTab("entries");
-            vault.startEdit(entry);
-          }}
+          onChange={vault.setTab}
         />
-      ) : vault.tab === "access" ? (
-        <AccessPanel entries={vault.entries} onSeedDemo={() => vault.seedAccessDemo()} />
-      ) : (
-        <>
-          {vault.tab === "browser" || (vault.tab === "entries" && vault.onboarding) ? (
-            vault.tab === "entries" && vault.onboarding ? (
-              <OnboardingWizard
-                vaultId={vault.vault.vaultId}
-                onLogins={vault.ingestBrowserLogins}
-                onEnsureDemoLogin={() => vault.ensureDemoLogin()}
-                onDone={vault.finishOnboarding}
-              />
-            ) : (
-              <section className="browser-area" data-testid="browser-area">
-                <BrowserCards
-                  vaultId={vault.vault.vaultId}
-                  onLogins={vault.ingestBrowserLogins}
-                  onEnsureDemoLogin={() => vault.ensureDemoLogin()}
-                />
-              </section>
-            )
-          ) : null}
-          {vault.tab === "entries" && !vault.onboarding ? (
-            <div className="columns vault-desk">
-              <section className="card list">
-                <VaultHeader
-                  count={vault.entries.length}
-                  score={health.score}
-                  health={health.health}
-                  entries={vault.entries}
-                  onShowWeak={() => search.setKind("weak")}
-                />
-                <VaultSearchAndFilters
-                  query={search.query}
-                  kind={search.kind}
-                  onQueryChange={search.setQuery}
-                  onKindChange={search.setKind}
-                  onAdd={vault.startNew}
-                  onImportFile={(file) => void vault.onImportFile(file)}
-                />
-                <VaultList
-                  entries={vault.entries}
-                  filtered={search.filtered}
-                  health={health.health}
-                  selectedId={vault.selectedId}
-                  query={search.query}
-                  onSelect={vault.startEdit}
-                  onAdd={() => vault.startNew("web")}
-                  onToggleFavorite={(entry) => void vault.toggleFavorite(entry)}
-                />
-              </section>
-              <section className="card detail">
-                {vault.draft ? (
-                  <VaultEntryForm
-                    draft={vault.draft}
-                    selected={vault.selected}
-                    selectedId={vault.selectedId}
-                    busy={vault.busy}
-                    showMore={vault.showMore}
-                    revealPassword={vault.revealPassword}
-                    copied={vault.copied}
-                    paste={vault.paste}
-                    detectedLabel={vault.detectedLabel}
-                    customTemplate={vault.customTemplate}
-                    clipboardClearSeconds={vault.clipboardClearSeconds}
-                    onChange={vault.setDraft}
-                    onShowMoreChange={vault.setShowMore}
-                    onToggleReveal={() => vault.setRevealPassword((open) => !open)}
-                    onCopyField={vault.copyField}
-                    onPasteChange={vault.setPaste}
-                    onDetectClipboard={vault.detectFromClipboard}
-                    onDetectApply={() => vault.applyDetect(vault.paste)}
-                    onCustomTemplateChange={vault.setCustomTemplate}
-                    onApplyCustomTemplate={vault.applyCustomTemplate}
-                    onApplyBuiltinTemplate={vault.applyBuiltinTemplate}
-                    onSave={() => void vault.save()}
-                    onCancel={vault.cancelEdit}
-                    onShare={vault.startShare}
-                    onRemove={() => vault.selected && void vault.remove(vault.selected)}
-                    onGeneratePassword={vault.generateDraftPassword}
-                    keyCreateCapture={vault.keyCreateCapture}
-                    keyRotateCapture={vault.keyRotateCapture}
-                    rotationNotice={vault.rotationNotice}
+
+        <div className="vault-workspace-content">
+          {vault.tab === "settings" ? (
+            <VaultSettings
+              pane={vault.settingsPane}
+              onPaneChange={vault.setSettingsPane}
+              revision={vault.vault.revision}
+              vaultKeyVersion={vault.vault.vaultKeyVersion}
+              entries={vault.entries}
+              health={health.health}
+              leakCheckStatus={health.leakCheckStatus}
+              trashEntries={vault.trashEntries}
+              trashBusy={vault.busy}
+              trashRetentionDays={vault.trashRetentionDays}
+              onRestoreTrashEntry={(entry) => void vault.restoreTrashEntry(entry)}
+              onPurgeTrashEntry={(entry) => void vault.purgeTrashEntry(entry)}
+              onTrashRetentionDaysChange={vault.setTrashRetentionDays}
+              onApplyCleanup={vault.applyVaultCleanup}
+              onEditEntry={(entry) => {
+                vault.setTab("entries");
+                vault.startEdit(entry);
+              }}
+            />
+          ) : vault.tab === "access" ? (
+            <AccessPanel entries={vault.entries} onSeedDemo={() => vault.seedAccessDemo()} />
+          ) : (
+            <>
+              {vault.tab === "browser" || (vault.tab === "entries" && vault.onboarding) ? (
+                vault.tab === "entries" && vault.onboarding ? (
+                  <OnboardingWizard
+                    vaultId={vault.vault.vaultId}
+                    onLogins={vault.ingestBrowserLogins}
+                    onEnsureDemoLogin={() => vault.ensureDemoLogin()}
+                    onDone={vault.finishOnboarding}
                   />
                 ) : (
-                  <VaultDetailEmpty onAdd={vault.startNew} />
-                )}
-              </section>
-            </div>
-          ) : null}
-        </>
-      )}
+                  <section className="browser-area" data-testid="browser-area">
+                    <BrowserCards
+                      vaultId={vault.vault.vaultId}
+                      onLogins={vault.ingestBrowserLogins}
+                      onEnsureDemoLogin={() => vault.ensureDemoLogin()}
+                    />
+                  </section>
+                )
+              ) : null}
+              {vault.tab === "entries" && !vault.onboarding ? (
+                <div className="columns vault-desk">
+                  <section className="card list">
+                    <VaultHeader
+                      count={vault.entries.length}
+                      score={health.score}
+                      health={health.health}
+                      entries={vault.entries}
+                      onShowWeak={() => search.setKind("weak")}
+                    />
+                    <VaultSearchAndFilters
+                      query={search.query}
+                      kind={search.kind}
+                      onQueryChange={search.setQuery}
+                      onKindChange={search.setKind}
+                      onAdd={startNew}
+                      onImportFile={(file) => void vault.onImportFile(file)}
+                    />
+                    <VaultList
+                      entries={vault.entries}
+                      filtered={search.filtered}
+                      health={health.health}
+                      selectedId={vault.selectedId}
+                      query={search.query}
+                      onSelect={(entry, control) => {
+                        vault.startEdit(entry);
+                        detailTrigger.current = null;
+                        if (window.matchMedia("(max-width: 820px)").matches) {
+                          detailTrigger.current = control;
+                          detailRef.current?.focus();
+                        }
+                      }}
+                      onAdd={() => startNew("web")}
+                      onToggleFavorite={(entry) => void vault.toggleFavorite(entry)}
+                    />
+                  </section>
+                  <section
+                    className="card detail"
+                    ref={detailRef}
+                    tabIndex={-1}
+                    aria-label={vault.t({ de: "Zugangsdetails", en: "Entry details" })}
+                  >
+                    {vault.draft ? (
+                      <VaultEntryForm
+                        draft={vault.draft}
+                        selected={vault.selected}
+                        selectedId={vault.selectedId}
+                        busy={vault.busy}
+                        showMore={vault.showMore}
+                        revealPassword={vault.revealPassword}
+                        copied={vault.copied}
+                        paste={vault.paste}
+                        detectedLabel={vault.detectedLabel}
+                        customTemplate={vault.customTemplate}
+                        clipboardClearSeconds={vault.clipboardClearSeconds}
+                        onChange={vault.setDraft}
+                        onShowMoreChange={vault.setShowMore}
+                        onToggleReveal={() => vault.setRevealPassword((open) => !open)}
+                        onCopyField={vault.copyField}
+                        onPasteChange={vault.setPaste}
+                        onDetectClipboard={vault.detectFromClipboard}
+                        onDetectApply={() => vault.applyDetect(vault.paste)}
+                        onCustomTemplateChange={vault.setCustomTemplate}
+                        onApplyCustomTemplate={vault.applyCustomTemplate}
+                        onApplyBuiltinTemplate={vault.applyBuiltinTemplate}
+                        onSave={() => void vault.save()}
+                        onCancel={() => {
+                          vault.cancelEdit();
+                          detailTrigger.current?.focus();
+                          detailTrigger.current = null;
+                        }}
+                        onShare={vault.startShare}
+                        onRemove={() => vault.selected && void vault.remove(vault.selected)}
+                        onGeneratePassword={vault.generateDraftPassword}
+                        keyCreateCapture={vault.keyCreateCapture}
+                        keyRotateCapture={vault.keyRotateCapture}
+                        rotationNotice={vault.rotationNotice}
+                      />
+                    ) : (
+                      <VaultDetailEmpty onAdd={startNew} />
+                    )}
+                  </section>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
 
       {vault.importPending ? (
         <VaultImportReview

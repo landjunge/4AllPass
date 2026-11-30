@@ -22,12 +22,13 @@ export function VaultTabs({
 }): ReactNode {
   const { t } = useCopy();
   return (
-    <nav className="tabs" aria-label={t({ de: "Hauptbereiche", en: "Main" })}>
+    <nav className="tabs vault-primary-nav" aria-label={t({ de: "Hauptbereiche", en: "Main" })}>
       {TABS.map((item) => (
         <button
           key={item.id}
           type="button"
           className={tab === item.id ? "active" : ""}
+          aria-current={tab === item.id ? "page" : undefined}
           onClick={() => onChange(item.id)}
           data-testid={item.testId}
           title={t(item.label)}

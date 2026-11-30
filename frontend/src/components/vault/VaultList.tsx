@@ -26,7 +26,7 @@ export function VaultList({
   health: EntryHealth[];
   selectedId: string | null;
   query: string;
-  onSelect: (entry: VaultEntry) => void;
+  onSelect: (entry: VaultEntry, control: HTMLButtonElement) => void;
   onAdd: () => void;
   onToggleFavorite: (entry: VaultEntry) => void;
 }): ReactNode {
@@ -146,16 +146,17 @@ function renderRow(
     now: number;
     t: ReturnType<typeof useCopy>["t"];
     issues: HealthIssue[];
-    onSelect: (entry: VaultEntry) => void;
+    onSelect: (entry: VaultEntry, control: HTMLButtonElement) => void;
     onToggleFavorite: (entry: VaultEntry) => void;
   },
 ): ReactNode {
   const kind = kindLabel(entry.kind, opts.t);
   const iconName = entryIconName(entry);
   const changed = formatRelativeChanged(entry.updatedAt, opts.now, opts.t);
+  const selected = entry.id === opts.selectedId;
   return (
     <li key={entry.id}>
-      <div className={entry.id === opts.selectedId ? "row active" : "row"}>
+      <div className={selected ? "row active" : "row"}>
         <button
           type="button"
           className={entry.favorite ? "fav-star on" : "fav-star"}
@@ -170,7 +171,8 @@ function renderRow(
         <button
           type="button"
           className="row-main"
-          onClick={() => opts.onSelect(entry)}
+          aria-pressed={selected}
+          onClick={(event) => opts.onSelect(entry, event.currentTarget)}
           title={entryDisplayTitle(entry, opts.untitled)}
         >
           <span className="row-icon" aria-hidden="true">

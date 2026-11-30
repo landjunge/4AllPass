@@ -45,6 +45,8 @@ Vier veröffentlichte Installationsdateien der Version 0.1.2-rc.3 sind direkt ve
 
 ## Dokumentation
 
+Im Entwicklungsstand folgt die Desktop-Oberfläche der KiraBridge-Anordnung. Die Dubletten-Vorschau bleibt bei einem Sprachwechsel sichtbar. Ändert sich der Tresorstand, braucht sie eine neue Prüfung.
+
 [Haupt-README mit deutscher und englischer Dokumentation](README.md)
 · [UI-Schema](docs/UI-SCHEMA.md)
 

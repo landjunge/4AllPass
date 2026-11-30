@@ -219,6 +219,8 @@ Zuerst muss 4AllPass im Alltag einfach und zuverlässig funktionieren: installie
 
 **Darstellung:** Die Desktop-App hat eine feste dunkle Oberfläche. Deshalb zeigt ihr Kopfbereich immer die für dunklen Grund gezeichnete Wortmarke – unabhängig davon, ob das Betriebssystem hell oder dunkel eingestellt ist. README, Produktseite und Browser-Symbole wählen weiterhin passend zum System; die App selbst wechselt ihr Erscheinungsbild nicht.
 
+**Entwicklungsstand:** Die Oberfläche folgt der KiraBridge-Anordnung mit mittiger Produktleiste, linker Navigation und separatem Zugangsdetail an breiten Fenstern. Die Dubletten-Vorschau bleibt beim Sprachwechsel sichtbar. Ändert sich der Tresorstand, braucht sie eine neue Prüfung. [UI-Schema](docs/UI-SCHEMA.md)
+
 Wichtig: 4AllPass ist noch eine Alpha-Version. Für wichtige Zugangsdaten braucht es weiterhin Vorsicht und ein sicheres Backup.
 
 ### Lizenz
@@ -327,6 +329,8 @@ Revoking a device blocks mutations from that device's session in that vault; rea
 The five-product appbar loads its existing module CSS (44×44 targets, helper text visually hidden but available to screen readers), and the DE/EN choice also sets the document language (`<html lang>`). Switching a product calls the native `family_switch` host with the catalog id only; in the browser it stays honestly disabled, and “App opened” is not “connected”.
 
 The desktop app keeps a fixed dark surface, so its header always shows the wordmark drawn for that background — independent of the operating system's light or dark setting. README, product page and browser favicons still adapt to the system; the app itself does not switch themes.
+
+**Development version:** The desk follows the KiraBridge layout with a centered product bar, left navigation and a separate entry detail on wide windows. The duplicate preview stays visible when you switch languages. A vault change requires a fresh check. [UI schema](docs/UI-SCHEMA.md)
 
 Start with the [desktop release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3); read its [machine-access security notice](docs/release-notes/0.1.2-rc.2-security-notice.md) first. Product page: [4allpass.netzwerkpunkt.de](https://4allpass.netzwerkpunkt.de/). Technical details are in the [documentation index](docs/README.md).
 

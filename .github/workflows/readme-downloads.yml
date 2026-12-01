@@ -2,6 +2,9 @@ name: Refresh README downloads
 on:
   release:
     types: [published, edited, deleted]
+  workflow_run:
+    workflows: [Publish release assets]
+    types: [completed]
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
@@ -15,15 +18,27 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
-concurrency:
-  group: readme-downloads
-  cancel-in-progress: false
 jobs:
   refresh:
+    if: >-
+      ${{ github.event_name != 'workflow_run' ||
+          (github.event.workflow_run.path == '.github/workflows/publish-release.yml' &&
+           github.event.workflow_run.repository.full_name == github.repository &&
+           github.event.workflow_run.head_repository.full_name == github.repository &&
+           github.event.workflow_run.head_branch == (github.event.repository.default_branch || 'main') &&
+           github.event.workflow_run.event == 'workflow_dispatch' &&
+           github.event.workflow_run.conclusion == 'success') }}
+    # Only admitted refresh jobs can enter the write queue.
+    concurrency:
+      group: readme-downloads
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Tag and workflow-run payloads cannot select the code to execute.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
       - name: Check updater rules
         run: python3 -I scripts/update_readme_downloads.py --self-test
       - name: Refresh verified download links

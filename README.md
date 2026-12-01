@@ -69,7 +69,7 @@
 | Status | Availability |
 | --- | --- |
 | **Published preview** | The buttons above show available installers by platform. [Releases and checksums](https://github.com/landjunge/4AllPass/releases) |
-| **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
+| **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. The duplicate preview gives each group a distinct checkbox name for assistive technology. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
 | **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. [Security boundaries](docs/security-boundary.md) |
 
 RC3 package checks included sidecar startup and the machine-access denial cases. Independent security audit is still pending.

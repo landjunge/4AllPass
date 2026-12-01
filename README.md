@@ -35,9 +35,8 @@
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
-> **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** 0.1.2-rc.3 ist
-> zum Download verfügbar und schließt den Maschinenzugriff: Jede Anfrage wird
-> abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
+> **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** [Das RC3-Release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
+> schloss den Maschinenzugriff: Jede Anfrage wurde abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
 > Vorabversionen (v0.1.0, v0.1.1, desktop); dort gab der Maschinenzugriff nach
 > „Erlauben“ das echte gespeicherte Geheimnis als `access_token` an das verbundene
 > Programm weiter. Wer das dort erlaubt hat, sollte aktualisieren und den Zugang
@@ -45,8 +44,8 @@
 > herausgegebene Kopien nicht zurück.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 >
-> **Security notice for 0.1.2-rc.3 and older previews:** 0.1.2-rc.3 is available
-> for download and closes the machine-access path: every request is denied,
+> **Security notice for 0.1.2-rc.3 and older previews:** [The RC3 release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
+> closed the machine-access path: every request was denied,
 > including after "Allow". 0.1.2-rc.2 and older previews (v0.1.0, v0.1.1, desktop)
 > are affected; there, after "Allow", machine access passed the actual stored
 > secret to the connected program as `access_token`. If you allowed that, update
@@ -69,11 +68,11 @@
 
 | Status | Availability |
 | --- | --- |
-| **Published preview** | 0.1.2-rc.3 for macOS Apple Silicon, macOS Intel, Windows x64 and Linux x64 as an AppImage. [Packages and checksums](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) |
+| **Published preview** | The buttons above show available installers by platform. [Releases and checksums](https://github.com/landjunge/4AllPass/releases) |
 | **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
-| **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. The public preview blocks machine access. [Security boundaries](docs/security-boundary.md) |
+| **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. [Security boundaries](docs/security-boundary.md) |
 
-Package checks include sidecar startup and the machine-access denial cases. Independent security audit is still pending.
+RC3 package checks included sidecar startup and the machine-access denial cases. Independent security audit is still pending.
 
 ## Installation
 

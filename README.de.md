@@ -33,9 +33,8 @@
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
-> **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** 0.1.2-rc.3 ist
-> zum Download verfügbar und schließt den Maschinenzugriff: Jede Anfrage wird
-> abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
+> **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** [Das RC3-Release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
+> schloss den Maschinenzugriff: Jede Anfrage wurde abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
 > Vorabversionen (v0.1.0, v0.1.1, desktop); dort gab der Maschinenzugriff nach
 > „Erlauben“ das echte gespeicherte Geheimnis als `access_token` an das verbundene
 > Programm weiter. Wer das dort erlaubt hat, sollte aktualisieren und den Zugang
@@ -58,11 +57,11 @@
 
 | Stand | Verfügbarkeit |
 | --- | --- |
-| **Veröffentlichte Vorabversion** | 0.1.2-rc.3 für macOS Apple Silicon, macOS Intel, Windows x64 und Linux x64 als AppImage. [Pakete und Prüfsummen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) |
+| **Veröffentlichte Vorabversion** | Die Schaltflächen oben zeigen verfügbare Installer je Plattform. [Releases und Prüfsummen](https://github.com/landjunge/4AllPass/releases) |
 | **Entwicklungsstand** | Der aktuelle Quellstand richtet die Desktop-Ansicht an KiraBridge aus und erhält die Dubletten-Vorschau bei einem Sprachwechsel. Ändert sich der Tresor, ist eine neue Prüfung nötig. [UI-Schema](docs/UI-SCHEMA.md) |
-| **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. Die veröffentlichte Vorabversion sperrt den Maschinenzugriff. [Sicherheitsgrenzen](docs/security-boundary.md) |
+| **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. [Sicherheitsgrenzen](docs/security-boundary.md) |
 
-Die Paketprüfungen belegen unter anderem Sidecar-Start und die vorgesehenen Ablehnungen des Maschinenzugriffs. Eine vollständige unabhängige Sicherheitsprüfung steht aus.
+Die Paketprüfungen für RC3 belegten unter anderem Sidecar-Start und die vorgesehenen Ablehnungen des Maschinenzugriffs. Eine vollständige unabhängige Sicherheitsprüfung steht aus.
 
 ## Installation
 

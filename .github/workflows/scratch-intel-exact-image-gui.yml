@@ -1,0 +1,42 @@
+name: Exact Intel 4AllPass candidate GUI smoke
+on:
+  push:
+    branches: [review/intel-exact-image-gui-20261201]
+    paths: [.github/workflows/scratch-intel-exact-image-gui.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visible:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Fetch and verify exact existing Actions artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD^)" = 1928dd577e8cfbbab5e982e5a5672eba6a520a31
+          d="$RUNNER_TEMP/4ap-exact"
+          mkdir -m 700 "$d"
+          gh api repos/landjunge/4AllPass/actions/artifacts/15453224459/zip > "$d/artifact.zip"
+          printf '%s  %s\n' e2f0fbd327af095d09d301e5b3990884d6325e6d4c67eeeeda75f7c38e814968 "$d/artifact.zip" | shasum -c -
+          ditto -x -k "$d/artifact.zip" "$d/payload"
+      - name: Verify native window and profile with original application bytes
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/4ap-exact"
+          xcrun swiftc scripts/scratch-intel-gui-observe.swift -o "$d/observe"
+          python3 -B scripts/scratch_intel_exact_gui.py "$d"
+      - name: Retain the bounded receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-intel-gui-receipt
+          path: ${{ runner.temp }}/4ap-exact/receipt.json
+          if-no-files-found: warn

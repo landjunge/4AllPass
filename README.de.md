@@ -33,22 +33,51 @@
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
-4AllPass ist ein lokaler Passwort-Tresor mit Desktop-Oberfläche, Browser-Import und Autofill. Die vollständige Projektdokumentation steht in der [Haupt-README](README.md).
+> **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** 0.1.2-rc.3 ist
+> zum Download verfügbar und schließt den Maschinenzugriff: Jede Anfrage wird
+> abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
+> Vorabversionen (v0.1.0, v0.1.1, desktop); dort gab der Maschinenzugriff nach
+> „Erlauben“ das echte gespeicherte Geheimnis als `access_token` an das verbundene
+> Programm weiter. Wer das dort erlaubt hat, sollte aktualisieren und den Zugang
+> beim jeweiligen Anbieter ändern oder widerrufen. Ein Update holt bereits
+> herausgegebene Kopien nicht zurück.
+> [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
-Vier veröffentlichte Installationsdateien der Version 0.1.2-rc.3 sind direkt verlinkt. Die fünfte Variante bleibt sichtbar als „In Vorbereitung“. Nicht verfügbare Varianten sind nicht anklickbar.
+## Für Nutzer
 
-## Sicherheitshinweis
+**4AllPass ist ein lokaler Tresor für Passwörter, Zugänge und Schlüssel.** Installiere die Desktop-App, lege einen Tresor mit eigenem Tresorpasswort an und entscheide, welche Zugangsdaten du aus dem Browser übernimmst.
 
-**Version 0.1.2-rc.3:** Der Maschinenzugriff ist gesperrt; Anfragen werden auch nach „Erlauben“ abgelehnt. Bei Version 0.1.2-rc.2 und älteren Vorabversionen konnte ein erlaubter Maschinenzugriff gespeicherte Geheimnisse an verbundene Programme weitergeben. Wer diesen Zugriff erlaubt hat, sollte betroffene Zugangsdaten beim jeweiligen Anbieter ändern oder widerrufen. Ein Update kann bereits weitergegebene Geheimnisse nicht zurückholen.
+## Funktionen
 
-[Details zum Sicherheitsproblem](docs/release-notes/0.1.2-rc.2-security-notice.md)
+- **Anmeldungen verwalten.** Lege Zugangsdaten im verschlüsselten Tresor ab und finde passende Einträge bei Bedarf wieder. Der Browser-Import lässt sich vor der Übernahme prüfen.
+- **Autofill bewusst verwenden.** Richtest du die Browser-Erweiterung ein, kannst du gespeicherte Anmeldungen im Browser verwenden. [Autofill einrichten](docs/autofill-extension.md)
+- **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)
+- **Speicher selbst wählen.** Der Tresor kann lokal bleiben. Verschlüsselte Synchronisierung ist optional und setzt eine eigene Einrichtung voraus. Ein gehosteter Dienst wird derzeit nicht angeboten.
+
+## Downloads
+
+| Stand | Verfügbarkeit |
+| --- | --- |
+| **Veröffentlichte Vorabversion** | 0.1.2-rc.3 für macOS Apple Silicon, macOS Intel, Windows x64 und Linux x64 als AppImage. [Pakete und Prüfsummen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) |
+| **Entwicklungsstand** | Der aktuelle Quellstand richtet die Desktop-Ansicht an KiraBridge aus und erhält die Dubletten-Vorschau bei einem Sprachwechsel. Ändert sich der Tresor, ist eine neue Prüfung nötig. [UI-Schema](docs/UI-SCHEMA.md) |
+| **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. Die veröffentlichte Vorabversion sperrt den Maschinenzugriff. [Sicherheitsgrenzen](docs/security-boundary.md) |
+
+Die Paketprüfungen belegen unter anderem Sidecar-Start und die vorgesehenen Ablehnungen des Maschinenzugriffs. Eine vollständige unabhängige Sicherheitsprüfung steht aus.
+
+## Installation
+
+1. Lies bei einem Wechsel von einer älteren Vorabversion zuerst den Sicherheitshinweis oben. Lege vor der Aktualisierung eine verschlüsselte Sicherung an.
+2. Lade das passende Paket über die Schaltflächen oben oder über das Release und vergleiche die SHA-256-Prüfsumme. Nutze auf macOS das passende DMG, auf Windows das x64-Setup und unter Linux das x64-AppImage. Wenn macOS die ad-hoc signierte App beim ersten Öffnen trotz geprüfter Quelle und SHA-256-Prüfsumme blockiert, wähle für diese App unter **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**. [Apple-Anleitung](https://support.apple.com/en-us/102445)
+3. Öffne 4AllPass und lege einen lokalen Tresor an oder öffne deinen bestehenden Tresor. [Terminal-Installation und Aktualisierung](docs/install-terminal.md)
 
 ## Dokumentation
 
-Im Entwicklungsstand folgt die Desktop-Oberfläche der KiraBridge-Anordnung. Die Dubletten-Vorschau bleibt bei einem Sprachwechsel sichtbar. Ändert sich der Tresorstand, braucht sie eine neue Prüfung.
+- [RC3-Release und Prüfsummen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) · [Details zu älteren Vorabversionen](docs/release-notes/0.1.2-rc.2-security-notice.md)
+- [Autofill](docs/autofill-extension.md) · [Wiederherstellung](docs/recovery.md) · [Optionale Synchronisierung](docs/browser-sync.md)
+- [Technischer Einstieg](docs/README.md) · [Sicherheitsprobleme melden](SECURITY.md) · [Fehler melden](https://github.com/landjunge/4AllPass/issues)
+- [Technische Details und Projektverlauf](docs/README-REFERENCE-20261130.md#für-entwickler)
 
-[Haupt-README mit deutscher und englischer Dokumentation](README.md)
-· [UI-Schema](docs/UI-SCHEMA.md)
+4AllPass gehört zur Netzwerkpunkt-Werkzeugfamilie. Sprachsteuerung über KiraBridge ändert die Sicherheitsgrenzen des Tresors nicht. [Produktseite](https://4allpass.netzwerkpunkt.de/)
 
 ## Lizenz
 

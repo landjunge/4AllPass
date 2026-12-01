@@ -157,7 +157,7 @@ export function VaultCleanupPanel({
                 })}
               </p>
               <ul className="cleanup-list" data-testid="cleanup-similar">
-                {similar.map((group) => {
+                {similar.map((group, index) => {
                   const key = cleanupFindingKey(group);
                   const survivorId = survivorIdForGroup(group, entries);
                   return (
@@ -165,6 +165,10 @@ export function VaultCleanupPanel({
                       <label>
                         <input
                           type="checkbox"
+                          aria-label={t({
+                            de: `Ähnliche Gruppe ${index + 1} von ${similar.length}, ${group.entryIds.length} Einträge`,
+                            en: `Similar group ${index + 1} of ${similar.length}, ${group.entryIds.length} entries`,
+                          })}
                           data-testid={`cleanup-select-${key}`}
                           checked={selectedKeys.has(key)}
                           disabled={applying}

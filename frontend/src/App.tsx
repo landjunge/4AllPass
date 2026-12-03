@@ -46,6 +46,7 @@ export function App(): ReactNode {
           {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
               wordmark built for that surface, independent of the OS scheme. */}
           <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
+          <h1 className="sr-only">4AllPass</h1>
         </span>
         <FamilyProductHeader />
         <LanguageSwitch />

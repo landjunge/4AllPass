@@ -745,6 +745,17 @@ form.banner {
 }
 
 @media (max-width: 820px) {
+  /* The product strip gets its own row so it never paints over the language switch and Lock. */
+  header {
+    flex-wrap: wrap;
+  }
+
+  .family-product-header {
+    order: 3;
+    flex: 1 1 100%;
+    overflow-x: auto;
+  }
+
   main {
     padding: 12px 12px 20px;
   }

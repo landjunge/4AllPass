@@ -21,5 +21,5 @@ Generated from the running app by `frontend/e2e/local/design-standard.spec.ts` (
 ![Compact](ui-mockups/vault-compact.png)
 
 ## Known gaps
-- Compact view (640 px): the language switch "DE" is clipped by the product logos in the header, and the search field is narrow. Tracked for point 09.
 - "Settings" appears in the main tabs and in the management menu.
+- Accessibility is checked by scripted structure, name, contrast and keyboard tests (`a11y-scan.spec.ts`), not by a real screen reader (VoiceOver, NVDA) or a third-party engine such as axe.

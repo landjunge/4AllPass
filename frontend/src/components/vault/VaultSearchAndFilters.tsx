@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { EntryKind, VaultListFilter } from "../../types/vault.ts";
+import type { VaultSort } from "../../utils/vault/list-order.ts";
 
 const FILTERS: Array<{ id: VaultListFilter; de: string; en: string }> = [
   { id: "all", de: "Alle", en: "All" },
@@ -13,15 +14,19 @@ const FILTERS: Array<{ id: VaultListFilter; de: string; en: string }> = [
 export function VaultSearchAndFilters({
   query,
   kind,
+  sort,
   onQueryChange,
   onKindChange,
+  onSortChange,
   onAdd,
   onImportFile,
 }: {
   query: string;
   kind: VaultListFilter;
+  sort: VaultSort;
   onQueryChange: (query: string) => void;
   onKindChange: (kind: VaultListFilter) => void;
+  onSortChange: (sort: VaultSort) => void;
   onAdd: (kind?: EntryKind) => void;
   onImportFile: (file: File) => void;
 }): ReactNode {
@@ -111,6 +116,19 @@ export function VaultSearchAndFilters({
             {t({ de: item.de, en: item.en })}
           </button>
         ))}
+        <label className="sort-field">
+          <span className="sr-only">{t({ de: "Sortierung", en: "Sort by" })}</span>
+          <select
+            value={sort}
+            data-testid="list-sort"
+            aria-label={t({ de: "Sortierung", en: "Sort by" })}
+            onChange={(event) => onSortChange(event.target.value as VaultSort)}
+          >
+            <option value="recent">{t({ de: "Zuletzt geändert", en: "Last changed" })}</option>
+            <option value="name">{t({ de: "Name A–Z", en: "Name A–Z" })}</option>
+            <option value="username">{t({ de: "Benutzername A–Z", en: "Username A–Z" })}</option>
+          </select>
+        </label>
       </div>
     </div>
   );

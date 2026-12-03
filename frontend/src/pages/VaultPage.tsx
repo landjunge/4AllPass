@@ -172,8 +172,10 @@ export function VaultPage(): ReactNode {
                 <VaultSearchAndFilters
                   query={search.query}
                   kind={search.kind}
+                  sort={search.sort}
                   onQueryChange={search.setQuery}
                   onKindChange={search.setKind}
+                  onSortChange={search.setSort}
                   onAdd={vault.startNew}
                   onImportFile={(file) => void vault.onImportFile(file)}
                 />
@@ -183,6 +185,8 @@ export function VaultPage(): ReactNode {
                   health={health.health}
                   selectedId={vault.selectedId}
                   query={search.query}
+                  sort={search.sort}
+                  duplicates={search.duplicates}
                   onSelect={vault.startEdit}
                   onAdd={() => vault.startNew("web")}
                   onToggleFavorite={(entry) => void vault.toggleFavorite(entry)}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BrowserIcon } from "../BrowserIcon.tsx";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { VaultEntry } from "../../types/vault.ts";
+import type { VaultSort } from "../../utils/vault/list-order.ts";
 import { groupVaultSections, type EntryHealth, type HealthIssue } from "../../utils/vault/health.ts";
 import {
   entryDisplayTitle,
@@ -17,6 +18,8 @@ export function VaultList({
   health,
   selectedId,
   query,
+  sort,
+  duplicates,
   onSelect,
   onAdd,
   onToggleFavorite,
@@ -26,6 +29,8 @@ export function VaultList({
   health: EntryHealth[];
   selectedId: string | null;
   query: string;
+  sort: VaultSort;
+  duplicates: ReadonlySet<string>;
   onSelect: (entry: VaultEntry) => void;
   onAdd: () => void;
   onToggleFavorite: (entry: VaultEntry) => void;
@@ -35,6 +40,7 @@ export function VaultList({
   const now = Date.now();
   const issuesById = new Map(health.map((row) => [row.id, row.issues]));
   const groups = groupVaultSections(filtered, health);
+  const rowOpts = { selectedId, untitled, now, t, onSelect, onToggleFavorite, duplicates };
 
   if (filtered.length === 0 && entries.length === 0) {
     return (
@@ -78,6 +84,16 @@ export function VaultList({
     );
   }
 
+  if (sort !== "recent") {
+    return (
+      <div className="vault-sections">
+        <ListSection title={sort === "name" ? t({ de: "Nach Name", en: "By name" }) : t({ de: "Nach Benutzername", en: "By username" })}>
+          {filtered.map((entry) => renderRow(entry, { ...rowOpts, issues: issuesById.get(entry.id) ?? [] }))}
+        </ListSection>
+      </div>
+    );
+  }
+
   return (
     <div className="vault-sections">
       {groups.favorites.length > 0 ? (
@@ -91,6 +107,7 @@ export function VaultList({
               issues: issuesById.get(entry.id) ?? [],
               onSelect,
               onToggleFavorite,
+              duplicates,
             }),
           )}
         </ListSection>
@@ -106,6 +123,7 @@ export function VaultList({
               issues: issuesById.get(entry.id) ?? [],
               onSelect,
               onToggleFavorite,
+              duplicates,
             }),
           )}
         </ListSection>
@@ -121,6 +139,7 @@ export function VaultList({
               issues: issuesById.get(entry.id) ?? [],
               onSelect,
               onToggleFavorite,
+              duplicates,
             }),
           )}
         </ListSection>
@@ -148,6 +167,7 @@ function renderRow(
     issues: HealthIssue[];
     onSelect: (entry: VaultEntry) => void;
     onToggleFavorite: (entry: VaultEntry) => void;
+    duplicates: ReadonlySet<string>;
   },
 ): ReactNode {
   const kind = kindLabel(entry.kind, opts.t);
@@ -182,6 +202,18 @@ function renderRow(
               <span className="row-flags">
                 {opts.issues.includes("leaked") ? (
                   <span className="issue-pill leaked">{opts.t({ de: "geleakt", en: "leaked" })}</span>
+                ) : null}
+                {opts.duplicates.has(entry.id) ? (
+                  <span
+                    className="issue-pill duplicate"
+                    data-testid={`dup-${entry.id}`}
+                    title={opts.t({
+                      de: "Gleiche Website und gleiches Konto wie ein anderer Eintrag.",
+                      en: "Same site and account as another entry.",
+                    })}
+                  >
+                    {opts.t({ de: "Duplikat", en: "Duplicate" })}
+                  </span>
                 ) : null}
                 {opts.issues.includes("reused") ? (
                   <span className="issue-pill reused">{opts.t({ de: "doppelt", en: "reused" })}</span>

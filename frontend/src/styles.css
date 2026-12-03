@@ -1293,6 +1293,19 @@ form.banner {
   color: var(--warn);
 }
 
+.issue-pill.duplicate {
+  border-color: var(--accent-hi);
+  color: var(--accent-hi);
+}
+
+.sort-field {
+  margin-left: auto;
+}
+
+.sort-field select {
+  font-size: var(--text-sm);
+}
+
 .form-step {
   margin: 8px 0 0;
   font-size: var(--text-sm);

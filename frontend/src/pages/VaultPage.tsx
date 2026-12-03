@@ -17,6 +17,7 @@ import {
   VaultShell,
   VaultShareDialog,
   VaultShareImportDialog,
+  VaultManageMenu,
   VaultTabs,
 } from "../components/vault/index.ts";
 import { useVaultHealth, useVaultSearch, useVaultState } from "../hooks/vault/index.ts";
@@ -69,6 +70,14 @@ export function VaultPage(): ReactNode {
               onPane={(pane) => {
                 vault.setTab("settings");
                 vault.setSettingsPane(pane);
+              }}
+            />
+            <VaultManageMenu
+              settingsOpen={vault.tab === "settings" && vault.settingsPane === "general"}
+              onImportFile={(file) => void vault.onImportFile(file)}
+              onOpenSettings={() => {
+                vault.setTab("settings");
+                vault.setSettingsPane("general");
               }}
             />
           </>
@@ -177,7 +186,6 @@ export function VaultPage(): ReactNode {
                   onKindChange={search.setKind}
                   onSortChange={search.setSort}
                   onAdd={vault.startNew}
-                  onImportFile={(file) => void vault.onImportFile(file)}
                 />
                 <VaultList
                   entries={vault.entries}

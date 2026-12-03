@@ -73,5 +73,8 @@ h2, h3 { font-size: var(--text-lg); }
 .vault-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .vault-nav-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: var(--control); padding: 0 12px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text); text-align: left; }
 .vault-nav-item[aria-current] { border-left-color: var(--np-focus); background: var(--bg-elev); }
+label.vault-nav-item { cursor: pointer; position: relative; }
+label.vault-nav-item:focus-within { outline: 2px solid var(--np-focus); outline-offset: -2px; }
+.vault-manage .hint { display: block; padding: 4px 12px; min-height: 1.2em; }
 span.vault-nav-item { color: var(--text-muted); }
 .vault-nav-count { color: var(--text-muted); font-size: var(--text-sm); }

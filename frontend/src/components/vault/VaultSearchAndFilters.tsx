@@ -19,7 +19,6 @@ export function VaultSearchAndFilters({
   onKindChange,
   onSortChange,
   onAdd,
-  onImportFile,
 }: {
   query: string;
   kind: VaultListFilter;
@@ -28,7 +27,6 @@ export function VaultSearchAndFilters({
   onKindChange: (kind: VaultListFilter) => void;
   onSortChange: (sort: VaultSort) => void;
   onAdd: (kind?: EntryKind) => void;
-  onImportFile: (file: File) => void;
 }): ReactNode {
   const { t } = useCopy();
   const searchTip = t({
@@ -38,10 +36,6 @@ export function VaultSearchAndFilters({
   const addTip = t({
     de: "Neuen Website-Login anlegen. Weitere Arten über +.",
     en: "Create a new website login. More types via +.",
-  });
-  const importTip = t({
-    de: "Bitwarden, 1Password, KeePass, CSV oder eine 4AllPass-Share-Datei. Die Datei bleibt auf diesem Gerät.",
-    en: "Bitwarden, 1Password, KeePass, CSV, or a 4AllPass share file. The file stays on this device.",
   });
   return (
     <div className="list-sticky">
@@ -89,20 +83,6 @@ export function VaultSearchAndFilters({
             </button>
           </details>
         </div>
-        <label className="import-file" title={importTip}>
-          {t({ de: "Datei importieren", en: "Import file" })}
-          <input
-            type="file"
-            accept=".json,.csv,.xml,.1pif,application/json,text/csv,application/xml,text/xml"
-            data-testid="import-file"
-            aria-label={t({ de: "Datei importieren", en: "Import file" })}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void onImportFile(file);
-            }}
-          />
-        </label>
       </div>
       <div className="kind-filters" role="toolbar" aria-label={t({ de: "Filter", en: "Filters" })}>
         {FILTERS.map((item) => (

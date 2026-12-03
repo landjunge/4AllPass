@@ -15,3 +15,4 @@ export { VaultShareImportDialog } from "./VaultShareImportDialog.tsx";
 export { VaultNav } from "./VaultNav.tsx";
 export { VaultShell } from "./VaultShell.tsx";
 export { VaultTabs } from "./VaultTabs.tsx";
+export { VaultManageMenu } from "./VaultManageMenu.tsx";

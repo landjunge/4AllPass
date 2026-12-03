@@ -12,4 +12,5 @@ export { VaultSecurityReviewPanel } from "./VaultSecurityReviewPanel.tsx";
 export { VaultSettings } from "./VaultSettings.tsx";
 export { VaultShareDialog } from "./VaultShareDialog.tsx";
 export { VaultShareImportDialog } from "./VaultShareImportDialog.tsx";
+export { VaultShell } from "./VaultShell.tsx";
 export { VaultTabs } from "./VaultTabs.tsx";

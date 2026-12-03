@@ -13,6 +13,7 @@ import {
   VaultList,
   VaultSearchAndFilters,
   VaultSettings,
+  VaultShell,
   VaultShareDialog,
   VaultShareImportDialog,
   VaultTabs,
@@ -38,12 +39,58 @@ export function VaultPage(): ReactNode {
         }}
       /> : null}
       <AccessBrokerHost entries={vault.entries} />
-      <VaultTabs
-        tab={vault.tab}
-        revision={vault.vault.revision}
-        vaultKeyVersion={vault.vault.vaultKeyVersion}
-        onChange={vault.setTab}
-      />
+      <VaultShell
+        nav={
+          <VaultTabs
+            tab={vault.tab}
+            revision={vault.vault.revision}
+            vaultKeyVersion={vault.vault.vaultKeyVersion}
+            onChange={vault.setTab}
+          />
+        }
+        detail={
+          vault.tab === "entries" && !vault.onboarding ? (
+            <section className="card detail">
+              {vault.draft ? (
+                <VaultEntryForm
+                  draft={vault.draft}
+                  selected={vault.selected}
+                  selectedId={vault.selectedId}
+                  busy={vault.busy}
+                  showMore={vault.showMore}
+                  revealPassword={vault.revealPassword}
+                  copied={vault.copied}
+                  paste={vault.paste}
+                  detectedLabel={vault.detectedLabel}
+                  customTemplate={vault.customTemplate}
+                  clipboardClearSeconds={vault.clipboardClearSeconds}
+                  onChange={vault.setDraft}
+                  onShowMoreChange={vault.setShowMore}
+                  onToggleReveal={() => vault.setRevealPassword((open) => !open)}
+                  onCopyField={vault.copyField}
+                  onPasteChange={vault.setPaste}
+                  onDetectClipboard={vault.detectFromClipboard}
+                  onDetectApply={() => vault.applyDetect(vault.paste)}
+                  onCustomTemplateChange={vault.setCustomTemplate}
+                  onApplyCustomTemplate={vault.applyCustomTemplate}
+                  onApplyBuiltinTemplate={vault.applyBuiltinTemplate}
+                  onSave={() => void vault.save()}
+                  onCancel={vault.cancelEdit}
+                  onShare={vault.startShare}
+                  onRemove={() => vault.selected && void vault.remove(vault.selected)}
+                  onGeneratePassword={vault.generateDraftPassword}
+                  keyCreateCapture={vault.keyCreateCapture}
+                  keyRotateCapture={vault.keyRotateCapture}
+                  rotationNotice={vault.rotationNotice}
+                />
+              ) : (
+                <VaultDetailEmpty onAdd={vault.startNew} />
+              )}
+            </section>
+
+          ) : undefined
+        }
+      >
 
       {vault.tab === "settings" ? (
         <VaultSettings
@@ -89,7 +136,6 @@ export function VaultPage(): ReactNode {
             )
           ) : null}
           {vault.tab === "entries" && !vault.onboarding ? (
-            <div className="columns vault-desk">
               <section className="card list">
                 <VaultHeader
                   count={vault.entries.length}
@@ -117,47 +163,10 @@ export function VaultPage(): ReactNode {
                   onToggleFavorite={(entry) => void vault.toggleFavorite(entry)}
                 />
               </section>
-              <section className="card detail">
-                {vault.draft ? (
-                  <VaultEntryForm
-                    draft={vault.draft}
-                    selected={vault.selected}
-                    selectedId={vault.selectedId}
-                    busy={vault.busy}
-                    showMore={vault.showMore}
-                    revealPassword={vault.revealPassword}
-                    copied={vault.copied}
-                    paste={vault.paste}
-                    detectedLabel={vault.detectedLabel}
-                    customTemplate={vault.customTemplate}
-                    clipboardClearSeconds={vault.clipboardClearSeconds}
-                    onChange={vault.setDraft}
-                    onShowMoreChange={vault.setShowMore}
-                    onToggleReveal={() => vault.setRevealPassword((open) => !open)}
-                    onCopyField={vault.copyField}
-                    onPasteChange={vault.setPaste}
-                    onDetectClipboard={vault.detectFromClipboard}
-                    onDetectApply={() => vault.applyDetect(vault.paste)}
-                    onCustomTemplateChange={vault.setCustomTemplate}
-                    onApplyCustomTemplate={vault.applyCustomTemplate}
-                    onApplyBuiltinTemplate={vault.applyBuiltinTemplate}
-                    onSave={() => void vault.save()}
-                    onCancel={vault.cancelEdit}
-                    onShare={vault.startShare}
-                    onRemove={() => vault.selected && void vault.remove(vault.selected)}
-                    onGeneratePassword={vault.generateDraftPassword}
-                    keyCreateCapture={vault.keyCreateCapture}
-                    keyRotateCapture={vault.keyRotateCapture}
-                    rotationNotice={vault.rotationNotice}
-                  />
-                ) : (
-                  <VaultDetailEmpty onAdd={vault.startNew} />
-                )}
-              </section>
-            </div>
           ) : null}
         </>
       )}
+      </VaultShell>
 
       {vault.importPending ? (
         <VaultImportReview

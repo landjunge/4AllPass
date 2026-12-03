@@ -5,15 +5,15 @@ import { reachUnlockedLocalApp } from "../live/actions.ts";
 test("shared roles preserve AP4, narrow human vault and blocked machine access", async ({ page }) => {
   await page.goto("/");
   await reachUnlockedLocalApp(page);
-  await expect(page.locator(".brand img")).toHaveAttribute("src", "/logo.png");
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "/wordmark-dark.svg");
   await expect(page.locator(".app")).toHaveClass(/np-ui/);
   expect(await page.locator(".app").evaluate(el => getComputedStyle(el).fontSize)).toBe("14px");
   await page.getByTestId("language-en").click();
   await page.getByTestId("tab-access").click();
-  await expect(page.getByRole("status")).toContainText("Machine access is blocked");
+  await expect(page.locator("p[role=status]")).toContainText("Machine access is blocked");
   await expect(page.getByTestId("access-allow")).toHaveCount(0);
   await page.getByTestId("language-de").click();
-  await expect(page.getByRole("status")).toContainText("Maschinenzugriff ist gesperrt");
+  await expect(page.locator("p[role=status]")).toContainText("Maschinenzugriff ist gesperrt");
   await page.setViewportSize({ width: 640, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(644);
   await page.getByTestId("tab-entries").click();

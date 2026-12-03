@@ -11,6 +11,7 @@ import {
   VaultHeader,
   VaultImportReview,
   VaultList,
+  VaultNav,
   VaultSearchAndFilters,
   VaultSettings,
   VaultShell,
@@ -41,12 +42,36 @@ export function VaultPage(): ReactNode {
       <AccessBrokerHost entries={vault.entries} />
       <VaultShell
         nav={
-          <VaultTabs
-            tab={vault.tab}
-            revision={vault.vault.revision}
-            vaultKeyVersion={vault.vault.vaultKeyVersion}
-            onChange={vault.setTab}
-          />
+          <>
+            <VaultTabs
+              tab={vault.tab}
+              revision={vault.vault.revision}
+              vaultKeyVersion={vault.vault.vaultKeyVersion}
+              onChange={vault.setTab}
+            />
+            <VaultNav
+              tab={vault.tab}
+              filter={search.kind}
+              pane={vault.settingsPane}
+              counts={{
+                all: vault.entries.length,
+                favorites: vault.entries.filter((entry) => entry.favorite).length,
+                trash: vault.trashEntries.length,
+                byKind: vault.entries.reduce<Record<string, number>>((acc, entry) => {
+                  acc[entry.kind] = (acc[entry.kind] ?? 0) + 1;
+                  return acc;
+                }, {}),
+              }}
+              onFilter={(filter) => {
+                vault.setTab("entries");
+                search.setKind(filter);
+              }}
+              onPane={(pane) => {
+                vault.setTab("settings");
+                vault.setSettingsPane(pane);
+              }}
+            />
+          </>
         }
         detail={
           vault.tab === "entries" && !vault.onboarding ? (

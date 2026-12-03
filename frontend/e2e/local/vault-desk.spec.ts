@@ -24,7 +24,7 @@ test("vault desk: empty CTA, add login, row has no password, star favorites", as
   await expect(row.locator("..")).toHaveClass(/\bactive\b/);
   await expect(page.locator("body")).not.toContainText(SECRET);
 
-  const star = page.getByRole("button", { name: /Favorit|Favorite/ }).first();
+  const star = page.locator(".list").getByRole("button", { name: /Favorit|Favorite/ }).first();
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: /Favoriten|Favorites/ })).toBeVisible();

@@ -66,3 +66,12 @@ h2, h3 { font-size: var(--text-lg); }
   .vault-shell, .vault-shell[data-left], .vault-shell[data-right] { grid-template-columns: 1fr; }
   .vault-desk .shell-right > .detail { border-left: 0; padding-left: 0; }
 }
+
+/* Left navigation groups */
+.vault-nav { display: grid; gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.vault-nav-group h3 { margin: 0 0 4px; padding: 0 12px; font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
+.vault-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.vault-nav-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: var(--control); padding: 0 12px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text); text-align: left; }
+.vault-nav-item[aria-current] { border-left-color: var(--np-focus); background: var(--bg-elev); }
+span.vault-nav-item { color: var(--text-muted); }
+.vault-nav-count { color: var(--text-muted); font-size: var(--text-sm); }

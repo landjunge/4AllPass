@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useApp } from "./state/app-state.tsx";
 import { useCopy } from "./state/copy-mode.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
@@ -12,7 +12,7 @@ import { RecoveryKitDialog } from "./components/RecoveryKitDialog.tsx";
 import { LegacyMigrationBanner } from "./components/vault/LegacyMigrationBanner.tsx";
 import { PullLocalVaultBanner } from "./components/vault/PullLocalVaultBanner.tsx";
 import { HardRevokeProgress } from "./components/HardRevokeProgress.tsx";
-import { isTauriMac } from "./lib/desktop-window.ts";
+import { isTauriMac, useDragRegions } from "./lib/desktop-window.ts";
 
 export function App(): ReactNode {
   const {
@@ -33,6 +33,8 @@ export function App(): ReactNode {
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
   // Overlay title bar: only in the Tauri shell on macOS (feature detection, never a user-agent guess for the browser).
   const [tauriMac] = useState(isTauriMac);
+  const headerRef = useRef<HTMLElement>(null);
+  useDragRegions(headerRef, tauriMac, ready);
 
   if (!ready) {
     return (
@@ -45,6 +47,7 @@ export function App(): ReactNode {
   return (
     <div className="app np-ui">
       <header
+        ref={headerRef}
         data-tauri-drag-region={tauriMac ? "" : undefined}
         data-window-chrome={tauriMac ? "tauri-mac" : undefined}
       >

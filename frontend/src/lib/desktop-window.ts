@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 /**
  * macOS Tauri window chrome (docs/ui-design-standard.md, "Desktop window").
@@ -26,4 +26,29 @@ export function useWindowWidth(): number {
     return () => window.removeEventListener("resize", onResize);
   }, []);
   return width;
+}
+
+const INTERACTIVE = "button, a, input, select, textarea, summary, label, [role=button], [role=tab], [tabindex]";
+
+/**
+ * Tauri starts a window drag only when the pressed element itself carries data-tauri-drag-region.
+ * The header also holds containers made by the shared product strip, so every non-interactive
+ * element in it gets the attribute; buttons and their children never do (they stay clickable).
+ */
+export function useDragRegions(ref: RefObject<HTMLElement | null>, enabled: boolean, rescanKey: unknown): void {
+  useEffect(() => {
+    const root = ref.current;
+    if (!enabled || !root) return;
+    const mark = (): void => {
+      root.setAttribute("data-tauri-drag-region", "");
+      for (const el of Array.from(root.querySelectorAll("*"))) {
+        if (el.closest(INTERACTIVE)) el.removeAttribute("data-tauri-drag-region");
+        else el.setAttribute("data-tauri-drag-region", "");
+      }
+    };
+    mark();
+    const observer = new MutationObserver(mark);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [ref, enabled, rescanKey]);
 }

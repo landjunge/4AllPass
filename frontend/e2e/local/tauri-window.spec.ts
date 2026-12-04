@@ -40,7 +40,13 @@ test("tauri macOS flag: inset, drag region off the buttons, toggles in header, n
 
   // Drag attribute only on the header background and the brand, never on controls.
   expect(await page.locator("button[data-tauri-drag-region], a[data-tauri-drag-region], input[data-tauri-drag-region]").count()).toBe(0);
-  expect(await page.locator("[data-tauri-drag-region]").evaluateAll((els) => els.map((e) => e.tagName))).toEqual(["HEADER", "SPAN"]);
+  // Tauri drags only when the pressed element itself has the attribute: header, brand and the shared strip's
+  // non-interactive containers carry it; nothing inside a control does.
+  const dragTags = await page.locator("[data-tauri-drag-region]").evaluateAll((els) => els.map((e) => e.tagName));
+  expect(dragTags).toContain("HEADER");
+  expect(dragTags).toContain("SPAN");
+  expect(await page.locator("[data-tauri-drag-region]").evaluateAll((els) => els.filter((e) => e.closest("button, a, input, select, textarea, summary, label, [role=button], [role=tab]")).length)).toBe(0);
+  expect(await page.locator("header").first().evaluate((h) => Array.from(h.querySelectorAll("*")).every((e) => e.closest("button, a, input, select, textarea, summary, label, [role=button], [role=tab], [tabindex]") !== null || e.hasAttribute("data-tauri-drag-region")))).toBe(true);
 
   for (const width of [1440, 1120, 820]) {
     await page.setViewportSize({ width, height: 900 });

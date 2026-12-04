@@ -1,7 +1,12 @@
 import type { SuggestionBinding } from "./api-fill-gate.ts";
 import { ext } from "./browser.ts";
 import { formatFillFailure, formatFillSuccess, type FillReason, type FillMode } from "./fill.ts";
-import { POPUP_SETTINGS_KEY, parsePopupSettings, popupSettingsForStore } from "./popup-settings.ts";
+import {
+  POPUP_SETTINGS_KEY,
+  normalizeApiOrigin,
+  parsePopupSettings,
+  popupSettingsForStore,
+} from "./popup-settings.ts";
 import { isHttpUrl, pickFillTab } from "./tab-target.ts";
 
 const assistBtn = document.getElementById("assist") as HTMLButtonElement;
@@ -97,27 +102,53 @@ async function restoreSettings(): Promise<void> {
   await applyLocalStatus(settings.apiOrigin);
 }
 
+let localStatusSeq = 0;
+
 async function applyLocalStatus(apiOrigin: string): Promise<void> {
+  const seq = ++localStatusSeq;
   const details = document.getElementById("server-account") as HTMLDetailsElement | null;
   const email = document.getElementById("email") as HTMLInputElement;
   const account = document.getElementById("account") as HTMLInputElement;
   const hint = document.getElementById("unlock-hint");
+  // The requirement belongs to the origin in the API field, not to the one the
+  // popup opened with: reset first so a stale answer cannot block the form.
+  const setRequired = (required: boolean): void => {
+    email.required = required;
+    account.required = required;
+  };
   try {
     const response = await fetch(`${apiOrigin.replace(/\/$/, "")}/api/v1/local/status`);
-    if (!response.ok) return;
+    if (seq !== localStatusSeq) return;
+    if (!response.ok) {
+      setRequired(false);
+      return;
+    }
     const body = (await response.json()) as { hasOtherAccounts?: boolean };
-    if (body.hasOtherAccounts !== true) return;
+    if (seq !== localStatusSeq) return;
+    if (body.hasOtherAccounts !== true) {
+      setRequired(false);
+      return;
+    }
     if (details) details.open = true;
-    email.required = true;
-    account.required = true;
+    setRequired(true);
     if (hint) {
       hint.textContent =
         "Dieses Gerät hat ein Konto. Dieselbe E-Mail und dieselben Passwörter wie in der App. / This device has an account. Same e-mail and passwords as the app.";
     }
   } catch {
     // Hosted origin has no /local/status.
+    if (seq === localStatusSeq) setRequired(false);
   }
 }
+
+document.getElementById("api")?.addEventListener("input", (event) => {
+  const value = (event.target as HTMLInputElement).value;
+  try {
+    void applyLocalStatus(normalizeApiOrigin(value));
+  } catch {
+    // incomplete or invalid origin while typing: leave the form as is
+  }
+});
 
 async function rememberSettings(vaultId?: string): Promise<void> {
   const apiOrigin = (document.getElementById("api") as HTMLInputElement).value;

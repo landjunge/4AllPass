@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from "react";
 
 /**
  * macOS Tauri window chrome (docs/ui-design-standard.md, "Desktop window").
- * Feature detection only: the overlay title bar exists only in the Tauri shell on macOS.
+ * Feature detection for the side controls in the macOS Tauri header.
  * Browsers, Windows and Linux keep the plain header.
  */
 export function isTauriMac(): boolean {
@@ -15,8 +15,8 @@ export function isTauriMac(): boolean {
   return /mac/i.test(platform);
 }
 
-/** Layout budget in CSS px (family basis: left 176, centre >= 670, right 292, 12 px gaps, 2 x 24 px main padding). */
-export const SHELL_NEED = { left: 176 + 670 + 12 + 48, both: 176 + 670 + 292 + 24 + 48 } as const;
+/** Layout budget in CSS px: two 240 px sidebars, 670 px centre, gaps and main padding. */
+export const SHELL_NEED = { left: 240 + 670 + 12 + 48, both: 240 + 670 + 240 + 24 + 48 } as const;
 
 export function useWindowWidth(): number {
   const [width, setWidth] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));

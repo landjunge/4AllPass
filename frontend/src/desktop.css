@@ -1,6 +1,8 @@
 /* 4AllPass adopts shared roles and preserves its existing narrow/touch behavior. */
 html, body { overflow: auto; }
-.app > header { flex-shrink: 0; min-height: 48px; padding: 4px 16px; background: var(--bg); }
+.app > header { box-sizing: border-box; flex-shrink: 0; min-height: 100px; padding: 4px 16px; row-gap: 4px; background: var(--bg); }
+.family-kiros { flex: 0 0 44px; }
+.header-session { display: flex; align-items: center; gap: 12px; }
 .app > main { padding: 20px 24px; }
 .card { box-shadow: none; padding: 16px; }
 .centered { min-height: 0; }
@@ -46,14 +48,13 @@ h2, h3 { font-size: var(--text-lg); }
 }
 
 /* Desktop shell: collapsible left navigation, central work area, collapsible right detail.
-   Family-basis widths 176-220 / >=670 / 292-370 logical px; the center keeps priority. */
+   Both Family sidebars are 240 logical pixels. The center keeps priority. */
 .vault-shell-wrap { display: grid; gap: 8px; }
 .shell-toolbar { display: flex; gap: 8px; justify-content: space-between; }
 .shell-toggle { background: transparent; border: 1px solid var(--line); color: var(--text-muted); padding-inline: 12px; }
-.vault-shell { display: grid; gap: 12px; align-items: start; grid-template-columns: clamp(176px, 16vw, 220px) minmax(0, 1fr) clamp(292px, 28vw, 370px); }
-.vault-shell[data-left="closed"] { grid-template-columns: minmax(0, 1fr) clamp(292px, 28vw, 370px); }
-.vault-shell[data-right="closed"] { grid-template-columns: clamp(176px, 16vw, 220px) minmax(0, 1fr); }
-.vault-shell[data-right="none"] { grid-template-columns: clamp(176px, 16vw, 220px) minmax(0, 1fr); }
+.vault-shell { --family-side-width: 240px; display: grid; gap: 12px; align-items: start; grid-template-columns: var(--family-side-width) minmax(0, 1fr) var(--family-side-width); }
+.vault-shell[data-left="closed"] { grid-template-columns: minmax(0, 1fr) var(--family-side-width); }
+.vault-shell[data-right="closed"], .vault-shell[data-right="none"] { grid-template-columns: var(--family-side-width) minmax(0, 1fr); }
 .vault-shell[data-left="closed"][data-right="closed"], .vault-shell[data-left="closed"][data-right="none"] { grid-template-columns: minmax(0, 1fr); }
 .vault-shell [hidden] { display: none; }
 .shell-center { min-width: 0; }
@@ -79,18 +80,26 @@ label.vault-nav-item:focus-within { outline: 2px solid var(--np-focus); outline-
 span.vault-nav-item { color: var(--text-muted); }
 .vault-nav-count { color: var(--text-muted); font-size: var(--text-sm); }
 
-/* Desktop window (macOS, Tauri overlay title bar). Applies only when App sets
-   data-window-chrome="tauri-mac"; browser, Windows and Linux keep the plain header.
-   The traffic lights sit at x 16 / y 21 (tauri.conf.json); the inset keeps content clear of them. */
-header[data-window-chrome="tauri-mac"] {
-  --window-controls-inset: 84px;
-  min-height: 56px;
-  padding-left: var(--window-controls-inset);
-  flex-wrap: wrap;
+/* Side controls in the macOS content header, below the native title bar. */
+.app > header[data-window-chrome="tauri-mac"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 44px 44px;
+  grid-template-areas: "brand tools session" "sides sides sides";
+  height: 100px;
+  gap: 3px 12px;
+  padding: 4px 16px;
   -webkit-user-select: none;
   user-select: none;
 }
+header[data-window-chrome="tauri-mac"] .brand { grid-area: brand; min-width: 0; }
+header[data-window-chrome="tauri-mac"] .brand img { max-width: 100%; object-fit: contain; object-position: left; }
+header[data-window-chrome="tauri-mac"] .family-product-header { grid-area: tools; }
+header[data-window-chrome="tauri-mac"] .header-session { grid-area: session; justify-content: flex-end; min-width: 0; }
+header[data-window-chrome="tauri-mac"] .header-actions { min-width: 0; }
+header[data-window-chrome="tauri-mac"] [data-testid="account-email"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header[data-window-chrome="tauri-mac"] .toolbar-slot {
+  grid-area: sides;
   display: flex;
   align-items: center;
   gap: 8px;

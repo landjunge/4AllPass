@@ -26,7 +26,7 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 }
 
-test("tauri macOS flag: inset, drag region off the buttons, toggles in header, no overlap", async ({ page }) => {
+test("tauri macOS flag: family height and icons, draggable background and non-overlapping controls", async ({ page }) => {
   await simulateTauriMac(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -36,7 +36,7 @@ test("tauri macOS flag: inset, drag region off the buttons, toggles in header, n
   await expect(header).toHaveAttribute("data-window-chrome", "tauri-mac");
   await expect(header).toHaveAttribute("data-tauri-drag-region", "");
   const inset = await header.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-  expect(inset).toBeGreaterThanOrEqual(80);
+  expect(inset).toBeLessThan(40);
 
   // Drag attribute only on the header background and the brand, never on controls.
   expect(await page.locator("button[data-tauri-drag-region], a[data-tauri-drag-region], input[data-tauri-drag-region]").count()).toBe(0);
@@ -51,7 +51,10 @@ test("tauri macOS flag: inset, drag region off the buttons, toggles in header, n
   for (const width of [1440, 1120, 820]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByTestId("toggle-left")).toBeVisible();
-    // Toggles live in the header toolbar, right of the traffic-light inset.
+    expect(await header.evaluate(el => el.getBoundingClientRect().height)).toBe(100);
+    await expect(header.locator(".np-appbar-button")).toHaveCount(6);
+    await expect(header.getByRole("button", { name: "KirOS" })).toBeVisible();
+    // Toggles live in the content toolbar below the native traffic lights.
     const left = await page.getByTestId("toggle-left").boundingBox();
     expect(left!.x).toBeGreaterThanOrEqual(inset - 1);
     expect(await page.locator("header").getByTestId("toggle-left").count()).toBe(1);
@@ -61,6 +64,7 @@ test("tauri macOS flag: inset, drag region off the buttons, toggles in header, n
       ...(await boxes(page, "header .toolbar-slot button")),
       ...(await boxes(page, "header .brand img")),
       ...(await boxes(page, "header .header-actions > *")),
+      ...(await boxes(page, "header .np-appbar-button")),
       ...(await boxes(page, "header .toolbar-hint")),
     ];
     for (let i = 0; i < controls.length; i++) {
@@ -78,6 +82,11 @@ test("tauri macOS flag: inset, drag region off the buttons, toggles in header, n
   await expect(page.getByTestId("toggle-left")).toHaveAttribute("aria-expanded", "false");
   await page.getByTestId("toggle-left").click();
   await expect(page.getByTestId("toggle-left")).toHaveAttribute("aria-expanded", "true");
+  await header.getByRole("button", { name: "KirOS" }).click();
+  const dialog = page.getByRole("dialog", { name: "KirOS" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /Close|Schließen/ }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("tauri macOS flag: too narrow shows 'needs a wider window' and keeps the centre", async ({ page }) => {

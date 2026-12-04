@@ -32,18 +32,16 @@ No remote capability is configured. This does not narrow the main window to
 locked/unlocked states; it remains the privileged human app context. Do not call
 this a device identity or hostile-process isolation boundary.
 
-`family_switch` accepts only a catalog ID and uses the fixed local KiraBridge
-broker with a native-derived source PID. Its async IPC handler runs process I/O
-on a blocking worker with a 30-second deadline and a 64 KiB receipt limit.
-Success requires exit zero, boolean `success: true`, the requested active
-product, integer `visible_family_windows: 1`, finite x/y and positive finite
-width/height, with no non-null `error`. An explicit unknown outcome overrides
-success. Unknown outcomes
-block further switches for this app process; late output cannot clear the
-block. Lost IPC responses remain uncertain in the header and block redispatch
-in the AP adapter across header remounts for that webview module lifetime.
-These gates are not durable across an app restart. This neither proves
-vault unlock nor undoes any effects of a timed-out broker.
+On macOS, `family_switch` accepts one of six fixed product IDs from the visible
+foreground `main` window. The corresponding bundle identity is checked before
+Launch Services brings the application forward. The native receipt checks which
+application is frontmost. Window alignment is handled by each app's own magnet
+controller and carries only window geometry and the enabled state. The same
+IPC capability restricts access to `main` in the bundled frontend.
+
+Other platforms retain the fixed local KiraBridge broker and its five-product
+receipt with a 30-second deadline and 64 KiB output limit. Lost IPC responses
+remain uncertain in the header across remounts for the webview module lifetime.
 
 ## Real native verification, without production startup
 

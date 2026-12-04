@@ -5,6 +5,8 @@ use tauri::{Manager, RunEvent, WindowEvent};
 mod browser_passwords;
 mod browsers;
 mod core_bind;
+#[cfg(target_os = "macos")]
+mod family_magnet;
 mod family_switch;
 mod firefox_logins;
 mod loopback;
@@ -90,6 +92,10 @@ pub fn run() {
         .manage(PromptState(Mutex::new(None)))
         .invoke_handler(app_command_handler())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            if let Some(window) = app.get_webview_window("main") {
+                family_magnet::attach(&window)?;
+            }
             if start_hidden() {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();

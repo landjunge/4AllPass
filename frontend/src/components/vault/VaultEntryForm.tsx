@@ -18,18 +18,11 @@ export function VaultDetailEmpty({ onAdd }: { onAdd: (kind?: EntryKind) => void 
   const { t } = useCopy();
   return (
     <div className="placeholder vault-detail-empty" data-testid="vault-detail-empty">
-      <div className="empty-mark" aria-hidden="true" />
-      <h3>{t({ de: "Welchen Zugang suche ich?", en: "Which login am I looking for?" })}</h3>
+      <h3>{t({ de: "Zugangsdetails", en: "Entry details" })}</h3>
       <p className="muted">
         {t({
-          de: "Links die Liste. Login, API-Key oder Server-Zugang rechts öffnen.",
-          en: "List on the left. Open a login, API key, or server login on the right.",
-        })}
-      </p>
-      <p className="hint">
-        {t({
-          de: "Oder direkt einen neuen Eintrag anlegen — verschlüsselt auf diesem Gerät.",
-          en: "Or create a new entry — encrypted on this device.",
+          de: "Wähle einen Login, API-Key oder Server-Zugang aus der Liste.",
+          en: "Choose a login, API key, or server login from the list.",
         })}
       </p>
       <div className="empty-actions">

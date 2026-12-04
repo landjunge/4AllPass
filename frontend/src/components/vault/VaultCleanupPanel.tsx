@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { VaultEntry } from "../../types/vault.ts";
 import {
@@ -42,6 +42,7 @@ export function VaultCleanupPanel({
   ) => Promise<CleanupApplyResult | CleanupApplyRejected>;
 }): ReactNode {
   const { t } = useCopy();
+  const similarGroupId = useId();
   const [run, setRun] = useState<CleanupRun | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(new Set());
   const [applying, setApplying] = useState(false);
@@ -157,20 +158,26 @@ export function VaultCleanupPanel({
                 })}
               </p>
               <ul className="cleanup-list" data-testid="cleanup-similar">
-                {similar.map((group) => {
+                {similar.map((group, index) => {
                   const key = cleanupFindingKey(group);
+                  const descriptionId = `${similarGroupId}-${index}`;
                   const survivorId = survivorIdForGroup(group, entries);
                   return (
                     <li key={key}>
                       <label>
                         <input
                           type="checkbox"
+                          aria-label={t({
+                            de: `Ähnliche Gruppe ${index + 1} von ${similar.length}, ${group.entryIds.length} Einträge`,
+                            en: `Similar group ${index + 1} of ${similar.length}, ${group.entryIds.length} entries`,
+                          })}
+                          aria-describedby={descriptionId}
                           data-testid={`cleanup-select-${key}`}
                           checked={selectedKeys.has(key)}
                           disabled={applying}
                           onChange={() => toggleSelected(key)}
                         />
-                        <span className="muted">
+                        <span id={descriptionId} className="muted">
                           {group.host}
                           {group.port ? `:${group.port}` : ""}
                           {" · "}

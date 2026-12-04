@@ -10,7 +10,7 @@ import { mountFamilyHeader, type ProductHeaderApi } from "../lib/family-header.t
  */
 export function FamilyProductHeader(): ReactNode {
   const { lockState } = useApp();
-  const { lang } = useCopy();
+  const { lang, t } = useCopy();
   const ref = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ProductHeaderApi | null>(null);
   const lockRef = useRef(lockState);
@@ -39,5 +39,5 @@ export function FamilyProductHeader(): ReactNode {
     apiRef.current?.setLocale(lang);
   }, [lang]);
 
-  return <div className="family-product-header" ref={ref} aria-label="Family products" />;
+  return <div className="family-product-header" ref={ref} aria-label={t({ de: "Produktfamilie", en: "Family products" })} />;
 }

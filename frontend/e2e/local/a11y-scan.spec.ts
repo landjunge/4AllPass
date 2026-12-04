@@ -107,7 +107,8 @@ test("accessibility: names, contrast and landmarks in every main view", async ({
   await expectClean(page, "security overview");
   await page.getByTestId("nav-trash").click();
   await expectClean(page, "trash");
-  await page.getByTestId("manage-settings").click();
+  await page.getByTestId("tab-settings").click();
+  await page.getByRole("button", { name: /^(Allgemein|General)$/ }).click();
   await expectClean(page, "settings");
   await page.getByTestId("tab-access").click();
   await expectClean(page, "access");
@@ -129,6 +130,7 @@ test("accessibility: keyboard path, visible focus, no trap, sidebars and form by
     await page.keyboard.press("Tab");
     const id = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
+      if (el instanceof HTMLInputElement && el.type === "search") return "searchbox";
       return el && el !== document.body ? (el.dataset.testid ?? el.getAttribute("aria-label") ?? el.tagName) : "";
     });
     if (!id) continue; // focus is on the browser chrome or body for a step
@@ -138,10 +140,9 @@ test("accessibility: keyboard path, visible focus, no trap, sidebars and form by
     if (!(await focusVisible(page))) invisible.push(id);
   }
   expect(invisible, "controls without a visible focus indicator").toEqual([]);
-  for (const need of ["tab-entries", "nav-all", "new-entry", "list-sort", "manage-export", "lock", "toggle-left", "toggle-right"]) {
+  for (const need of ["tab-entries", "nav-all", "searchbox", "new-entry", "list-sort", "manage-export", "lock", "toggle-left", "toggle-right", "resize-left", "resize-right"]) {
     expect(reached.has(need), `reachable by Tab: ${need}`).toBe(true);
   }
-  expect([...reached].some((x) => /Suchen|Search/.test(x)), "search reachable by Tab").toBe(true);
 
   // Sidebar toggle by keyboard keeps focus on the control and updates aria-expanded.
   const left = page.getByTestId("toggle-left");

@@ -94,28 +94,13 @@ Eine View = ein Kasten. Zahl = Fläche. Ein Satz daneben. HTML-Wireframe öffnen
 
 ## V4 Tresor-Desk (Hauptfläche)
 
-```
-┌──────────────────────────────┐
-│ 1 Tabs: Tresor Browser Zugriff│
-│     Einstellungen            │
-│ ┌────────────┬─────────────┐ │
-│ │2 Hero+Score│             │ │
-│ │3 Suche+Chip│ 6 Detail    │ │
-│ │4 Favoriten │    oder     │ │
-│ │5 Aufmerksamkeit│ Empty   │ │
-│ │  Zuletzt geänd.│         │ │
-│ └────────────┴─────────────┘ │
-└──────────────────────────────┘
-```
-
-| # | Tut |
+| Bereich | Aufgabe |
 |---|---|
-| 1 | Eine Hierarchie: Tresor / Browser / Zugriff / Einstellungen. |
-| 2 | „Welchen Zugang suche ich?“ Count. Score ab 5 Einträgen (lokal, kein Server). |
-| 3 | Sticky Suche, live. Filter Alle / Logins / API / Server / Kurz. Plus + Import. |
-| 4 | Sterne gold. Stern-Tap toggelt `favorite`. Rest der Row öffnet Detail. |
-| 5 | Geleakt / doppelt / schwach, dann alle anderen nach `updatedAt`. Icon + Titel + User/Host + Badge. |
-| 6 | Formular in Fragen (Art → Name → Zugang). Kopieren am Feld. Oder Empty mit Login/API/Server. |
+| Links | Tresor und Kategorie wählen, Favoriten filtern oder Einträge suchen. Sicherheitsübersicht und Papierkorb bleiben erreichbar. |
+| Mitte | Einträge sichten, sortieren und auswählen. Die Liste zeigt Name, Art, maskiertes Konto oder Host und Hinweise. Ein Stern schaltet Favoriten um. Die Suche ist bei verborgener linker Seite hier erreichbar. |
+| Rechts | Den ausgewählten Eintrag lesen, bearbeiten oder kopieren. Geheimnisse erscheinen nach ausdrücklichem Einblenden. Bei wenig Platz steht der Editor unter der Liste. |
+| Kopf | Beide Seitenleisten unabhängig umschalten. An den Teilern ziehen oder die Pfeiltasten verwenden. |
+| Verwaltung | CSV-Import, verschlüsselten Export und Einstellungen öffnen. |
 
 **V4.6 Verwendungsübersicht (#279 Punkt 6).** Eine Frage: *Was hängt an diesem
 Schlüssel, bevor ich ihn widerrufe oder lösche?* Optionales Freitextfeld

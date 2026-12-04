@@ -26,14 +26,11 @@ export function VaultHeader({
   return (
     <header className="vault-hero">
       <h2>{t({ de: "Dein Tresor", en: "Your vault" })}</h2>
-      <p className="muted">
-        {t({ de: "Welchen Zugang suche ich?", en: "Which login am I looking for?" })}
-      </p>
       <p className="muted" title={countTip}>
         <span className="entry-count" aria-label={countTip}>
           {t({
-            de: `${count} Einträge · geschützt auf diesem Gerät`,
-            en: `${count} entries · protected on this device`,
+            de: `${count} ${count === 1 ? "Eintrag" : "Einträge"} · geschützt auf diesem Gerät`,
+            en: `${count} ${count === 1 ? "entry" : "entries"} · protected on this device`,
           })}
         </span>
       </p>

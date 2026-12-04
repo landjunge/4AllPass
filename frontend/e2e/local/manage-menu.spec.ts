@@ -34,11 +34,23 @@ test("management menu: import, encrypted export and settings are reachable and w
   await expect(page.getByTestId("manage-notice")).not.toBeEmpty();
 
   // Settings
-  await menu.getByTestId("manage-settings").click();
-  await expect(menu.getByTestId("manage-settings")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("tab-settings")).toHaveCount(1);
+  await menu.getByTestId("tab-settings").click();
+  await expect(menu.getByTestId("tab-settings")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("settings-desktop")).toBeVisible();
+
+  await page.getByTestId("tab-security").click();
+  await expect(menu.getByTestId("tab-settings")).toHaveAttribute("aria-current", "page");
+  await menu.getByTestId("tab-settings").click();
+  await expect(page.getByTestId("settings-security")).toBeVisible();
 
   // Keyboard reach: the import control takes focus and the outline is visible.
   await menu.getByTestId("import-file").focus();
   expect(await menu.locator("label.vault-nav-item").evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+
+  await page.getByTestId("tab-entries").click();
+  await page.getByTestId("toggle-left").click();
+  await page.locator(".shell-management > summary").click();
+  await menu.getByTestId("tab-settings").click();
+  await expect(page.getByTestId("settings-security")).toBeVisible();
 });

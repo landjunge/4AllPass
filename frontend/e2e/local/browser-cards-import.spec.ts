@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { reachUnlockedLocalApp } from "../live/actions.ts";
 
+test.use({ locale: "en-US" });
+
 const SECRET = "hunter2-browser-import-must-not-appear";
 
 async function stubDesktopShell(page: Page): Promise<void> {
@@ -89,6 +91,7 @@ test("browser-card import review lists host and username, never the password", a
   await stubDesktopShell(page);
   await page.goto("/");
   await reachUnlockedLocalApp(page);
+  await page.getByTestId("language-de").click();
   await page.getByTestId("tab-browser").click();
 
   const cards = page.getByTestId("browser-cards");

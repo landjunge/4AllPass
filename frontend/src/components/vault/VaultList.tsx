@@ -31,7 +31,7 @@ export function VaultList({
   query: string;
   sort: VaultSort;
   duplicates: ReadonlySet<string>;
-  onSelect: (entry: VaultEntry) => void;
+  onSelect: (entry: VaultEntry, control: HTMLButtonElement) => void;
   onAdd: () => void;
   onToggleFavorite: (entry: VaultEntry) => void;
 }): ReactNode {
@@ -98,50 +98,17 @@ export function VaultList({
     <div className="vault-sections">
       {groups.favorites.length > 0 ? (
         <ListSection title={t({ de: "Favoriten", en: "Favorites" })}>
-          {groups.favorites.map((entry) =>
-            renderRow(entry, {
-              selectedId,
-              untitled,
-              now,
-              t,
-              issues: issuesById.get(entry.id) ?? [],
-              onSelect,
-              onToggleFavorite,
-              duplicates,
-            }),
-          )}
+          {groups.favorites.map((entry) => renderRow(entry, { ...rowOpts, issues: issuesById.get(entry.id) ?? [] }))}
         </ListSection>
       ) : null}
       {groups.attention.length > 0 ? (
         <ListSection title={t({ de: "Aufmerksamkeit", en: "Needs attention" })}>
-          {groups.attention.map((entry) =>
-            renderRow(entry, {
-              selectedId,
-              untitled,
-              now,
-              t,
-              issues: issuesById.get(entry.id) ?? [],
-              onSelect,
-              onToggleFavorite,
-              duplicates,
-            }),
-          )}
+          {groups.attention.map((entry) => renderRow(entry, { ...rowOpts, issues: issuesById.get(entry.id) ?? [] }))}
         </ListSection>
       ) : null}
       {groups.recent.length > 0 ? (
         <ListSection title={t({ de: "Zuletzt geändert", en: "Last changed" })}>
-          {groups.recent.map((entry) =>
-            renderRow(entry, {
-              selectedId,
-              untitled,
-              now,
-              t,
-              issues: issuesById.get(entry.id) ?? [],
-              onSelect,
-              onToggleFavorite,
-              duplicates,
-            }),
-          )}
+          {groups.recent.map((entry) => renderRow(entry, { ...rowOpts, issues: issuesById.get(entry.id) ?? [] }))}
         </ListSection>
       ) : null}
     </div>
@@ -165,7 +132,7 @@ function renderRow(
     now: number;
     t: ReturnType<typeof useCopy>["t"];
     issues: HealthIssue[];
-    onSelect: (entry: VaultEntry) => void;
+    onSelect: (entry: VaultEntry, control: HTMLButtonElement) => void;
     onToggleFavorite: (entry: VaultEntry) => void;
     duplicates: ReadonlySet<string>;
   },
@@ -173,9 +140,10 @@ function renderRow(
   const kind = kindLabel(entry.kind, opts.t);
   const iconName = entryIconName(entry);
   const changed = formatRelativeChanged(entry.updatedAt, opts.now, opts.t);
+  const selected = entry.id === opts.selectedId;
   return (
     <li key={entry.id}>
-      <div className={entry.id === opts.selectedId ? "row active" : "row"}>
+      <div className={selected ? "row active" : "row"}>
         <button
           type="button"
           className={entry.favorite ? "fav-star on" : "fav-star"}
@@ -190,7 +158,8 @@ function renderRow(
         <button
           type="button"
           className="row-main"
-          onClick={() => opts.onSelect(entry)}
+          aria-pressed={selected}
+          onClick={(event) => opts.onSelect(entry, event.currentTarget)}
           title={entryDisplayTitle(entry, opts.untitled)}
         >
           <span className="row-icon" aria-hidden="true">
@@ -225,7 +194,7 @@ function renderRow(
               </span>
             </span>
             <span className="row-meta muted">
-              {entryMetaLine(entry, kind)}
+              {entryMetaLine(entry, kind, opts.t({ de: "Benutzername verdeckt", en: "Username hidden" }))}
               {" · "}
               {opts.t({ de: `Zuletzt geändert: ${changed}`, en: `Last changed: ${changed}` })}
             </span>

@@ -27,8 +27,9 @@ export function entryIconName(entry: VaultEntry): string {
   return host.replace(/^www\./i, "") || "?";
 }
 
-export function entryMetaLine(entry: VaultEntry, kind: string): string {
-  const who = entry.username || entry.account;
+export function entryMetaLine(entry: VaultEntry, kind: string, accountMask?: string): string {
+  const account = entry.username || entry.account;
+  const who = account && (accountMask ?? account);
   const where = entry.domain || entry.host || hostFromUrl(entry.url);
   const parts = [who, where].filter((part) => part.length > 0);
   return parts.length > 0 ? parts.join(" · ") : kind;

@@ -29,6 +29,8 @@ export function App(): ReactNode {
     signOut,
   } = useApp();
   const { t } = useCopy();
+  const [vaultToolbar, setVaultToolbar] = useState<HTMLDivElement | null>(null);
+  const unlocked = email != null && vaults.length > 0 && lockState === "UNLOCKED";
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
   if (!ready) {
@@ -49,36 +51,39 @@ export function App(): ReactNode {
           <h1 className="sr-only">4AllPass</h1>
         </span>
         <FamilyProductHeader />
-        <LanguageSwitch />
-        {email ? (
-          <div className="header-actions">
-            {email === "local@127.0.0.1" ? null : (
-              <span className="muted small" data-testid="account-email">
-                {email}
+        <div className="header-utilities">
+          <LanguageSwitch />
+          {email ? (
+            <div className="header-actions">
+              {email === "local@127.0.0.1" ? null : (
+                <span className="muted small header-account" data-testid="account-email">
+                  {email}
+                </span>
+              )}
+              <span className="sr-only" data-testid="lock-state" aria-hidden="true">
+                {lockState}
               </span>
-            )}
-            <span className="sr-only" data-testid="lock-state">
-              {lockState}
-            </span>
-            {vaults.length > 0 ? (
-              <span className="lock-pill" aria-hidden="true">
-                {lockState === "UNLOCKED"
-                  ? t({ de: "🔓 Tresor geöffnet", en: "Vault open" })
-                  : t({ de: "🔒 Gesperrt", en: "Locked" })}
-              </span>
-            ) : null}
-            {lockState === "UNLOCKED" ? (
-              <button type="button" className="secondary" onClick={lock} data-testid="lock">
-                {t({ de: "Sperren", en: "Lock" })}
-              </button>
-            ) : null}
-            {email !== "local@127.0.0.1" ? (
-              <button type="button" className="link" onClick={() => void signOut()}>
-                {t({ de: "Abmelden", en: "Sign out" })}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+              {vaults.length > 0 ? (
+                <span className="lock-indicator" data-open={lockState === "UNLOCKED"}>
+                  {lockState === "UNLOCKED"
+                    ? t({ de: "Tresor geöffnet", en: "Vault open" })
+                    : t({ de: "Gesperrt", en: "Locked" })}
+                </span>
+              ) : null}
+              {lockState === "UNLOCKED" ? (
+                <button type="button" className="secondary" onClick={lock} data-testid="lock">
+                  {t({ de: "Sperren", en: "Lock" })}
+                </button>
+              ) : null}
+              {email !== "local@127.0.0.1" ? (
+                <button type="button" className="link" onClick={() => void signOut()}>
+                  {t({ de: "Abmelden", en: "Sign out" })}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {unlocked ? <div className="header-desk" ref={setVaultToolbar} /> : null}
       </header>
 
       {error ? (
@@ -101,7 +106,7 @@ export function App(): ReactNode {
       <LegacyMigrationBanner />
       {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
 
-      <main>
+      <main className={unlocked ? "vault-main" : undefined}>
         {!email ? (
           <AuthPage />
         ) : vaults.length === 0 && emptyMode === "restore" ? (
@@ -109,7 +114,7 @@ export function App(): ReactNode {
         ) : vaults.length === 0 ? (
           <CreateVaultPage onRestore={() => setEmptyMode("restore")} />
         ) : lockState === "UNLOCKED" ? (
-          <VaultPage />
+          <VaultPage toolbarHost={vaultToolbar} />
         ) : (
           <UnlockPage />
         )}

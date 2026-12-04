@@ -1,6 +1,6 @@
-# 4AllPass UI design standard (plan point 08)
+# 4AllPass UI design standard
 
-Reference: KiraBridge `docs/UI-SCHEMA.md` (header, two collapsible sides, central list, flat squared controls) on the shared foundation `frontend/src/networkpunkt.css` (pinned, not edited).
+The [KiraBridge Family UI schema](https://github.com/landjunge/KiraBridge/blob/5fb82869d0b6154f13ea30d38a6e97b19cf3b443/docs/UI-SCHEMA.md) and ThreadDesk decisions #539, #540 and #551 set the header, pane proportions and behavior. The 4AllPass workspace uses the shared `frontend/src/networkpunkt.css` foundation.
 
 ## Product colour
 Turquoise `#6be4f2`, sampled from the approved AP4 mark (`brand/ap4`, dominant `#68e0f0`). It replaces only the foundation's action and focus tokens in `frontend/src/tokens.css`; neutrals, status colours, radius 0, 14 px body and 40/44 px controls stay as pinned.
@@ -12,7 +12,8 @@ Turquoise `#6be4f2`, sampled from the approved AP4 mark (`brand/ap4`, dominant `
 | Muted text on panels | `--np-muted` | `#afb6c1` | ≥ 4.5:1 |
 
 ## Shared components
-`VaultShell` (header, two collapsible sides), `VaultNav`, `VaultManageMenu`, `VaultSearchAndFilters`, `VaultList`, `VaultEntryForm`, status pills (`issue-pill`), chips. They use only the tokens above, no local colours. Contract rows are in `docs/UI-SCHEMA.md`.
+
+`VaultShell` places the two pane controls in the Family header and lays out `VaultNav`, the entry list and `VaultEntryForm`. Each divider works by mouse and keyboard. Compact layouts give the list space while keeping the search and selected entry accessible. `VaultManageMenu` provides import, encrypted export and preferences. [UI schema](UI-SCHEMA.md)
 
 ## Mockups
 Generated from the running app by `frontend/e2e/local/design-standard.spec.ts` (`MOCKUP_DIR=docs/ui-mockups`).
@@ -20,6 +21,6 @@ Generated from the running app by `frontend/e2e/local/design-standard.spec.ts` (
 ![Desktop](ui-mockups/vault-desktop.png)
 ![Compact](ui-mockups/vault-compact.png)
 
-## Known gaps
-- "Settings" appears in the main tabs and in the management menu.
-- Accessibility is checked by scripted structure, name, contrast and keyboard tests (`a11y-scan.spec.ts`), not by a real screen reader (VoiceOver, NVDA) or a third-party engine such as axe.
+## Verification
+
+The local Playwright fixture exercises keyboard operation, names and landmarks, text contrast and compact layout with synthetic vault data. VoiceOver and the installed native window have separate acceptance paths.

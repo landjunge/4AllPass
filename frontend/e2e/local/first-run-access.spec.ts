@@ -29,13 +29,16 @@ test("Create → vault → machine access blocked without exposing a secret", as
   }
 
   await page.getByTestId("tab-settings").click();
+  await page.getByTestId("language-en").click();
   await expect(page.getByTestId("launch-at-login")).toBeDisabled();
   await expect(page.getByTestId("launch-at-login-hint")).toContainText("Desktop app only");
   await expect(page.getByTestId("sleep-lock-hint")).toContainText("FileVault");
+  await page.getByTestId("language-de").click();
   await expect(page.getByTestId("uninstall-hint")).toContainText("löscht den Tresor nicht");
+  await page.getByTestId("language-en").click();
 
   await page.getByTestId("tab-access").click();
-  await expect(page.getByRole("status")).toContainText("Machine access is blocked");
+  await expect(page.getByTestId("access-security-status").getByRole("status")).toContainText("Machine access is blocked");
   await expect(page.getByTestId("access-allow")).toHaveCount(0);
   await expect(page.getByTestId("demo-seed")).toHaveCount(0);
   await expect(page.getByTestId("access-security-status")).not.toContainText(DEMO_SECRET);

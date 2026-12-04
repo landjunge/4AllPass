@@ -83,7 +83,7 @@ export function VaultManageMenu({
             <button
               type="button"
               className="vault-nav-item"
-              data-testid="manage-settings"
+              data-testid="tab-settings"
               aria-current={settingsOpen ? "page" : undefined}
               onClick={onOpenSettings}
             >

@@ -6,7 +6,6 @@ const TABS: Array<{ id: VaultTab; testId: string; label: { de: string; en: strin
   { id: "entries", testId: "tab-entries", label: { de: "Tresor", en: "Vault" } },
   { id: "browser", testId: "tab-browser", label: { de: "Browser", en: "Browser" } },
   { id: "access", testId: "tab-access", label: { de: "Zugriff", en: "Access" } },
-  { id: "settings", testId: "tab-settings", label: { de: "Einstellungen", en: "Settings" } },
 ];
 
 export function VaultTabs({
@@ -22,12 +21,13 @@ export function VaultTabs({
 }): ReactNode {
   const { t } = useCopy();
   return (
-    <nav className="tabs" aria-label={t({ de: "Hauptbereiche", en: "Main" })}>
+    <nav className="tabs vault-primary-nav" aria-label={t({ de: "Hauptbereiche", en: "Main" })}>
       {TABS.map((item) => (
         <button
           key={item.id}
           type="button"
           className={tab === item.id ? "active" : ""}
+          aria-current={tab === item.id ? "page" : undefined}
           onClick={() => onChange(item.id)}
           data-testid={item.testId}
           title={t(item.label)}

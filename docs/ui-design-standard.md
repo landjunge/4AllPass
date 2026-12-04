@@ -20,6 +20,16 @@ Generated from the running app by `frontend/e2e/local/design-standard.spec.ts` (
 ![Desktop](ui-mockups/vault-desktop.png)
 ![Compact](ui-mockups/vault-compact.png)
 
+## Desktop window (macOS)
+
+The Tauri window on macOS follows the KiraBridge window: overlay title bar with hidden title, the web header acts as toolbar, and the two side toggles sit in the header. Details are in the "Desktop window (macOS)" row of [UI-SCHEMA](UI-SCHEMA.md).
+
+- Only in Tauri on macOS (feature detection). Browser, Windows and Linux are unchanged.
+- Drag region on the header background and brand only; controls are never drag regions. The header keeps the turquoise `#6be4f2` focus ring and radius 0 of the standard.
+- Left inset of 84 px keeps content clear of the traffic lights; no private macOS API is used.
+- When the window is too narrow for a side, the side leaves the layout (centre keeps its 670 px) and the toolbar says it needs a wider window.
+- Not covered by the web tests: the real native window (traffic-light position, dragging). Check it by hand in the built app.
+
 ## Known gaps
 - "Settings" appears in the main tabs and in the management menu.
 - Accessibility is checked by scripted structure, name, contrast and keyboard tests (`a11y-scan.spec.ts`), not by a real screen reader (VoiceOver, NVDA) or a third-party engine such as axe.

@@ -78,3 +78,24 @@ label.vault-nav-item:focus-within { outline: 2px solid var(--np-focus); outline-
 .vault-manage .hint { display: block; padding: 4px 12px; min-height: 1.2em; }
 span.vault-nav-item { color: var(--text-muted); }
 .vault-nav-count { color: var(--text-muted); font-size: var(--text-sm); }
+
+/* Desktop window (macOS, Tauri overlay title bar). Applies only when App sets
+   data-window-chrome="tauri-mac"; browser, Windows and Linux keep the plain header.
+   The traffic lights sit at x 16 / y 21 (tauri.conf.json); the inset keeps content clear of them. */
+header[data-window-chrome="tauri-mac"] {
+  --window-controls-inset: 84px;
+  min-height: 56px;
+  padding-left: var(--window-controls-inset);
+  flex-wrap: wrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+header[data-window-chrome="tauri-mac"] .toolbar-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+header[data-window-chrome="tauri-mac"] .toolbar-slot:empty { display: none; }
+header[data-window-chrome="tauri-mac"] .toolbar-hint { white-space: nowrap; }
+header[data-window-chrome="tauri-mac"] .shell-toggle[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }

@@ -45,7 +45,7 @@ export default defineConfig({
   projects: [
     {
       name: "first-run",
-      testMatch: /first-run-access|import-review|browser-cards-import|vault-desk|vault-history|poisoned-head-recovery|shared-desktop|appbar-css-lang|wordmark-contrast|shell-layout|shell-navigation|list-order|entry-detail|manage-menu|security-controls|design-standard|a11y-scan/,
+      testMatch: /first-run-access|import-review|browser-cards-import|vault-desk|vault-history|poisoned-head-recovery|shared-desktop|appbar-css-lang|wordmark-contrast|shell-layout|shell-navigation|list-order|entry-detail|manage-menu|security-controls|design-standard|a11y-scan|acceptance/,
       use: { baseURL: `http://127.0.0.1:${firstPort}` },
     },
     {

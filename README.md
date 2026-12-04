@@ -59,6 +59,10 @@
 
 ## Features
 
+The optional left and right Showboxes can display separate help campaigns in
+the vault desk. The browser and Mac app use the same player and keep the last
+verified media available during an interrupted update.
+
 - **Manage logins.** Save credentials in an encrypted vault and find entries when you need them. Review imported items before committing them.
 - **Use autofill when you choose.** With the browser extension configured, you can use saved logins in your browser. [Set up autofill](docs/autofill-extension.md)
 - **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. [Recovery](docs/recovery.md)

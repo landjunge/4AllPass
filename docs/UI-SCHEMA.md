@@ -13,6 +13,13 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 
 ## Current controls and focus
 
+The entry list and the detail column each have an optional Showbox. The
+normal tab opens first. A checkbox in each column's display settings hides
+its Showbox and brings back the normal view. Arrow keys, Home and End switch
+tabs. The four player buttons, campaign selection and ZIP import use the same
+bundled module in the browser and Mac window. The two sides save choices and
+media separately. Locked and first-run views contain no Showbox.
+
 | Role | Size, selection and behavior |
 | --- | --- |
 | Main navigation | Four HTML buttons in a labelled navigation region. The active destination exposes `aria-current="page"`. From 1080 CSS px the navigation is a 176 px left rail with a visible active row. Below 1080 px it is a horizontal strip with a 2 px underline for the active destination and horizontal scrolling at narrow widths. [Vault tabs](../frontend/src/components/vault/VaultTabs.tsx) · [Desk styles](../frontend/src/desktop.css) |

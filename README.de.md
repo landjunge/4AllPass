@@ -41,6 +41,8 @@ Vier veröffentlichte Installationsdateien der Version 0.1.2-rc.3 sind direkt ve
 
 [Details zum Sicherheitsproblem](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+Im macOS-Entwicklungsstand holt ein Produkt-Icon die gewählte App nach vorn. Der Magnet in der Mitte der Titelleiste hält kompatible Fenster beim Bewegen und Skalieren deckungsgleich.
+
 ## Dokumentation
 
 [Haupt-README mit deutscher und englischer Dokumentation](README.md)

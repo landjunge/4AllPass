@@ -9,10 +9,8 @@ test("shell: two collapsible sides, center keeps priority, search stays reachabl
   const cols = async () =>
     (await page.locator(".vault-shell").evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(" ").map(parseFloat);
   const [left, center, right] = await cols();
-  expect(left).toBeGreaterThanOrEqual(176);
-  expect(left).toBeLessThanOrEqual(220);
-  expect(right).toBeGreaterThanOrEqual(292);
-  expect(right).toBeLessThanOrEqual(370);
+  expect(left).toBe(240);
+  expect(right).toBe(240);
   expect(center).toBeGreaterThanOrEqual(670);
   await expect(page.getByRole("searchbox")).toBeVisible();
 

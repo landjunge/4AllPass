@@ -1,0 +1,47 @@
+.vault-showbox-tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-end: 12px;
+}
+
+.vault-showbox-tabs button {
+  min-height: 40px;
+  padding-inline: 8px;
+}
+
+.vault-showbox-tabs [aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.vault-showbox-media {
+  width: min(100%, 248px);
+}
+
+.vault-showbox-media[hidden],
+.vault-showbox-normal[hidden] {
+  display: none;
+}
+
+.vault-showbox-preferences {
+  margin-block-start: 12px;
+}
+
+.vault-showbox-preferences label {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.vault-showbox-preferences input,
+.vault-showbox-preferences select {
+  max-width: 100%;
+}
+
+.vault-showbox-preferences .vault-showbox-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

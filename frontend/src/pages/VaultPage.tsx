@@ -8,6 +8,7 @@ import {
   type VaultEntry,
 } from "../lib/entries.ts";
 import { DevicesPanel } from "../components/DevicesPanel.tsx";
+import { VaultShowbox } from "../components/vault/VaultShowbox.tsx";
 
 export function VaultPage(): ReactNode {
   const { vault, saveEntries } = useApp();
@@ -106,7 +107,7 @@ export function VaultPage(): ReactNode {
         <DevicesPanel />
       ) : (
         <div className="columns">
-          <section className="card list">
+          <VaultShowbox side="links" className="card list">
             <div className="list-header">
               <input
                 type="search"
@@ -136,9 +137,9 @@ export function VaultPage(): ReactNode {
                 ))}
               </ul>
             )}
-          </section>
+          </VaultShowbox>
 
-          <section className="card detail">
+          <VaultShowbox side="rechts" className="card detail">
             {draft ? (
               <>
                 <h3>{selectedId ? "Edit entry" : "New entry"}</h3>
@@ -222,7 +223,7 @@ export function VaultPage(): ReactNode {
                 </p>
               </div>
             )}
-          </section>
+          </VaultShowbox>
         </div>
       )}
     </div>

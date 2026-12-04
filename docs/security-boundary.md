@@ -24,6 +24,12 @@ The server must never receive or derive: Master Password, Vault Key (VK),
 Device Key (DK), Device Wrapping Key (DWK), WebAuthn PRF output, or plaintext
 entries / notes / credentials. Request schemas do not accept those fields.
 
+The unlocked PWA can request public Showbox content on its own origin. The
+separate `/api/showbox/v1/4allpass/` relay reads only the two fixed campaign
+channels from the fixed public HTTPS feed. It sends its own anonymous
+GET and validates the expected media type and size. Vault credentials and
+browser cookies stay outside the upstream request.
+
 ---
 
 ## 2. Sessions (Bearer is retained)

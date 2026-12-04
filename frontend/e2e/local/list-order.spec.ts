@@ -15,6 +15,7 @@ async function addLogin(page: import("@playwright/test").Page, title: string, ur
 
 /** Disposable local runtime only (existing local Playwright configuration). */
 test("list: search, filter, sort and duplicate marking without open passwords", async ({ page }) => {
+  test.setTimeout(420_000); // three saves, each re-encrypts the vault; slower as the shared vault grows
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await reachUnlockedLocalApp(page);
@@ -42,3 +43,4 @@ test("list: search, filter, sort and duplicate marking without open passwords", 
   const html = await page.locator(".list").innerHTML();
   for (const secret of SECRETS) expect(html).not.toContain(secret);
 });
+

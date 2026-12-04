@@ -100,3 +100,16 @@ test("without the flag the header is unchanged", async ({ page }) => {
   await expect(page.locator(".shell-toolbar").getByTestId("toggle-left")).toBeVisible();
   await expect(page.locator("header").getByTestId("toggle-left")).toHaveCount(0);
 });
+
+test("tauri macOS flag: mockups of the toolbar header (optional, MOCKUP_DIR)", async ({ page }) => {
+  const dir = process.env.MOCKUP_DIR;
+  test.skip(!dir, "set MOCKUP_DIR to write the mockups");
+  await simulateTauriMac(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await reachUnlockedLocalApp(page);
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll("*").forEach((el) => { el.scrollTop = 0; }); });
+  await page.screenshot({ path: `${dir}/tauri-mac-1280.png` });
+  await page.setViewportSize({ width: 960, height: 700 });
+  await page.screenshot({ path: `${dir}/tauri-mac-960.png` });
+});

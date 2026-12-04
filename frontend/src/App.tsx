@@ -12,6 +12,7 @@ import { RecoveryKitDialog } from "./components/RecoveryKitDialog.tsx";
 import { LegacyMigrationBanner } from "./components/vault/LegacyMigrationBanner.tsx";
 import { PullLocalVaultBanner } from "./components/vault/PullLocalVaultBanner.tsx";
 import { HardRevokeProgress } from "./components/HardRevokeProgress.tsx";
+import { isTauriMac } from "./lib/desktop-window.ts";
 
 export function App(): ReactNode {
   const {
@@ -30,6 +31,8 @@ export function App(): ReactNode {
   } = useApp();
   const { t } = useCopy();
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
+  // Overlay title bar: only in the Tauri shell on macOS (feature detection, never a user-agent guess for the browser).
+  const [tauriMac] = useState(isTauriMac);
 
   if (!ready) {
     return (
@@ -41,8 +44,12 @@ export function App(): ReactNode {
 
   return (
     <div className="app np-ui">
-      <header>
-        <span className="brand">
+      <header
+        data-tauri-drag-region={tauriMac ? "" : undefined}
+        data-window-chrome={tauriMac ? "tauri-mac" : undefined}
+      >
+        {tauriMac ? <div className="toolbar-slot" id="toolbar-slot" /> : null}
+        <span className="brand" data-tauri-drag-region={tauriMac ? "" : undefined}>
           {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
               wordmark built for that surface, independent of the OS scheme. */}
           <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />

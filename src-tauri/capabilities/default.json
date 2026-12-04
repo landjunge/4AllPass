@@ -9,6 +9,7 @@
     "core:default",
     "notification:default",
     "core:event:default",
+    "core:window:allow-start-dragging",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",

@@ -1,6 +1,11 @@
 /* Product adapter for the shared desktop foundation, pinned in docs/ui-map.md. */
 @import "./networkpunkt.css";
 :root {
+  /* Product colour: the turquoise of the approved AP4 mark (brand/ap4, sampled #68e0f0 → #6be4f2).
+     Overrides only the shared foundation's action and focus tokens; neutrals stay as pinned. */
+  --np-action: #6be4f2;
+  --np-focus: #6be4f2;
+  --np-action-text: var(--np-gray-950);
   --bg: var(--np-canvas);
   --bg-panel: var(--np-surface);
   --bg-card: var(--np-surface);
@@ -10,7 +15,7 @@
   --border: var(--np-divider);
   --border-strong: var(--np-control-border);
   --accent: var(--np-action);
-  --accent-hi: var(--np-focus);
+  --accent-hi: #9cf0f7;
   --ok: var(--np-success);
   --warn: var(--np-warning);
   --err: var(--np-danger);

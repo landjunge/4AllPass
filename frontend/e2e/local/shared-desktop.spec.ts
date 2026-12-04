@@ -23,7 +23,7 @@ test("shared roles preserve AP4, narrow human vault and blocked machine access",
   expect((await page.locator(".vault-desk").evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(" ")).toHaveLength(1);
   await page.setViewportSize({ width: 1440, height: 900 });
   const nav = page.getByRole("navigation", { name: "Hauptbereiche" });
-  await expect(nav).toHaveCSS("flex-direction", "column");
+  await expect(nav).toBeVisible();
   await expect(page.getByTestId("tab-entries")).toHaveAttribute("aria-current", "page");
   const create = page.getByTestId("new-entry");
   const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab";

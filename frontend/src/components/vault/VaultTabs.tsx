@@ -6,7 +6,6 @@ const TABS: Array<{ id: VaultTab; testId: string; label: { de: string; en: strin
   { id: "entries", testId: "tab-entries", label: { de: "Tresor", en: "Vault" } },
   { id: "browser", testId: "tab-browser", label: { de: "Browser", en: "Browser" } },
   { id: "access", testId: "tab-access", label: { de: "Zugriff", en: "Access" } },
-  { id: "settings", testId: "tab-settings", label: { de: "Einstellungen", en: "Settings" } },
 ];
 
 export function VaultTabs({

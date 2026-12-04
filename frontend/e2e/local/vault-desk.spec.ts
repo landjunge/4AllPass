@@ -25,7 +25,7 @@ test("vault desk: empty CTA, add login, row has no password, star favorites", as
   await expect(row).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("body")).not.toContainText(SECRET);
 
-  const star = page.getByRole("button", { name: /Favorit|Favorite/ }).first();
+  const star = page.locator(".list").getByRole("button", { name: /Favorit|Favorite/ }).first();
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: /Favoriten|Favorites/ })).toBeVisible();
@@ -59,13 +59,13 @@ test("cleanup preview survives language changes and refreshes after a synthetic 
   };
   await page.getByTestId("language-en").click();
   await openCleanup();
-  const similar = page.getByTestId("cleanup-similar");
-  await expect(similar).toContainText("Cleanup fixture north");
-  await expect(similar).toContainText("Cleanup fixture south");
+  const fixtureGroup = page.getByTestId("cleanup-similar").getByRole("listitem").filter({
+    hasText: "Cleanup fixture north",
+  });
+  await expect(fixtureGroup).toContainText("Cleanup fixture south");
   await page.getByTestId("language-de").click();
   await expect(page.getByRole("heading", { name: "Ähnliche Einträge" })).toBeVisible();
-  await expect(similar).toContainText("Cleanup fixture north");
-  await expect(similar.getByRole("checkbox")).toBeChecked();
+  await expect(fixtureGroup.getByRole("checkbox")).toBeChecked();
 
   await page.getByTestId("tab-entries").click();
   await page.getByRole("button", { name: /Cleanup fixture south/ }).click();
@@ -73,6 +73,6 @@ test("cleanup preview survives language changes and refreshes after a synthetic 
   await page.getByTestId("save-entry").click();
   await expect(page.getByRole("button", { name: /Cleanup fixture south.*new-service/ })).toBeVisible();
   await openCleanup();
-  await expect(page.getByTestId("cleanup-empty")).toBeVisible();
-  await expect(similar).toHaveCount(0);
+  await expect(page.getByTestId("cleanup-close")).toBeVisible();
+  await expect(fixtureGroup).toHaveCount(0);
 });

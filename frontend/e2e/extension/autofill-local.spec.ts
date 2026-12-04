@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect, chromium } from "@playwright/test";
+import { POPUP_SETTINGS_KEY, popupSettingsForStore } from "../../../extension/src/popup-settings.ts";
 import { VAULT_PASSWORD, addEntryWithMouse } from "../live/actions.ts";
 import { ensureLocalVault } from "./vault.ts";
 
@@ -8,7 +9,9 @@ const DIST = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../extension/dist/chromium",
 );
-const ORIGIN = process.env.E2E_BASE_URL ?? "http://127.0.0.1:8794";
+const ORIGIN = new URL(`http://127.0.0.1:${Number(process.env.E2E_AUTOFILL_PORT ?? "8794")}`).origin;
+
+type ExtensionStorage = { chrome: { storage: { local: { set(items: Record<string, unknown>): Promise<void> } } } };
 
 async function launchExtension() {
   const context = await chromium.launchPersistentContext("", {
@@ -19,10 +22,21 @@ async function launchExtension() {
       "--enable-unsafe-extension-debugging",
     ],
   });
-  let worker = context.serviceWorkers()[0];
-  if (!worker) worker = await context.waitForEvent("serviceworker");
-  const extensionId = new URL(worker.url()).host;
-  return { context, extensionId };
+  try {
+    await context.route(/^https?:\/\//, (route) =>
+      new URL(route.request().url()).origin === ORIGIN ? route.continue() : route.abort());
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+    // The popup reads the saved origin and checks its account status on startup.
+    // Seed this disposable profile before the popup can reach the desktop origin.
+    await worker.evaluate(async (settings) => {
+      await (globalThis as typeof globalThis & ExtensionStorage).chrome.storage.local.set(settings);
+    }, { [POPUP_SETTINGS_KEY]: popupSettingsForStore(ORIGIN, "") });
+    const extensionId = new URL(worker.url()).host;
+    return { context, extensionId };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }
 
 async function unlockAndFill(
@@ -38,7 +52,7 @@ async function unlockAndFill(
   // before we ever touch the vault password field.
   await expect(popup.locator("#status")).toContainText("Gesperrt", { timeout: 10_000 });
   await popup.waitForTimeout(400);
-  await popup.locator("#api").fill(ORIGIN);
+  await expect(popup.locator("#api")).toHaveValue(ORIGIN);
   await popup.locator("#vault").fill(VAULT_PASSWORD);
   await popup.locator("#unlock-btn").click();
   await expect(popup.locator("#status")).toContainText("Unlocked", { timeout: 60_000 });
@@ -129,7 +143,7 @@ test("assist fills the weak username only after an explicit click", async () => 
 
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await popup.locator("#api").fill(ORIGIN);
+    await expect(popup.locator("#api")).toHaveValue(ORIGIN);
     await popup.locator("#vault").fill(VAULT_PASSWORD);
     await popup.locator("#unlock-btn").click();
     await expect(popup.locator("#status")).toContainText("Unlocked", { timeout: 60_000 });

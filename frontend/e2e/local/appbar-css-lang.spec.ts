@@ -90,10 +90,17 @@ test("appbar CSS is applied and <html lang> follows DE/EN without vault clipping
 
   await page.screenshot({ path: test.info().outputPath("appbar-1360.png") });
   await page.setViewportSize({ width: 800, height: 560 });
-  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCSS("flex-direction", "row");
-  const search = await page.getByRole("searchbox").boundingBox();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  const leftToggle = page.getByTestId("toggle-left");
+  await expect(leftToggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#shell-left").getByRole("searchbox")).toBeVisible();
+  await leftToggle.click();
+  const search = await page.locator(".shell-center").getByRole("searchbox").boundingBox();
   const add = await page.getByTestId("new-entry").boundingBox();
-  expect(search?.width).toBeGreaterThan(700);
-  expect(add!.y - (search!.y + search!.height)).toBeLessThanOrEqual(12);
+  expect(search).not.toBeNull();
+  expect(search!.x).toBeGreaterThanOrEqual(0);
+  expect(search!.x + search!.width).toBeLessThanOrEqual(801);
+  expect(add).not.toBeNull();
+  expect(add!.x + add!.width).toBeLessThanOrEqual(801);
   await page.screenshot({ path: test.info().outputPath("appbar-800.png") });
 });

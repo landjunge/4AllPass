@@ -729,6 +729,17 @@ form.banner {
 }
 
 @media (max-width: 820px) {
+  /* The product strip gets its own row so it never paints over the language switch and Lock. */
+  header {
+    flex-wrap: wrap;
+  }
+
+  .family-product-header {
+    order: 3;
+    flex: 1 1 100%;
+    overflow-x: auto;
+  }
+
   main {
     padding: 12px 12px 20px;
   }
@@ -1274,6 +1285,41 @@ form.banner {
 .issue-pill.reused {
   border-color: var(--warn);
   color: var(--warn);
+}
+
+.issue-pill.duplicate {
+  border-color: var(--accent-hi);
+  color: var(--accent-hi);
+}
+
+.sort-field {
+  margin-left: auto;
+}
+
+.sort-field select {
+  font-size: var(--text-sm);
+}
+
+.autofill-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.autofill-status p {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  color: var(--accent-hi);
+  text-decoration: none;
 }
 
 .form-step {

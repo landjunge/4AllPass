@@ -10,6 +10,8 @@ export function filterVaultEntries(
   return entries.filter((entry) => {
     if (kind === "weak") {
       if (!isZxcvbnWeak(entry.password)) return false;
+    } else if (kind === "favorites") {
+      if (!entry.favorite) return false;
     } else if (kind !== "all" && entry.kind !== kind) {
       return false;
     }

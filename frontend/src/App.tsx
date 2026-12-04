@@ -29,6 +29,8 @@ export function App(): ReactNode {
     signOut,
   } = useApp();
   const { t } = useCopy();
+  const [vaultToolbar, setVaultToolbar] = useState<HTMLDivElement | null>(null);
+  const unlocked = email != null && vaults.length > 0 && lockState === "UNLOCKED";
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
   if (!ready) {
@@ -46,6 +48,7 @@ export function App(): ReactNode {
           {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
               wordmark built for that surface, independent of the OS scheme. */}
           <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
+          <h1 className="sr-only">4AllPass</h1>
         </span>
         <FamilyProductHeader />
         <div className="header-utilities">
@@ -80,6 +83,7 @@ export function App(): ReactNode {
             </div>
           ) : null}
         </div>
+        {unlocked ? <div className="header-desk" ref={setVaultToolbar} /> : null}
       </header>
 
       {error ? (
@@ -102,7 +106,7 @@ export function App(): ReactNode {
       <LegacyMigrationBanner />
       {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
 
-      <main>
+      <main className={unlocked ? "vault-main" : undefined}>
         {!email ? (
           <AuthPage />
         ) : vaults.length === 0 && emptyMode === "restore" ? (
@@ -110,7 +114,7 @@ export function App(): ReactNode {
         ) : vaults.length === 0 ? (
           <CreateVaultPage onRestore={() => setEmptyMode("restore")} />
         ) : lockState === "UNLOCKED" ? (
-          <VaultPage />
+          <VaultPage toolbarHost={vaultToolbar} />
         ) : (
           <UnlockPage />
         )}

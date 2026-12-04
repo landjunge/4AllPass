@@ -4,6 +4,7 @@ import { TotpCode } from "../TotpCode.tsx";
 import { BUILTIN_TEMPLATES } from "../../lib/providers.ts";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { EntryDraft, EntryKind, Translate, VaultEntry } from "../../types/vault.ts";
+import { autofillStatus, type AutofillStatus } from "../../utils/vault/autofill.ts";
 import { applyKindToDraft, applyTotpInput } from "../../utils/vault/drafts.ts";
 import { formatRelativeChanged, kindLabel, newEntryHeading } from "../../utils/vault/labels.ts";
 import { passwordStrength } from "../../utils/vault/strength.ts";
@@ -17,18 +18,11 @@ export function VaultDetailEmpty({ onAdd }: { onAdd: (kind?: EntryKind) => void 
   const { t } = useCopy();
   return (
     <div className="placeholder vault-detail-empty" data-testid="vault-detail-empty">
-      <div className="empty-mark" aria-hidden="true" />
-      <h3>{t({ de: "Welchen Zugang suche ich?", en: "Which login am I looking for?" })}</h3>
+      <h3>{t({ de: "Zugangsdetails", en: "Entry details" })}</h3>
       <p className="muted">
         {t({
           de: "Wähle einen Login, API-Key oder Server-Zugang aus der Liste.",
           en: "Choose a login, API key, or server login from the list.",
-        })}
-      </p>
-      <p className="hint">
-        {t({
-          de: "Oder direkt einen neuen Eintrag anlegen — verschlüsselt auf diesem Gerät.",
-          en: "Or create a new entry — encrypted on this device.",
         })}
       </p>
       <div className="empty-actions">
@@ -131,6 +125,7 @@ export function VaultEntryForm({
   rotationNotice: Line | null;
 }): ReactNode {
   const { t } = useCopy();
+  const autofill = autofillStatus(draft);
   const strength = passwordStrength(draft.password);
   // Raw "used by" text while the field is being edited (#279 review): the
   // controlled textarea must not round-trip every keystroke through
@@ -219,6 +214,24 @@ export function VaultEntryForm({
             placeholder="https://"
           />
         </label>
+      ) : null}
+      {autofill ? (
+        <div className="autofill-status" data-testid="autofill-status" data-state={autofill.state}>
+          <p className={autofill.state === "ready" ? "ok" : "hint"}>
+            {autofillMessage(autofill, t)}
+          </p>
+          {autofill.openUrl ? (
+            <a
+              href={autofill.openUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="open-site"
+              className="button-link"
+            >
+              {t({ de: "Seite öffnen", en: "Open site" })}
+            </a>
+          ) : null}
+        </div>
       ) : null}
       {draft.kind === "sftp" ? (
         <>
@@ -646,4 +659,34 @@ function titlePlaceholder(kind: EntryKind, t: Translate): string {
   if (kind === "api") return t({ de: "z. B. GitHub PAT", en: "e.g. GitHub PAT" });
   if (kind === "sftp") return t({ de: "z. B. Backup-Server", en: "e.g. backup server" });
   return t({ de: "z. B. GitHub", en: "e.g. GitHub" });
+}
+
+function autofillMessage(status: AutofillStatus, t: Translate): string {
+  switch (status.state) {
+    case "ready":
+      return t({
+        de: `Autofill bereit: Die Browser-Erweiterung füllt auf ${status.host} aus.`,
+        en: `Autofill ready: the browser extension fills on ${status.host}.`,
+      });
+    case "insecure":
+      return t({
+        de: `Autofill nur für ${status.host} über unverschlüsseltes HTTP. Besser eine https-Adresse speichern.`,
+        en: `Autofill only for ${status.host} over unencrypted HTTP. Prefer an https address.`,
+      });
+    case "no-credentials":
+      return t({
+        de: "Benutzername oder Passwort fehlt, es gibt nichts zum Ausfüllen.",
+        en: "Username or password is missing, nothing to fill.",
+      });
+    case "invalid-url":
+      return t({
+        de: "Die URL ist ungültig. Autofill braucht eine http(s)-Adresse.",
+        en: "The URL is invalid. Autofill needs an http(s) address.",
+      });
+    default:
+      return t({
+        de: "Autofill braucht eine URL. Ohne sie findet die Browser-Erweiterung den Eintrag nicht.",
+        en: "Autofill needs a URL. Without it the browser extension cannot find this entry.",
+      });
+  }
 }

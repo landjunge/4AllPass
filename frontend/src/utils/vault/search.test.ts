@@ -29,3 +29,10 @@ test("filterVaultEntries can restrict by kind or short secrets", () => {
   assert.deepEqual(filterVaultEntries(entries, "", "sftp"), [ftp]);
   assert.deepEqual(filterVaultEntries(entries, "", "weak"), [ftp]);
 });
+
+test("filterVaultEntries restricts to favorites and combines with the query", () => {
+  const star = entry({ title: "Star", favorite: true });
+  const plain = entry({ title: "Plain", favorite: false });
+  assert.deepEqual(filterVaultEntries([star, plain], "", "favorites"), [star]);
+  assert.deepEqual(filterVaultEntries([star, plain], "pla", "favorites"), []);
+});

@@ -5,6 +5,7 @@ import { AccessBrokerHost } from "../components/AccessBrokerHost.tsx";
 import { AccessPanel } from "../components/AccessPanel.tsx";
 import { BrowserCards } from "../components/BrowserCards.tsx";
 import { OnboardingWizard } from "../components/OnboardingWizard.tsx";
+import { VaultShowbox } from "../components/vault/VaultShowbox.tsx";
 import {
   VaultDetailEmpty,
   VaultEntryForm,
@@ -100,6 +101,7 @@ export function VaultPage(): ReactNode {
               {vault.tab === "entries" && !vault.onboarding ? (
                 <div className="columns vault-desk">
                   <section className="card list">
+                    <VaultShowbox side="links">
                     <VaultHeader
                       count={vault.entries.length}
                       score={health.score}
@@ -132,6 +134,7 @@ export function VaultPage(): ReactNode {
                       onAdd={() => startNew("web")}
                       onToggleFavorite={(entry) => void vault.toggleFavorite(entry)}
                     />
+                    </VaultShowbox>
                   </section>
                   <section
                     className="card detail"
@@ -139,6 +142,7 @@ export function VaultPage(): ReactNode {
                     tabIndex={-1}
                     aria-label={vault.t({ de: "Zugangsdetails", en: "Entry details" })}
                   >
+                    <VaultShowbox side="rechts">
                     {vault.draft ? (
                       <VaultEntryForm
                         draft={vault.draft}
@@ -178,6 +182,7 @@ export function VaultPage(): ReactNode {
                     ) : (
                       <VaultDetailEmpty onAdd={startNew} />
                     )}
+                    </VaultShowbox>
                   </section>
                 </div>
               ) : null}

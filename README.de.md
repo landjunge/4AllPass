@@ -48,6 +48,10 @@
 
 ## Funktionen
 
+Die optionalen Showboxen links und rechts können unterschiedliche Hilfen am
+Tresor-Schreibtisch anzeigen. Browser und Mac-App verwenden dieselbe Wiedergabe
+und halten die zuletzt geprüften Medien bei einer unterbrochenen Aktualisierung bereit.
+
 - **Anmeldungen verwalten.** Lege Zugangsdaten im verschlüsselten Tresor ab und finde passende Einträge bei Bedarf wieder. Der Browser-Import lässt sich vor der Übernahme prüfen.
 - **Autofill bewusst verwenden.** Richtest du die Browser-Erweiterung ein, kannst du gespeicherte Anmeldungen im Browser verwenden. [Autofill einrichten](docs/autofill-extension.md)
 - **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)

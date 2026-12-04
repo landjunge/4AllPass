@@ -32,10 +32,10 @@ test("Create → vault → machine access blocked without exposing a secret", as
   await expect(page.getByTestId("launch-at-login")).toBeDisabled();
   await expect(page.getByTestId("launch-at-login-hint")).toContainText("Desktop app only");
   await expect(page.getByTestId("sleep-lock-hint")).toContainText("FileVault");
-  await expect(page.getByTestId("uninstall-hint")).toContainText("löscht den Tresor nicht");
+  await expect(page.getByTestId("uninstall-hint")).toContainText("does not silently delete the vault");
 
   await page.getByTestId("tab-access").click();
-  await expect(page.getByRole("status")).toContainText("Machine access is blocked");
+  await expect(page.locator("p[role=status]")).toContainText("Machine access is blocked");
   await expect(page.getByTestId("access-allow")).toHaveCount(0);
   await expect(page.getByTestId("demo-seed")).toHaveCount(0);
   await expect(page.getByTestId("access-security-status")).not.toContainText(DEMO_SECRET);

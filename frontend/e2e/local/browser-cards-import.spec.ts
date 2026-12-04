@@ -93,9 +93,9 @@ test("browser-card import review lists host and username, never the password", a
 
   const cards = page.getByTestId("browser-cards");
   await expect(cards).toBeVisible();
-  await expect(cards).toContainText("Welche Browser sollen mit 4AllPass arbeiten?");
+  await expect(cards).toContainText("Which browsers should work with 4AllPass?");
   await expect(page.getByTestId("browser-sync-explainer")).not.toContainText("Grün = an");
-  await expect(page.getByTestId("fetch-browser-passwords")).toContainText("Passwörter importieren");
+  await expect(page.getByTestId("fetch-browser-passwords")).toContainText("Import passwords");
   await expect(page.getByTestId("browser-card-chrome")).toBeVisible();
   await expect(page.getByTestId("browser-card-firefox")).toBeVisible();
 

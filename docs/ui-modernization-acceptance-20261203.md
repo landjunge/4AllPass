@@ -13,7 +13,6 @@ Other acceptance evidence: `list-order`, `entry-detail`, `manage-menu`, `securit
 
 ## Not accepted, open
 - **Screen reader:** no VoiceOver/NVDA run; checks are scripted only.
-- **Pre-existing red tests:** `browser-cards-import` and `first-run-access` assert German text while the app runs English (same failure on baseline `bae4cc28`).
 - **Suite time:** the first-run project shares one vault; with all specs in one run the vault grows, each save gets slower and long specs hit their limit. Run spec groups separately.
 - Native Tauri window, multi-vault and free categories are not part of this run (see the point reports in the whiteboard).
 
@@ -21,3 +20,4 @@ Other acceptance evidence: `list-order`, `entry-detail`, `manage-menu`, `securit
 - **Real autofill now verified:** `autofill-local` with the real extension passes 3 of 3. Cause of the earlier failure: the extension popup marked e-mail and account password as required when the app on the default port 8788 (the installed app on this Mac) reported other accounts, and never reset that when another API origin was typed; the browser silently blocked the unlock submit. Fix in `extension/src/popup.ts` (re-check on API input, ignore stale answers). The same popup code exists on the base commit; the test was not run there, so "pre-existing" is derived from the code, not measured.
 - **Tauri macOS window like KiraBridge:** overlay title bar, header as toolbar, side toggles in the header, "needs a wider window" states; `tauri-window.spec.ts` (3 tests) plus mockups `ui-mockups/tauri-mac-1280.png` and `tauri-mac-960.png`. Rust: `cargo check`/`test --offline` pass in the agent worktree (99 tests). **Not verified:** the real native window (not started: the installed app owns port 8788), traffic-light position, real window dragging, Windows/Linux.
 - Regression after the merge: extension unit 89/89, frontend unit 530/530, old specs 15 passed, new specs 11 + 5 passed in separate groups.
+- **Old red specs repaired:** `browser-cards-import` and `first-run-access` asserted German text and an ambiguous `status` role; they now match the English UI and the paragraph status. Both pass (test-only change). All first-run specs have now passed in separate groups.

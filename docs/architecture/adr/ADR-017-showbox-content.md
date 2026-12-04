@@ -9,6 +9,8 @@ Showbox origin and accepts only pointers, manifests, PNG images and MP4 videos
 for the two 4AllPass channels. Requests are bounded, redirects fail, and the
 API constructs every upstream GET locally. Vault state, account credentials,
 incoming headers and caller-supplied URLs stay outside this path.
+The packaged macOS sidecar uses the system CA bundle for the feed's TLS
+verification, independently of the OpenSSL paths on the build machine.
 
 The bundled player verifies manifest and media integrity before display. The
 vault surface permits image and video blobs for these locally built objects.

@@ -1,10 +1,14 @@
 """Anonymous relay for public 4AllPass campaign assets at one fixed origin."""
 
 import re
+import ssl
+import sys
+from functools import lru_cache
 from http.client import HTTPException as HTTPExchangeError
+from pathlib import Path
 from time import monotonic
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from fastapi import APIRouter, HTTPException, Request as IncomingRequest
 from fastapi.responses import Response
@@ -30,14 +34,25 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-OPEN_PUBLIC_ASSET = build_opener(ProxyHandler({}), NoRedirect).open
+@lru_cache(maxsize=1)
+def public_asset_opener():
+    # A frozen Mac sidecar may carry a build-host OpenSSL trust path. Use the
+    # system's public CA bundle for this one fixed HTTPS feed.
+    macos_roots = Path("/etc/ssl/cert.pem")
+    cafile = str(macos_roots) if sys.platform == "darwin" and macos_roots.is_file() else None
+    context = ssl.create_default_context(cafile=cafile)
+    return build_opener(ProxyHandler({}), NoRedirect, HTTPSHandler(context=context))
+
+
+def open_public_asset(request: Request, *, timeout: float):
+    return public_asset_opener().open(request, timeout=timeout)
 
 
 def read_public_asset(side: str, asset: str, mime: str, limit: int) -> bytes:
     upstream = Request(f"{SOURCE}/{side}/{asset}", headers={"Accept": mime, "Accept-Encoding": "identity"})
     deadline = monotonic() + 10
     try:
-        with OPEN_PUBLIC_ASSET(upstream, timeout=4) as response:
+        with open_public_asset(upstream, timeout=4) as response:
             if (
                 response.headers.get_content_type() != mime
                 or response.headers.get("Content-Encoding", "identity") != "identity"

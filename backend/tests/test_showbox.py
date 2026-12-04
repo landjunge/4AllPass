@@ -18,7 +18,7 @@ def test_showbox_download_uses_a_fixed_public_channel_and_no_request_credentials
         response.headers["Content-Length"] = "2"
         return response
 
-    monkeypatch.setattr(showbox, "OPEN_PUBLIC_ASSET", upstream)
+    monkeypatch.setattr(showbox, "open_public_asset", upstream)
     client = TestClient(create_app())
     url = "/api/showbox/v1/4allpass/rechts/current.json"
     result = client.get(url, headers={"Authorization": "Bearer demo-only", "Cookie": "demo=only"})
@@ -41,7 +41,7 @@ def test_showbox_declines_an_upstream_type_mismatch(monkeypatch):
         response.headers["Content-Type"] = "text/html"
         return response
 
-    monkeypatch.setattr(showbox, "OPEN_PUBLIC_ASSET", upstream)
+    monkeypatch.setattr(showbox, "open_public_asset", upstream)
     client = TestClient(create_app())
     result = client.get("/api/showbox/v1/4allpass/links/pakete/hinweis/1/medien/karte.png")
     assert result.status_code == 502 and "unusable" not in result.text

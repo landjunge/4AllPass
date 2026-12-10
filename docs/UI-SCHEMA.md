@@ -42,3 +42,16 @@ npm run test:e2e:local -w @4allpass/frontend -- --project=first-run vault-desk s
 ```
 
 The [local Playwright config](../frontend/playwright.local.config.ts) and [local fixtures](../frontend/e2e/local/) cover browser behavior. For native behavior use the [isolated WKWebView journey](desktop-native-normal-probe.md). Verify the wide rail, the intermediate horizontal navigation and the compact detail at the 820 px stacking boundary. Exercise DE/EN and first focus, tab/row selection, enter and exit detail, empty/search-empty/error states and lock. The [synthetic vault capture](evidence/design-alignment-20261018/ui-proof.json) is dated evidence. Record the tested revision, environment and surface with fresh proof.
+
+## Magnet mode (shared family window frame)
+
+Work plan `7bb627e45ec3`, design `d08b73529010`. The packaged 4AllPass app follows the protocol of
+KiraBridge `docs/UI-SCHEMA.md` ("Native window geometry and Magnet mode"): one shared outer window
+frame in `…/KiraBridge Family/Window Magnet/state.json` (v1, AppKit points, origin lower left),
+writers serialized by a flock on `state.lock`, atomic replace. `src-tauri/src/magnet.rs` joins at
+start (adopts the frame when family peers run), publishes own moves after a 33 ms settle while
+focused, follows foreign changes (250 ms), ignores minimized/full-screen windows and frames on
+vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth/minHeight). The
+green toggle (top-right) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
+commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
+concurrency; the on-screen behaviour is accepted by the owner.

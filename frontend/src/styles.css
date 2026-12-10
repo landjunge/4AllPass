@@ -67,6 +67,16 @@ header {
   min-width: 0;
 }
 
+.family-header-block { flex: 1 1 auto; display: grid; justify-items: center; min-width: 0; gap: 6px; }
+.family-icons { display: flex; align-items: center; gap: 4px; }
+.family-product-header { flex: 0 0 auto; }
+.family-kiros-icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.family-name-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(680px, 100%); gap: 4px; }
+.family-name-row button { min-width: 0; height: 25px; padding: 0 3px; border: 1px solid var(--border); border-radius: 0; background: transparent; color: inherit; font-size: var(--text-sm); cursor: pointer; }
+.family-name-row button[aria-current="page"] { border-color: var(--tool-accent); }
+.family-name-row button:focus-visible, .family-kiros-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.family-notice { margin: 0; }
+
 .lang-switch {
   display: inline-flex;
   gap: 2px;

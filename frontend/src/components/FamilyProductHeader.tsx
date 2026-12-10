@@ -1,7 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "../state/app-state.tsx";
 import { useCopy } from "../state/copy-mode.tsx";
 import { mountFamilyHeader, type ProductHeaderApi } from "../lib/family-header.ts";
+import { familySwitch } from "../modules/desktop-adapter/index.ts";
+import { isTauriShell } from "../lib/webauthnCapabilities.ts";
+import { FAMILY_NAMES } from "../lib/family-names.ts";
 
 /**
  * Centered five-product appbar for the desktop header. Purely presentational:
@@ -39,5 +42,34 @@ export function FamilyProductHeader(): ReactNode {
     apiRef.current?.setLocale(lang);
   }, [lang]);
 
-  return <div className="family-product-header" ref={ref} aria-label="Family products" />;
+  const [notice, setNotice] = useState("");
+  const open = (id: string) => {
+    if (id === "4allpass") return;
+    // KirOS is not in the native switch catalog yet (work plan 7bb627e45ec3, P0.4): be honest.
+    if (id === "kiros" || !isTauriShell()) {
+      setNotice(lang === "en" ? "No product target configured. Open the independent app using its launcher."
+        : "Kein Produktziel eingerichtet. Öffne die eigenständige App über ihren Starter.");
+      return;
+    }
+    setNotice("");
+    void familySwitch(id);
+  };
+  return (
+    <div className="family-header-block">
+      <div className="family-icons">
+        <div className="family-product-header" ref={ref} aria-label="Family products" />
+        <button type="button" className="family-kiros-icon" aria-label="KirOS" onClick={() => open("kiros")}>
+          <img src="/kiros-product-icon.svg" alt="" width="32" height="32" />
+        </button>
+      </div>
+      <nav className="family-name-row" aria-label={lang === "en" ? "Family products" : "Produkte der Familie"}>
+        {FAMILY_NAMES.map(({ id, name, color }) => (
+          <button key={id} type="button" data-family-id={id} aria-current={id === "4allpass" ? "page" : undefined}
+            style={{ "--tool-accent": color } as React.CSSProperties} onClick={() => open(id)}>{name}</button>
+        ))}
+      </nav>
+      <p className="sr-only" role="status">{notice}</p>
+      {notice ? <p className="family-notice small muted">{notice}</p> : null}
+    </div>
+  );
 }

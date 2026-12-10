@@ -45,8 +45,7 @@ export function FamilyProductHeader(): ReactNode {
   const [notice, setNotice] = useState("");
   const open = (id: string) => {
     if (id === "4allpass") return;
-    // KirOS is not in the native switch catalog yet (work plan 7bb627e45ec3, P0.4): be honest.
-    if (id === "kiros" || !isTauriShell()) {
+    if (!isTauriShell()) {
       setNotice(lang === "en" ? "No product target configured. Open the independent app using its launcher."
         : "Kein Produktziel eingerichtet. Öffne die eigenständige App über ihren Starter.");
       return;

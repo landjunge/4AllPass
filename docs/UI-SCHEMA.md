@@ -52,6 +52,6 @@ writers serialized by a flock on `state.lock`, atomic replace. `src-tauri/src/ma
 start (adopts the frame when family peers run), publishes own moves after a 33 ms settle while
 focused, follows foreign changes (250 ms), ignores minimized/full-screen windows and frames on
 vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth/minHeight). The
-green toggle (top-right) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
+green toggle (`MagnetToggle`, in the header's utility group beside the language switch, never over a control) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
 commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
 concurrency; the on-screen behaviour is accepted by the owner.

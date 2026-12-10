@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "../state/app-state.tsx";
 import { useCopy } from "../state/copy-mode.tsx";
 import { mountFamilyHeader, type ProductHeaderApi } from "../lib/family-header.ts";
-import { familySwitch, magnetState, magnetToggle } from "../modules/desktop-adapter/index.ts";
+import { familySwitch } from "../modules/desktop-adapter/index.ts";
 import { isTauriShell } from "../lib/webauthnCapabilities.ts";
 import { FAMILY_NAMES } from "../lib/family-names.ts";
 
@@ -42,14 +42,6 @@ export function FamilyProductHeader(): ReactNode {
     apiRef.current?.setLocale(lang);
   }, [lang]);
 
-  // Magnet mode: null = not the packaged app, so no toggle is shown at all.
-  const [magnet, setMagnet] = useState<boolean | null>(null);
-  useEffect(() => {
-    void magnetState().then(setMagnet);
-  }, []);
-  const magnetLabel = lang === "en"
-    ? (magnet ? "Magnet on: family windows move together" : "Magnet off: this window moves alone")
-    : (magnet ? "Magnet an: Fenster der Familie bewegen sich gemeinsam" : "Magnet aus: dieses Fenster bewegt sich allein");
   const [notice, setNotice] = useState("");
   const open = (id: string) => {
     if (id === "4allpass") return;
@@ -75,15 +67,6 @@ export function FamilyProductHeader(): ReactNode {
             style={{ "--tool-accent": color } as React.CSSProperties} onClick={() => open(id)}>{name}</button>
         ))}
       </nav>
-      {magnet === null ? null : (
-        <button type="button" className="family-magnet-toggle" aria-pressed={magnet} title={magnetLabel}
-          aria-label={magnetLabel} onClick={() => void magnetToggle().then((next) => next !== null && setMagnet(next))}>
-          <svg viewBox="0 0 17 17" width="17" height="17" aria-hidden="true">
-            <path d="M4 10.5V6.5C4 .5 13 .5 13 6.5V10.5M4 13.1V15M13 13.1V15" fill="none" stroke="currentColor"
-              strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </button>
-      )}
       <p className="sr-only" role="status">{notice}</p>
       {notice ? <p className="family-notice small muted">{notice}</p> : null}
     </div>

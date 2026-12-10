@@ -73,7 +73,7 @@ header {
 .family-kiros-icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .family-name-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(680px, 100%); gap: 4px; }
 .family-name-row button { min-width: 0; height: 25px; padding: 0 3px; border: 1px solid var(--border); border-radius: 0; background: transparent; color: inherit; font-size: var(--text-sm); cursor: pointer; }
-.family-magnet-toggle { position: fixed; top: 8px; right: 12px; z-index: 30; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--muted, currentColor); cursor: pointer; }
+.family-magnet-toggle { flex: none; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--muted, currentColor); cursor: pointer; }
 .family-magnet-toggle[aria-pressed="true"] { color: #4fe08e; border-color: #4fe08e; }
 .family-magnet-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .family-name-row button[aria-current="page"] { border-color: var(--tool-accent); }

@@ -8,6 +8,7 @@ import { UnlockPage } from "./pages/UnlockPage.tsx";
 import { VaultPage } from "./pages/VaultPage.tsx";
 import { LanguageSwitch } from "./components/LanguageSwitch.tsx";
 import { FamilyProductHeader } from "./components/FamilyProductHeader.tsx";
+import { MagnetToggle } from "./components/MagnetToggle.tsx";
 import { RecoveryKitDialog } from "./components/RecoveryKitDialog.tsx";
 import { LegacyMigrationBanner } from "./components/vault/LegacyMigrationBanner.tsx";
 import { PullLocalVaultBanner } from "./components/vault/PullLocalVaultBanner.tsx";
@@ -49,6 +50,7 @@ export function App(): ReactNode {
         </span>
         <FamilyProductHeader />
         <div className="header-utilities">
+          <MagnetToggle />
           <LanguageSwitch />
           {email ? (
             <div className="header-actions">

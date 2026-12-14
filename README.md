@@ -56,7 +56,11 @@
 <!-- family-discovery-v1 -->
 ## Start here
 
-Try the local vault and autofill using the release and security notes above. Protected production agent access is not available yet.
+**A local password vault today. Task-specific access for AI is the goal.**
+
+If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. You can try the local vault and browser autofill today. Read the security notice above if you used an older preview.
+
+Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is to let you authorize the use of a service for one task without showing the key to the AI. That protected access is not available for production use, and an independent security audit is still pending.
 
 [KiraBridge Family overview](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
 

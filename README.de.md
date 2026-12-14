@@ -45,7 +45,11 @@
 <!-- family-discovery-v1 -->
 ## Einstieg
 
-Teste den lokalen Tresor und Autofill mit dem Release und den Sicherheitshinweisen oben. Geschützter produktiver Agentenzugriff ist noch nicht verfügbar.
+**Ein lokaler Passworttresor für heute. Freigaben pro KI-Auftrag sind das Ziel.**
+
+Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. Den lokalen Tresor und das automatische Ausfüllen im Browser kannst du heute ausprobieren. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
+
+Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
 
 [KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
 

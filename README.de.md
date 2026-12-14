@@ -42,6 +42,15 @@
 > herausgegebene Kopien nicht zurück.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+<!-- family-discovery-v1 -->
+## Einstieg
+
+Teste den lokalen Tresor und Autofill mit dem Release und den Sicherheitshinweisen oben. Geschützter produktiver Agentenzugriff ist noch nicht verfügbar.
+
+[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+
+**Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/4AllPass/issues).
+
 ## Für Nutzer
 
 **4AllPass ist ein lokaler Tresor für Passwörter, Zugänge und Schlüssel.** Installiere die Desktop-App, lege einen Tresor mit eigenem Tresorpasswort an und entscheide, welche Zugangsdaten du aus dem Browser übernimmst.

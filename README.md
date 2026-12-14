@@ -53,6 +53,15 @@
 > copies already handed out.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+<!-- family-discovery-v1 -->
+## Start here
+
+Try the local vault and autofill using the release and security notes above. Protected production agent access is not available yet.
+
+[KiraBridge Family overview](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+
+**Contribute:** [See open tasks and report issues](https://github.com/landjunge/4AllPass/issues).
+
 ## For users
 
 **4AllPass is a local vault for passwords, credentials and keys.** Install the desktop app, create a vault with its own vault password, and choose which credentials to import from your browser.

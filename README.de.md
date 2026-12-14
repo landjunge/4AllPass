@@ -44,6 +44,14 @@
 > herausgegebene Kopien nicht zurück.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+### So startest du
+
+**Vor dem Update** Lies den Sicherheitshinweis oben und sichere deinen Tresor verschlüsselt.
+
+1. Wähle oben den Download für deinen Computer. Am Mac findest du unter **Apple-Menü → Über diesen Mac**, ob du Intel oder einen Apple Chip hast.
+2. Prüfe den Download wie unter [Installation](#installation) beschrieben. Ziehe 4AllPass am Mac in **Programme**, starte unter Windows das Setup oder öffne unter Linux das AppImage.
+3. Öffne deinen Tresor oder lege beim ersten Start einen an. Prüfe vor dem Weiterarbeiten, ob deine bisherigen Einträge da sind.
+
 ## Für Nutzer
 
 **4AllPass ist ein lokaler Tresor für Passwörter, Zugänge und Schlüssel.** Installiere die Desktop-App, lege einen Tresor mit eigenem Tresorpasswort an und entscheide, welche Zugangsdaten du aus dem Browser übernimmst.

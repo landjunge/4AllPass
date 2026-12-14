@@ -53,6 +53,14 @@
 > copies already handed out.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+### How to get started
+
+**Before updating** Read the security notice above and make an encrypted backup of your vault.
+
+1. Choose the download for your computer above. On a Mac, **Apple menu → About This Mac** tells you whether you have Intel or Apple silicon.
+2. Check the download as described under [Installation](#installation). On Mac, drag 4AllPass to **Applications**. On Windows, run Setup. On Linux, open the AppImage.
+3. Open your vault or create one on first use. Check that your existing entries are there before making changes.
+
 ## For users
 
 **4AllPass is a local vault for passwords, credentials and keys.** Install the desktop app, create a vault with its own vault password, and choose which credentials to import from your browser.

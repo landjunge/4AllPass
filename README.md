@@ -66,6 +66,8 @@ Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is
 
 **Contribute:** [See open tasks and report issues](https://github.com/landjunge/4AllPass/issues).
 
+**Good first issues:** [Create a first test vault](https://github.com/landjunge/4AllPass/issues/343) · [Separate first installs and upgrades](https://github.com/landjunge/4AllPass/issues/344).
+
 ## For users
 
 **4AllPass is a local vault for passwords, credentials and keys.** Install the desktop app, create a vault with its own vault password, and choose which credentials to import from your browser.

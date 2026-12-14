@@ -12,6 +12,7 @@
  *   this boundary from the web.
  */
 import { familySwitch, type FamilySwitchOutcome } from "../modules/desktop-adapter/index.ts";
+import type { Line } from "./copy-mode.ts";
 import { isTauriShell } from "./webauthnCapabilities.ts";
 
 export interface ProductHeaderApi {
@@ -38,9 +39,47 @@ export function mapLockState(lockState: string): "confirmed" | "unknown" {
   return "unknown";
 }
 
+async function switchProduct(id: string): Promise<FamilySwitchOutcome> {
+  return isTauriShell() ? familySwitch(id) : "missing";
+}
+
+const notices = {
+  failed: {
+    de: "Der Wechsel ist fehlgeschlagen. Prüfe, ob die App verfügbar ist.",
+    en: "The switch failed. Check whether the app is available.",
+  },
+  missing: {
+    de: "Kein Produktziel eingerichtet. Öffne die App über ihren Starter.",
+    en: "No product target configured. Open the app using its launcher.",
+  },
+  uncertain: {
+    de: "Der Wechsel wurde nicht bestätigt. Prüfe das App-Fenster, ohne die App erneut zu starten.",
+    en: "The switch was not confirmed. Check the app window without launching it again.",
+  },
+} satisfies Record<Exclude<FamilySwitchOutcome, "opened" | "focused">, Line>;
+
+// Shared by the mounted icons, the KirOS icon and the product names.
+export function createFamilyOpener(report: (notice: Line | null) => void, dispatch = switchProduct) {
+  let latest = 0;
+  return async (id: string): Promise<FamilySwitchOutcome> => {
+    if (id === "4allpass") return "focused";
+    const request = ++latest;
+    report(null);
+    let result: FamilySwitchOutcome;
+    try {
+      result = await dispatch(id);
+    } catch {
+      // A lost response may follow a completed switch. Never repeat the command.
+      result = "uncertain";
+    }
+    if (request === latest && result !== "opened" && result !== "focused") report(notices[result]);
+    return result;
+  };
+}
+
 export async function mountFamilyHeader(
   element: HTMLElement,
-  options: { locale: string; lockState: () => string },
+  options: { locale: string; lockState: () => string; openTarget?: typeof switchProduct },
 ): Promise<ProductHeaderApi> {
   // Raw ES module served from public/networkpunkt, intentionally not bundled.
   const specifier = "/networkpunkt/networkpunkt-product-header.js";
@@ -49,6 +88,6 @@ export async function mountFamilyHeader(
     selfId: "4allpass",
     locale: options.locale,
     readSelf: async () => ({ state: mapLockState(options.lockState()) }),
-    openTarget: isTauriShell() ? (appId) => familySwitch(appId) : async () => "missing",
+    openTarget: options.openTarget ?? switchProduct,
   });
 }

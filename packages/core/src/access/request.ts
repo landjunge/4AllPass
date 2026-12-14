@@ -22,6 +22,12 @@ export function parseAccessBody(
   }
   const handoff = parseHandoff(body.handoff);
   if (handoff === "invalid") return { status: "denied", reason: "malformed_request" };
+  // Only an explicit data field on this body can report a work reference.
+  const work = Object.getOwnPropertyDescriptor(body, "work_id");
+  const workId: unknown = work?.value;
+  if (work && (typeof workId !== "string" || !/^tw-[0-9a-f]{32}$/.test(workId))) {
+    return { status: "denied", reason: "malformed_request" };
+  }
   const requesterId =
     typeof body.requesterId === "string" && body.requesterId.trim()
       ? body.requesterId.trim()
@@ -35,6 +41,7 @@ export function parseAccessBody(
     handoff,
     ...(typeof body.reason === "string" ? { reason: body.reason } : {}),
     ...(requesterId ? { requesterId } : {}),
+    ...(typeof workId === "string" ? { work_id: workId } : {}),
   };
 }
 

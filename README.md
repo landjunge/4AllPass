@@ -64,6 +64,10 @@
 - **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. [Recovery](docs/recovery.md)
 - **Choose where data lives.** The vault can stay local. Encrypted sync is optional and needs a separate setup. There is currently no hosted service.
 
+### Optional KiraBridge reference
+
+An application can include `work_id` in a [local access request](docs/local-access-broker.md#work_id). The SDK and core accept `tw-` followed by exactly 32 lowercase hexadecimal digits. This is a caller-reported reference for that request only. It grants no access and starts no work. Existing requests can omit it. Machine access remains blocked.
+
 ## Downloads
 
 | Status | Availability |

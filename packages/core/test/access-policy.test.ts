@@ -230,3 +230,44 @@ test("7 core works without browser APIs", () => {
   const row = auditLine(req(), "APPROVED");
   assert.equal(auditContainsSecret(row, "ghp_live-secret-must-not-log"), false);
 });
+
+test("reported KiraBridge work stays separate from wire identity, policy, grants and audit", () => {
+  const work = "tw-" + "0123456789abcdef".repeat(2);
+  const body = { ...req(), id: "body-id", attempt_id: "attempt-2", work_id: work };
+  const parsed = parseAccessBody(body);
+  assert.ok(!("status" in parsed));
+  assert.deepEqual(parsed, { ...req(), handoff: DEFAULT_HANDOFF, work_id: work });
+  const original = req({ id: "wire-1", handoff: DEFAULT_HANDOFF });
+  const linked = { ...parsed, id: original.id! };
+  assert.deepEqual(evaluatePolicy(linked, [github()]), evaluatePolicy(original, [github()]));
+  assert.equal(evaluatePolicy(linked, [github()]).requestId, "wire-1");
+  assert.deepEqual(decideAccess(linked, [github()]), decideAccess(original, [github()]));
+  assert.deepEqual(issueGrant(linked, "entry_github"), {
+    status: "denied", reason: "handoff_unavailable",
+  });
+  assert.deepEqual(auditLine(linked, "DENIED", "handoff_unavailable", "fixed"),
+    auditLine(original, "DENIED", "handoff_unavailable", "fixed"));
+  assert.deepEqual(parseAccessBody(req()), { ...req(), handoff: DEFAULT_HANDOFF });
+});
+
+test("names, attempts, aliases, prototypes and nested values cannot supply work_id", () => {
+  const work = "tw-" + "a".repeat(32);
+  const body = Object.assign(Object.create({ work_id: work }), req({ application: work }), {
+    id: work, attempt_id: work, workId: work, bridge_work_id: work, metadata: { work_id: work },
+  });
+  assert.deepEqual(parseAccessBody(body), { ...req({ application: work }), handoff: DEFAULT_HANDOFF });
+  const accessor = Object.defineProperty(req(), "work_id", { get: () => assert.fail("getter") });
+  assert.deepEqual(parseAccessBody(accessor), { status: "denied", reason: "malformed_request" });
+});
+
+test("malformed work references are denied without echo or normalization", () => {
+  const work = "tw-" + "a".repeat(32);
+  for (const work_id of [
+    null, undefined, true, 1, [work], {}, "", " " + work, work + "\n", work.slice(0, -1),
+    work + "a", "tw-" + "A".repeat(32), "tw-" + "g".repeat(32), "xx-" + "a".repeat(32),
+  ]) {
+    assert.deepEqual(parseAccessBody({ ...req(), work_id }), {
+      status: "denied", reason: "malformed_request",
+    });
+  }
+});

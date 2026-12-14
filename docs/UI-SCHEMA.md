@@ -31,6 +31,10 @@ The KiraBridge family console at `05b86c9` is the implementation reference for t
 
 Vault stays the entry point. Browser import and autofill, vault access, and settings keep their existing product meanings and permission boundaries. Use the same shared role where controls have the same function.
 
+## Reported work reference
+
+The optional `work_id` belongs to the access request body. It is separate from the wire request ID, any attempt identifier and the requester identity. It is an unverified caller claim. The machine-access panel stays blocked. No additional prompt, approval control, automatic action or history entry is created. The reference is absent from decisions, grants and audit lines.
+
 ## Verification
 
 Use the isolated local fixture with a built frontend and the existing backend test venv. The config creates fresh temporary vault data and owns its listeners. Use the fixture data in any screenshots.

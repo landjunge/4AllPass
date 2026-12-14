@@ -6,6 +6,8 @@ import type { HandoffMode } from "./handoff.ts";
  * loopback broker and n8n HTTP recipe do not change.
  */
 export interface AccessRequest {
+  /** Caller-reported KiraBridge reference for this request only. Never identity or authority. */
+  readonly work_id?: string;
   id?: string;
   application: string;
   provider: string;

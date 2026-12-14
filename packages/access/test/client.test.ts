@@ -199,3 +199,34 @@ test("untrusted denial reasons and transport errors never become tool output", a
   const broken = fourAllPass({ token: "dummy-pairing", fetch: async () => {throw new Error(synthetic);} });
   await assert.rejects(broken.request(input), (error: unknown) => error instanceof AccessClientError && error.code === "network" && !error.message.includes(synthetic));
 });
+
+test("work_id belongs only to the explicit request, without retry or response echo", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const work = "tw-" + "0123456789abcdef".repeat(2);
+  const input = { provider: "GitHub", capability: "repository.read", ttl: 15 };
+  const client = fourAllPass({
+    token: "synthetic",
+    fetch: async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return jsonResponse(200, {
+        status: "denied", reason: "handoff_unavailable", work_id: "tw-" + "f".repeat(32),
+      });
+    },
+  });
+  assert.equal(bodies.length, 0);
+  const result = await client.request({ ...input, work_id: work });
+  assert.deepEqual(result, { status: "denied", reason: "handoff_unavailable" });
+  assert.equal(bodies.length, 1);
+  await client.request(input);
+  assert.equal(bodies.length, 2);
+  assert.equal(Object.hasOwn(bodies[1]!, "work_id"), false);
+  assert.deepEqual(bodies[0], { ...bodies[1], work_id: work });
+
+  for (const bad of [null, 42, [work], "", work.toUpperCase(), work + "\n", work.slice(1)]) {
+    await assert.rejects(
+      client.request({ ...input, work_id: bad as string }),
+      (e: unknown) => e instanceof AccessClientError && e.code === "malformed_request",
+    );
+  }
+  assert.equal(bodies.length, 2);
+});

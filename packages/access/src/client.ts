@@ -17,6 +17,8 @@ export interface ClientOptions {
 }
 
 export interface AccessRequestInput {
+  /** Caller-reported KiraBridge reference for this request only. Never identity or authority. */
+  readonly work_id?: string;
   provider: string;
   ttl: number;
   capability?: string;
@@ -122,6 +124,14 @@ export function fourAllPass(options: ClientOptions = {}): FourAllPassClient {
       scope,
       ttl: input.ttl,
     };
+    const work = Object.getOwnPropertyDescriptor(input, "work_id");
+    if (work) {
+      const value: unknown = work.value;
+      if (typeof value !== "string" || !/^tw-[0-9a-f]{32}$/.test(value)) {
+        throw new AccessClientError("malformed_request", "invalid work_id");
+      }
+      body.work_id = value;
+    }
     body.handoff = input.handoff ?? "mediated";
     let response: Response;
     try {

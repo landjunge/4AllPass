@@ -53,6 +53,10 @@
 - **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)
 - **Speicher selbst wählen.** Der Tresor kann lokal bleiben. Verschlüsselte Synchronisierung ist optional und setzt eine eigene Einrichtung voraus. Ein gehosteter Dienst wird derzeit nicht angeboten.
 
+### Optionaler KiraBridge-Bezug
+
+Eine Anwendung kann bei einer [lokalen Zugriffsanfrage](docs/local-access-broker.md#work_id) eine `work_id` angeben. SDK und Core akzeptieren `tw-` gefolgt von genau 32 Hexziffern (0–9, a–f). Die Angabe gilt nur für diese Anfrage. Sie erteilt keine Berechtigung und startet keinen Auftrag. Alte Anfragen ohne das Feld bleiben gültig. Der Maschinenzugriff bleibt gesperrt.
+
 ## Downloads
 
 | Stand | Verfügbarkeit |

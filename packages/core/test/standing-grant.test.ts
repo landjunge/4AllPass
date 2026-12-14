@@ -247,3 +247,15 @@ test("standing does not treat application n8n as identity", () => {
   assert.equal(decision.status, "denied");
   if (decision.status === "denied") assert.equal(decision.reason, "standing_unavailable");
 });
+
+test("work_id cannot replace a requester or change a standing decision or rate slot", () => {
+  const work_id = "tw-" + "0".repeat(32);
+  const evaluate = (input: AccessRequest) =>
+    decideStandingAccess(input, [github()], [rule()], [], 1_000_100);
+  assert.deepEqual(evaluate(req({ work_id })), evaluate(req()));
+  const unbound = req({ requesterId: "" });
+  assert.deepEqual(evaluate({ ...unbound, work_id }), {
+    decision: { status: "denied", reason: "standing_unavailable" },
+    rateTimestamps: [],
+  });
+});

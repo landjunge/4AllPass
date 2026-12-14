@@ -20,3 +20,17 @@ The protected API core is not a production access service. See
 and [PROTECTED-ACCESS-20261018.md](PROTECTED-ACCESS-20261018.md) for the fixed
 synthetic contract, actual TollGate adapter, checks and missing OS boundary.
 Do not use the old n8n secret-receiving recipes as a workaround.
+
+## work_id
+
+`@4allpass/access` accepts an optional top-level `work_id` on an explicit
+`request` or `requestOrThrow` call. `@4allpass/core` exposes the same field on
+the parsed `AccessRequest`. Only a literal `tw-` followed by exactly 32 characters
+from `[0-9a-f]` is valid. Invalid values produce `malformed_request` in the
+parser and fail before transport in the SDK. There is no default or carry-over.
+
+The caller reports this reference for one request. Neither package verifies
+ownership or existence in KiraBridge. Names, nested metadata, request IDs and
+attempts cannot supply the field. The transport envelope keeps its own ID.
+Policy, standing rules and grants do not use the reference. The blocked relays
+still deny handoff and do not persist or confirm a work association.

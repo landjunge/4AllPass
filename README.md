@@ -68,6 +68,8 @@
 
 An application can include `work_id` in a [local access request](docs/local-access-broker.md#work_id). The SDK and core accept `tw-` followed by exactly 32 lowercase hexadecimal digits. This is a caller-reported reference for that request only. It grants no access and starts no work. Existing requests can omit it. Machine access remains blocked.
 
+**Reviewing a request in the development version.** Match the work reference to the task, then check the requesting application and requested access separately. Keep passwords, tokens and vault contents out of task references and project notes.
+
 ## Downloads
 
 | Status | Availability |

@@ -89,7 +89,7 @@ RC3 package checks included sidecar startup and the machine-access denial cases.
 
 ### macOS window controls in this source branch
 
-Select the KirOS icon or its name in the header to request a switch to KirOS. The local broker must have KirOS registered. The magnet button beside the language selector lets the window move with the other family windows or independently. It appears when the desktop host reports the magnet state.
+Select the KirOS icon or its name in the header to request a switch to KirOS. The local broker must have KirOS registered. If the target is missing, the switch fails or confirmation is lost, the header shows a notice for both icon and name selections. 4AllPass never retries the switch automatically. The magnet button beside the language selector lets the window move with the other family windows or independently. It appears when the desktop host reports the magnet state.
 
 These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel download (`0.1.2-rc.3`) has not been verified to include them.
 

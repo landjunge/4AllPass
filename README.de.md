@@ -55,6 +55,8 @@ Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge) sollst du kü
 
 **Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/4AllPass/issues).
 
+**Erste Aufgaben zum Mitmachen:** [Ersten Testtresor anlegen](https://github.com/landjunge/4AllPass/issues/343) · [Neuinstallation und Updates trennen](https://github.com/landjunge/4AllPass/issues/344).
+
 ## Für Nutzer
 
 **4AllPass ist ein lokaler Tresor für Passwörter, Zugänge und Schlüssel.** Installiere die Desktop-App, lege einen Tresor mit eigenem Tresorpasswort an und entscheide, welche Zugangsdaten du aus dem Browser übernimmst.

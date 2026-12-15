@@ -31,6 +31,11 @@ export function App(): ReactNode {
   const { t } = useCopy();
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
+  const vaultOpen = lockState === "UNLOCKED";
+  const vaultStatus = vaultOpen
+    ? t({ de: "Tresor geöffnet", en: "Vault open" })
+    : t({ de: "Gesperrt", en: "Locked" });
+
   if (!ready) {
     return (
       <div className="centered">
@@ -61,13 +66,11 @@ export function App(): ReactNode {
                 {lockState}
               </span>
               {vaults.length > 0 ? (
-                <span className="lock-indicator" data-open={lockState === "UNLOCKED"}>
-                  {lockState === "UNLOCKED"
-                    ? t({ de: "Tresor geöffnet", en: "Vault open" })
-                    : t({ de: "Gesperrt", en: "Locked" })}
+                <span className="lock-indicator" data-open={vaultOpen} role="status" aria-label={vaultStatus}>
+                  {vaultStatus}
                 </span>
               ) : null}
-              {lockState === "UNLOCKED" ? (
+              {vaultOpen ? (
                 <button type="button" className="secondary" onClick={lock} data-testid="lock">
                   {t({ de: "Sperren", en: "Lock" })}
                 </button>

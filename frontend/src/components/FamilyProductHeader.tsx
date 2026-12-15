@@ -57,7 +57,7 @@ export function FamilyProductHeader(): ReactNode {
             style={{ "--tool-accent": color } as React.CSSProperties} onClick={() => void open(id)}>{name}</button>
         ))}
       </nav>
-      <p className={notice ? "family-notice small" : "sr-only"} role="status">{notice?.[lang]}</p>
+      <p className={notice ? "family-notice small" : "sr-only"} role="status" title={notice?.[lang]}>{notice?.[lang]}</p>
     </div>
   );
 }

@@ -94,7 +94,7 @@ Die Paketprüfungen für RC3 belegten unter anderem Sidecar-Start und die vorges
 
 ### Fenstersteuerung für macOS in diesem Quellstand
 
-Ein Klick auf das KirOS-Symbol oder den Namen in der Kopfzeile fordert den Wechsel zu KirOS an. Dafür muss KirOS beim lokalen Broker registriert sein. Bei einem fehlenden Ziel, einem Fehler oder einer ausbleibenden Bestätigung zeigt die Kopfzeile nach einem Klick auf Symbol oder Namen einen Hinweis. 4AllPass wiederholt den Wechsel nicht automatisch. Mit dem Magnetschalter neben der Sprachauswahl lässt sich das Fenster gemeinsam mit den anderen Fenstern der Familie oder einzeln bewegen. Der Schalter erscheint, wenn die Desktop-App den Magnetstatus meldet.
+Ein Klick auf das KirOS-Symbol oder den Namen in der Kopfzeile fordert den Wechsel zu KirOS an. Dafür muss KirOS beim lokalen Broker registriert sein. Bei einem fehlenden Ziel, einem Fehler oder einer ausbleibenden Bestätigung zeigt die Kopfzeile nach einem Klick auf Symbol oder Namen einen Hinweis. 4AllPass wiederholt den Wechsel nicht automatisch. In diesem Entwicklungszweig sitzt der Magnet auf macOS mittig neben der App-Version in der Fensterleiste. Er bewegt das Fenster gemeinsam mit den anderen Fenstern der Familie oder einzeln und erscheint, wenn die Desktop-App seinen Status meldet. Sprache und Tresoraktionen stehen in der Arbeitsleiste unter dem Family-Kopf.
 
 Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Für den verlinkten Intel-Download (`0.1.2-rc.3`) sind die Bedienelemente nicht bestätigt.
 

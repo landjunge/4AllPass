@@ -83,7 +83,7 @@ export async function mountFamilyHeader(
   options: { locale: string; lockState: () => string; openTarget?: typeof switchProduct },
 ): Promise<ProductHeaderApi> {
   // Raw ES module served from public/networkpunkt, intentionally not bundled.
-  const specifier = "/networkpunkt/networkpunkt-product-header.js";
+  const specifier = new URL("/networkpunkt/networkpunkt-product-header.js", document.baseURI).href;
   const mod = (await import(/* @vite-ignore */ specifier)) as ProductHeaderModule;
   return mod.mountProductHeader(element, {
     selfId: "4allpass",

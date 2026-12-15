@@ -7,8 +7,8 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 | Area | Owner and behavior |
 | --- | --- |
 | Native Desk | Tauri owns the resizable `main` window (1120 × 780 logical pixels initially, minimum 800 × 560) and hosts the React UI. The packaged window loads the bundled frontend. The loopback sidecar is a development/backend entry point. [Tauri configuration](../src-tauri/tauri.conf.json) |
-| Family header | 4AllPass uses the ThreadDesk Family geometry: 100 CSS px from 761 px, centered 44 × 44 product icons, followed by six 25 px name buttons with 5 px corners. On macOS the native window controls share a 36 px overlay row with the app version and centered Magnet. Empty areas in this row support dragging and double-clicking. Icons and names use the existing native switch handler. Missing, failed and uncertain switches remain visible in DE/EN. |
-| Startup and vault | `App` renders loading, account, create/restore, unlock, or the unlocked vault according to application state. The unlocked workspace opens on Tresor/Vault. Vault, Browser, Access, and Settings are React state in the same document. Browser import and first-run onboarding use the existing vault flow. [App](../frontend/src/App.tsx) · [Vault page](../frontend/src/pages/VaultPage.tsx) · [Vault state](../frontend/src/hooks/vault/useVaultState.ts) |
+| Family header | 4AllPass uses the native KiraBridge/KirOS Family reference (KiraBridge `cbd0f3a8`, `FamilyLayout` and `ProductHeaderView`): from 761 px the header is 100 CSS px, with the original 32 px artwork in centered 44 × 44 targets at offset 12 and a centered row of six 110 × 25 name buttons at offset 68. Only the name buttons have 5 px corners. On macOS the native window controls share a 36 px overlay row with the centered Magnet and app version group. Empty areas in this row support dragging and double-clicking. Icons and names use the existing native switch handler. Missing, failed and uncertain switches remain visible in DE/EN. |
+| Startup and vault | `App` renders loading, account, create/restore, unlock, or the unlocked vault according to application state. The unlocked workspace opens on Tresor/Vault. Vault, Browser, Access, and Settings are React state in the same document. The workspace toolbar contains DE/EN, lock state, Lock and Sign out when applicable. It wraps on narrow screens. Browser import and first-run onboarding use the existing vault flow. [App](../frontend/src/App.tsx) · [Vault page](../frontend/src/pages/VaultPage.tsx) · [Vault state](../frontend/src/hooks/vault/useVaultState.ts) |
 | List and detail | The list owns sticky search and filters. The editor shows the current draft or the empty-state actions. From 1080 CSS px the list fills the center and the editor sits in a separate right-hand surface. From 821 through 1079 px the list is 360 px and the editor takes the remaining width. At ≤820 px the editor moves below the list and its divider disappears. [Vault page](../frontend/src/pages/VaultPage.tsx) · [Desk styles](../frontend/src/desktop.css) · [Base styles](../frontend/src/styles.css) |
 
 ## Current controls and focus
@@ -59,3 +59,15 @@ vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth
 green toggle (`MagnetToggle`, in the header's utility group beside the language switch, never over a control) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
 commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
 concurrency; the on-screen behaviour is accepted by the owner.
+
+### Family-Header: Funktionszuordnung
+
+| Bisher im Family-Header | Vorhandene Aktion und erkennbare Rückmeldung | Neuer Ort |
+| --- | --- | --- |
+| DE / EN | Sprache der Oberfläche wechseln, sichtbarer Text und aktive Sprachwahl ändern sich | Arbeitsleiste im Hauptbereich, auch vor der Anmeldung |
+| Tresorstatus / Sperren | Status des aktuellen Tresors anzeigen bzw. ihn sperren; im gesperrten Zustand erscheint die Entsperransicht | Arbeitsleiste des Hauptbereichs |
+| Abmelden | Aktuelles Konto abmelden; die Anmeldeansicht erscheint. Für das lokale Konto gibt es keine Abmeldung. | Arbeitsleiste des Hauptbereichs |
+| Magnet | Vorhandenen nativen Magnetmodus umschalten; gedrückter Zustand folgt dem bestätigten nativen Zustand | Auf macOS mittig in der Fensterzeile, sonst in der Arbeitsleiste |
+| Produktsymbol / Produktname | Dieselbe Katalog-ID an den vorhandenen Fensterwechsel übergeben. Fehlende, fehlgeschlagene oder unklare Antworten bleiben sichtbar. | Gemeinsamer Kopf nach KiraBridge/KirOS |
+
+Referenz: Gesamt-ID `d08b73529010`, Arbeitsplan `7bb627e45ec3`, Unterthread `a17dde81a460`, 4AllPass Arbeiten `7dd7ab68ab80`. Die derzeitige Wechselaktion entspricht der nativen Referenz und der vorhandenen Broker-Schnittstelle. Der aufgezeichnete native Vergleich belegt die Geometrie, die Browserprobe den Layout-Abgleich und DE/EN. Der reale Fensterwechsel samt Magnet bleibt nativ abzunehmen. Die in Beschluss #810 geplante fachliche Trennung zwischen Voll-App und kontextbezogener Ansicht ist ein eigener, noch offener Schritt.

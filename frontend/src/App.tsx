@@ -48,8 +48,10 @@ export function App(): ReactNode {
 
   const titleBar = macTitleBar ? (
     <div className="family-window-bar" data-tauri-drag-region>
-      <span className="family-window-version" data-tauri-drag-region>{version ? `v${version}` : ""}</span>
-      <MagnetToggle />
+      <div className="family-window-title" data-tauri-drag-region>
+        <MagnetToggle />
+        <span className="family-window-version" data-tauri-drag-region>{version ? `v${version}` : ""}</span>
+      </div>
     </div>
   ) : null;
 
@@ -74,13 +76,36 @@ export function App(): ReactNode {
           <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
         </span>
         <FamilyProductHeader />
-        <div className="header-utilities">
+      </header>
+
+      {error ? (
+        <div className="banner error" role="alert" data-testid="error-banner">
+          <span>{t(error.userText)}</span>
+          <button type="button" className="link" onClick={clearMessages}>
+            {t({ de: "Schließen", en: "Dismiss" })}
+          </button>
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="banner notice" data-testid="notice-banner">
+          <span>{t(notice.userText)}</span>
+          <button type="button" className="link" onClick={clearMessages}>
+            {t({ de: "Schließen", en: "Dismiss" })}
+          </button>
+        </div>
+      ) : null}
+      {email && email !== "local@127.0.0.1" ? <PullLocalVaultBanner /> : null}
+      <LegacyMigrationBanner />
+      {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
+
+      <main>
+        <div className="workspace-toolbar" role="group" aria-label={t({ de: "Arbeitsbereich", en: "Workspace" })}>
           {!macTitleBar ? <MagnetToggle /> : null}
           <LanguageSwitch />
           {email ? (
-            <div className="header-actions">
+            <div className="workspace-actions">
               {email === "local@127.0.0.1" ? null : (
-                <span className="muted small header-account" data-testid="account-email">
+                <span className="muted small workspace-account" data-testid="account-email">
                   {email}
                 </span>
               )}
@@ -107,29 +132,6 @@ export function App(): ReactNode {
             </div>
           ) : null}
         </div>
-      </header>
-
-      {error ? (
-        <div className="banner error" role="alert" data-testid="error-banner">
-          <span>{t(error.userText)}</span>
-          <button type="button" className="link" onClick={clearMessages}>
-            {t({ de: "Schließen", en: "Dismiss" })}
-          </button>
-        </div>
-      ) : null}
-      {notice ? (
-        <div className="banner notice" data-testid="notice-banner">
-          <span>{t(notice.userText)}</span>
-          <button type="button" className="link" onClick={clearMessages}>
-            {t({ de: "Schließen", en: "Dismiss" })}
-          </button>
-        </div>
-      ) : null}
-      {email && email !== "local@127.0.0.1" ? <PullLocalVaultBanner /> : null}
-      <LegacyMigrationBanner />
-      {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
-
-      <main>
         {!email ? (
           <AuthPage />
         ) : vaults.length === 0 && emptyMode === "restore" ? (

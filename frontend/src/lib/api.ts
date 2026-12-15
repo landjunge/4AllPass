@@ -27,6 +27,10 @@ function apiBase(): string {
   return "/api/v1";
 }
 
+export function vaultStorageAuthority(): string {
+  return new URL(apiBase(), window.location.href).origin;
+}
+
 /** Not a React hook — name must not start with `use` (oxlint rules-of-hooks). */
 function sidecarHttpEnabled(): boolean {
   return (

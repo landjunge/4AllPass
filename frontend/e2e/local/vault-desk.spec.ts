@@ -1,7 +1,36 @@
 import { expect, test } from "@playwright/test";
-import { clickAndType, reachUnlockedLocalApp } from "../live/actions.ts";
+import { clickAndType, reachUnlockedLocalApp, unlockWithVaultPassword } from "../live/actions.ts";
 
 const SECRET = "desk-secret-must-not-appear";
+
+test("vault family marks survive reload and stay hidden while locked", async ({ page }) => {
+  await page.goto("/");
+  await reachUnlockedLocalApp(page);
+  const marks = page.getByRole("group", { name: /KiraBridge-Markierungen|KiraBridge markers/ });
+  const k1 = marks.getByRole("button", { name: /K1/ });
+  const k2 = marks.getByRole("button", { name: /K2/ });
+  await expect(k1).toHaveAttribute("aria-pressed", "false");
+  await k1.click();
+  await k2.focus();
+  await page.keyboard.press("Space");
+  await expect(k1).toHaveAttribute("aria-pressed", "true");
+  await expect(k2).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByTestId("lock").click();
+  await expect(marks).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("unlock-submit")).toBeVisible();
+  await expect(marks).toHaveCount(0);
+  await unlockWithVaultPassword(page);
+  await expect(k1).toHaveAttribute("aria-pressed", "true");
+  await expect(k2).toHaveAttribute("aria-pressed", "true");
+  await k1.click();
+  await expect(k1).toHaveAttribute("aria-pressed", "false");
+  await expect(k2).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("tab-access").click();
+  await expect(page.getByTestId("access-security-status")).toBeVisible();
+  await expect(marks).toHaveCount(0);
+});
 
 test("vault desk: empty CTA, add login, row has no password, star favorites", async ({ page }) => {
   await page.goto("/");

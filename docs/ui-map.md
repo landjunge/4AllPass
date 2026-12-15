@@ -117,6 +117,11 @@ Eine View = ein Kasten. Zahl = Fläche. Ein Satz daneben. HTML-Wireframe öffnen
 | 5 | Geleakt / doppelt / schwach, dann alle anderen nach `updatedAt`. Icon + Titel + User/Host + Badge. |
 | 6 | Formular in Fragen (Art → Name → Zugang). Kopieren am Feld. Oder Empty mit Login/API/Server. |
 
+**V4 Tresormarkierungen für KiraBridge.** Im geöffneten Tresor lassen sich
+K1, K2 und K3 unabhängig auswählen. Die Auswahl gilt für diesen Tresor auf
+diesem Gerät und erscheint nach dem Entsperren wieder. Freigaben bleiben im
+Bereich Zugriff. Die Markierungen bereiten die spätere Family-Ansicht vor.
+
 **V4.6 Verwendungsübersicht (#279 Punkt 6).** Eine Frage: *Was hängt an diesem
 Schlüssel, bevor ich ihn widerrufe oder lösche?* Optionales Freitextfeld
 „Verwendet von“ unter den weiteren Feldern im Formular (ein Werkzeug/Projekt

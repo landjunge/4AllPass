@@ -42,6 +42,10 @@ html, body { overflow: auto; }
 .import-file { min-height: var(--control); display: inline-flex; align-items: center; }
 .kind-filters { gap: 4px; }
 .kind-filters .chip { padding-inline: 8px; font-size: var(--text-sm); }
+.vault-family-marks { margin-block-end: var(--np-space-3); }
+.vault-family-marks .kind-filters { align-items: center; margin-block-end: var(--np-space-1); }
+.vault-family-marks p { margin-block: 0; }
+.vault-family-marks .hint { margin-block-start: var(--np-space-1); }
 .tabs { border-bottom: 1px solid var(--line); gap: 24px; }
 .tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; padding-inline: 0; }
 .tabs button.active, .tabs button[aria-selected="true"] { color: var(--text); background: transparent; border-bottom-color: var(--np-focus); }

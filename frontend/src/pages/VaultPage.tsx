@@ -3,6 +3,7 @@ import { useApp } from "../state/app-state.tsx";
 import { RecoveryMasterDialog } from "../components/RecoveryMasterDialog.tsx";
 import { AccessBrokerHost } from "../components/AccessBrokerHost.tsx";
 import { AccessPanel } from "../components/AccessPanel.tsx";
+import { VaultFamilyMarks } from "../components/vault/VaultFamilyMarks.tsx";
 import { BrowserCards } from "../components/BrowserCards.tsx";
 import { OnboardingWizard } from "../components/OnboardingWizard.tsx";
 import {
@@ -18,6 +19,7 @@ import {
   VaultTabs,
 } from "../components/vault/index.ts";
 import { useVaultHealth, useVaultSearch, useVaultState } from "../hooks/vault/index.ts";
+import { vaultStorageAuthority } from "../lib/api.ts";
 
 export function VaultPage(): ReactNode {
   const app = useApp();
@@ -28,6 +30,14 @@ export function VaultPage(): ReactNode {
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
 
   if (!vault.vault) return null;
+  const currentVaultId = vault.vault.vaultId;
+  const markOwner = app.email
+    && app.lockState === "UNLOCKED"
+    && app.activeVaultId === currentVaultId
+    && app.vaults.some((summary) => summary.vaultId === currentVaultId)
+    ? app.email
+    : null;
+  const markAuthority = markOwner ? vaultStorageAuthority() : null;
 
   const startNew: typeof vault.startNew = (kind) => {
     detailTrigger.current = null;
@@ -107,6 +117,14 @@ export function VaultPage(): ReactNode {
                       entries={vault.entries}
                       onShowWeak={() => search.setKind("weak")}
                     />
+                    {markOwner && markAuthority ? (
+                      <VaultFamilyMarks
+                        key={JSON.stringify([markAuthority, markOwner, currentVaultId])}
+                        authority={markAuthority}
+                        account={markOwner}
+                        vaultId={currentVaultId}
+                      />
+                    ) : null}
                     <VaultSearchAndFilters
                       query={search.query}
                       kind={search.kind}

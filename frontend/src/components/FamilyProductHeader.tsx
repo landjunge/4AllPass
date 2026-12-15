@@ -14,16 +14,23 @@ export function FamilyProductHeader(): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ProductHeaderApi | null>(null);
   const lockRef = useRef(lockState);
+  const localeRef = useRef(lang);
   lockRef.current = lockState;
+  localeRef.current = lang;
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     let cancelled = false;
-    void mountFamilyHeader(element, { locale: lang, lockState: () => lockRef.current }).then(
+    const initialLocale = localeRef.current;
+    void mountFamilyHeader(element, { locale: initialLocale, lockState: () => lockRef.current }).then(
       (api) => {
-        if (cancelled) api.destroy();
-        else apiRef.current = api;
+        if (cancelled) {
+          api.destroy();
+          return;
+        }
+        apiRef.current = api;
+        if (localeRef.current !== initialLocale) api.setLocale(localeRef.current);
       },
     );
     return () => {

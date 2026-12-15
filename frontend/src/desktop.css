@@ -21,6 +21,7 @@ html, body { overflow: auto; }
   min-width: 0;
 }
 /* Blue from the dark 4AllPass wordmark, used only while moving through header controls. */
+.family-product-header { --np-focus: #6be4f2; }
 .header-utilities button:focus-visible {
   outline-color: #6be4f2;
   outline-color: color-mix(in srgb, #6be4f2 70%, var(--np-focus));

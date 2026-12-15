@@ -18,14 +18,27 @@
   const fill = (id, value) => fillField(byId(id),value);
   const click = async id => { const el=byId(id); if (!el || el.disabled) throw new Error("unavailable-action"); el.click(); await sleep(100); };
   const unlocked = () => byId("lock-state")?.textContent === "UNLOCKED";
+  const namedVaultStatus = open => {
+    const expected = document.documentElement.lang === "de"
+      ? (open ? "Tresor geöffnet" : "Gesperrt")
+      : (open ? "Vault open" : "Locked");
+    const statuses = [...document.querySelectorAll('header .lock-indicator[role="status"]')];
+    return statuses.length === 1 && statuses[0].getAttribute("aria-label") === expected
+      && statuses[0].textContent.trim() === expected;
+  };
   // Synthetic fixture values stay inside this driver, never in receipts/logs.
   const vaultPassword = "Native journey fixture password 2026!";
   const importedPassword = "Synthetic file fixture only 2026!";
   const unlock = async () => {
+    await wait("named-open-vault-status",()=>namedVaultStatus(true));
     await click("lock");
     await wait("locked",()=>byId("master-password") && !unlocked()); check("manual-lock");
+    await wait("named-locked-vault-status",()=>namedVaultStatus(false) && !byId("lock"));
+    check("named-locked-vault-status");
     fill("master-password",vaultPassword); await sleep(100); await click("unlock-submit");
     await wait("master-unlock",unlocked); check("master-unlock");
+    await wait("named-open-vault-status",()=>namedVaultStatus(true) && byId("lock"));
+    check("named-open-vault-status");
   };
   (async()=>{
     // Separate engine compatibility only: the product KDF remains JS Argon2id.

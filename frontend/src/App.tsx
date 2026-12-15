@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
-import { isTauri } from "@tauri-apps/api/core";
+import { isTauriShell } from "./lib/webauthnCapabilities.ts";
 import { useApp } from "./state/app-state.tsx";
 import { useCopy } from "./state/copy-mode.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
@@ -34,7 +34,8 @@ export function App(): ReactNode {
   const { t } = useCopy();
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
-  const macTitleBar = isTauri() && /Mac/.test(navigator.platform);
+  const desktop = isTauriShell();
+  const macTitleBar = desktop && /Mac/.test(navigator.platform);
   const [version, setVersion] = useState<string>();
   useEffect(() => {
     if (!macTitleBar) return;
@@ -55,27 +56,63 @@ export function App(): ReactNode {
     </div>
   ) : null;
 
-  if (!ready) {
-    return (
-      <div className="app np-ui">
-        {titleBar}
-        <div className="centered">
-          <p className="muted">{t({ de: "Laden…", en: "Loading…" })}</p>
+  const sessionControls = (
+    <div className={desktop ? "workspace-toolbar" : "header-utilities"} role={desktop ? "group" : undefined}
+      aria-label={desktop ? t({ de: "Arbeitsbereich", en: "Workspace" }) : undefined}>
+      {!macTitleBar ? <MagnetToggle /> : null}
+      <LanguageSwitch />
+      {email ? (
+        <div className={desktop ? "workspace-actions" : "header-actions"}>
+          {email === "local@127.0.0.1" ? null : (
+            <span className={desktop ? "muted small workspace-account" : "muted small header-account"} data-testid="account-email">
+              {email}
+            </span>
+          )}
+          <span className="sr-only" data-testid="lock-state" aria-hidden="true">
+            {lockState}
+          </span>
+          {vaults.length > 0 ? (
+            <span className="lock-indicator" data-open={lockState === "UNLOCKED"}>
+              {lockState === "UNLOCKED"
+                ? t({ de: "Tresor geöffnet", en: "Vault open" })
+                : t({ de: "Gesperrt", en: "Locked" })}
+            </span>
+          ) : null}
+          {lockState === "UNLOCKED" ? (
+            <button type="button" className="secondary" onClick={lock} data-testid="lock">
+              {t({ de: "Sperren", en: "Lock" })}
+            </button>
+          ) : null}
+          {email !== "local@127.0.0.1" ? (
+            <button type="button" className="link" onClick={() => void signOut()}>
+              {t({ de: "Abmelden", en: "Sign out" })}
+            </button>
+          ) : null}
         </div>
+      ) : null}
+    </div>
+  );
+
+  if (!ready) {
+    const loading = (
+      <div className="centered">
+        <p className="muted">{t({ de: "Laden…", en: "Loading…" })}</p>
       </div>
     );
+    return macTitleBar ? <div className="app np-ui">{titleBar}{loading}</div> : loading;
   }
 
   return (
     <div className="app np-ui">
       {titleBar}
-      <header className="family-topbar">
+      <header className={desktop ? "family-topbar" : undefined}>
         <span className="brand">
           {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
               wordmark built for that surface, independent of the OS scheme. */}
           <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
         </span>
         <FamilyProductHeader />
+        {!desktop ? sessionControls : null}
       </header>
 
       {error ? (
@@ -99,39 +136,7 @@ export function App(): ReactNode {
       {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
 
       <main>
-        <div className="workspace-toolbar" role="group" aria-label={t({ de: "Arbeitsbereich", en: "Workspace" })}>
-          {!macTitleBar ? <MagnetToggle /> : null}
-          <LanguageSwitch />
-          {email ? (
-            <div className="workspace-actions">
-              {email === "local@127.0.0.1" ? null : (
-                <span className="muted small workspace-account" data-testid="account-email">
-                  {email}
-                </span>
-              )}
-              <span className="sr-only" data-testid="lock-state" aria-hidden="true">
-                {lockState}
-              </span>
-              {vaults.length > 0 ? (
-                <span className="lock-indicator" data-open={lockState === "UNLOCKED"}>
-                  {lockState === "UNLOCKED"
-                    ? t({ de: "Tresor geöffnet", en: "Vault open" })
-                    : t({ de: "Gesperrt", en: "Locked" })}
-                </span>
-              ) : null}
-              {lockState === "UNLOCKED" ? (
-                <button type="button" className="secondary" onClick={lock} data-testid="lock">
-                  {t({ de: "Sperren", en: "Lock" })}
-                </button>
-              ) : null}
-              {email !== "local@127.0.0.1" ? (
-                <button type="button" className="link" onClick={() => void signOut()}>
-                  {t({ de: "Abmelden", en: "Sign out" })}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+        {desktop ? sessionControls : null}
         {!email ? (
           <AuthPage />
         ) : vaults.length === 0 && emptyMode === "restore" ? (

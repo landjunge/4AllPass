@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.signed_writes import SignedWriteReplay
-from app.api.routes import auth, devices, health, local_meta, vaults, webauthn
+from app.api.routes import auth, devices, health, local_meta, showbox, vaults, webauthn
 from app.broker import BrokerHub, router as broker_router
 from app.core.config import get_settings
 from app.body_limit import BodyLimitMiddleware
@@ -37,7 +37,7 @@ def local_csp(origin: str) -> bytes:
     return (
         "default-src 'self'; "
         f"connect-src 'self' {connect}; "
-        "img-src 'self' data:; "
+        "img-src 'self' data: blob:; media-src blob:; "
         "style-src 'self' 'unsafe-inline'; "
         "script-src 'self' 'wasm-unsafe-eval'; "
         "frame-ancestors 'none'; "
@@ -235,6 +235,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(local_meta.router, prefix="/api/v1")
+    app.include_router(showbox.router, prefix="/api")
     app.include_router(vaults.router, prefix="/api/v1")
     app.include_router(devices.router, prefix="/api/v1")
     app.include_router(webauthn.router, prefix="/api/v1")

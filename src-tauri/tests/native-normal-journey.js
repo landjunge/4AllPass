@@ -31,6 +31,11 @@
   const importedPassword = "Synthetic file fixture only 2026!";
   const unlock = async () => {
     await wait("named-open-vault-status",()=>namedVaultStatus(true));
+    const lockButton = byId("lock");
+    const lockName = document.documentElement.lang === "de" ? "4AllPass · Sperren" : "4AllPass · Lock";
+    if (lockButton?.id !== "fourallpass-vault-lock-action" || lockButton.getAttribute("aria-label") !== lockName) {
+      throw new Error("named-lock-action-missing");
+    }
     await click("lock");
     await wait("locked",()=>byId("master-password") && !unlocked()); check("manual-lock");
     await wait("named-locked-vault-status",()=>namedVaultStatus(false) && !byId("lock"));

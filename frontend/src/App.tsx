@@ -72,7 +72,9 @@ export function App(): ReactNode {
                 </span>
               ) : null}
               {vaultOpen ? (
-                <button type="button" className="secondary" onClick={lock} data-testid="lock">
+                <button type="button" id="fourallpass-vault-lock-action" className="secondary"
+                        onClick={lock} data-testid="lock"
+                        aria-label={`4AllPass · ${t({ de: "Sperren", en: "Lock" })}`}>
                   {t({ de: "Sperren", en: "Lock" })}
                 </button>
               ) : null}

@@ -14,7 +14,9 @@ export function FamilyProductHeader(): ReactNode {
   const { lockState } = useApp();
   const { lang } = useCopy();
   const [notice, setNotice] = useState<Line | null>(null);
-  const [open] = useState(() => createFamilyOpener(setNotice));
+  const [open] = useState(() => createFamilyOpener(setNotice, undefined, () => {
+    document.getElementById("fourallpass-workspace")?.focus();
+  }));
   const ref = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ProductHeaderApi | null>(null);
   const lockRef = useRef(lockState);
@@ -57,7 +59,7 @@ export function FamilyProductHeader(): ReactNode {
             style={{ "--tool-accent": color } as React.CSSProperties} onClick={() => void open(id)}>{name}</button>
         ))}
       </nav>
-      <p className={notice ? "family-notice small" : "sr-only"} role="status">{notice?.[lang]}</p>
+      <p className={notice ? "family-notice small" : "sr-only"} role="status" title={notice?.[lang]}>{notice?.[lang]}</p>
     </div>
   );
 }

@@ -1,7 +1,8 @@
-//! Family window switch: call the shared native host with only a catalog id.
+//! Open a Family product selected by its fixed catalog ID.
 //!
 //! The web layer may pass only a target catalog id — never a URL, pid or
-//! arbitrary argv. This command derives the caller pid, spawns the fixed
+//! arbitrary argv. macOS opens the selected bundle using Launch Services, as
+//! the native KiraBridge header does. Elsewhere the command spawns the fixed
 //! ``~/.local/bin/kirabridge`` broker *without* a shell, and maps the broker's
 //! JSON result to the small outcome vocabulary the shared appbar expects.
 //!
@@ -10,28 +11,41 @@
 //!   exit!=0 => {"success":false,"error":{"code","message"},"execution_outcome_unknown":bool}
 //! A missing broker is reported honestly — never faked as "connected".
 
+#[cfg(any(not(target_os = "macos"), test))]
 use std::io::Read;
+#[cfg(any(not(target_os = "macos"), test))]
 use std::process::{Child, Command, Stdio};
 use std::sync::{
     atomic::{AtomicU8, Ordering},
     mpsc,
 };
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(any(not(target_os = "macos"), test))]
+use std::time::Instant;
 
-const CATALOG_IDS: [&str; 6] = [
-    "kirabridge",
-    "threaddesk",
-    "4allpass",
-    "tollgate",
-    "agent-authority",
-    // Owner decision 10.12.2026: KirOS is its own family app. The broker accepts it only when registered.
-    "kiros",
+const CATALOG: [(&str, &str); 6] = [
+    ("kirabridge", "de.netzwerkpunkt.kirabridge"),
+    ("threaddesk", "de.netzwerkpunkt.threaddesk.tauri"),
+    ("4allpass", "de.netzwerkpunkt.fourallpass"),
+    ("tollgate", "de.netzwerkpunkt.tollgate"),
+    ("agent-authority", "de.agentauthority.observer"),
+    ("kiros", "de.netzwerkpunkt.kiros"),
 ];
+
+fn bundle_identifier(target: &str) -> Option<&'static str> {
+    CATALOG
+        .iter()
+        .find(|(id, _)| *id == target)
+        .map(|(_, bundle)| *bundle)
+}
+
 const BROKER_TIMEOUT: Duration = Duration::from_secs(30);
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_OUTPUT: usize = 64 * 1024;
 // 0: idle, 1: running, 2: unknown. Process-wide, survives header remounts.
 static SWITCH_STATE: AtomicU8 = AtomicU8::new(0);
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn has_outer_bounds(value: Option<&serde_json::Value>) -> bool {
     value.is_some_and(|v| {
         ["x", "y", "width", "height"].iter().all(|key| {
@@ -42,6 +56,7 @@ fn has_outer_bounds(value: Option<&serde_json::Value>) -> bool {
     })
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn map_outcome(status_success: bool, stdout: &[u8], target: &str) -> &'static str {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(stdout) else {
         return "uncertain";
@@ -52,12 +67,16 @@ fn map_outcome(status_success: bool, stdout: &[u8], target: &str) -> &'static st
         return "uncertain";
     }
     if !status_success {
-        return if value.get("success").and_then(|v| v.as_bool()) == Some(false)
-            && unknown.and_then(|v| v.as_bool()) == Some(false)
+        if value.get("success").and_then(|v| v.as_bool()) != Some(false)
+            || unknown.and_then(|v| v.as_bool()) != Some(false)
         {
-            "failed"
-        } else {
-            "uncertain"
+            return "uncertain";
+        }
+        return match value.pointer("/error/code").and_then(|v| v.as_str()) {
+            Some("family_target_invalid") => "missing",
+            Some("macos_permission_denied") => "permission-required",
+            Some("family_source_not_frontmost") => "bring-to-front",
+            _ => "failed",
         };
     }
     // The success ABI carries no error. Contradictory receipts are unknown,
@@ -76,6 +95,7 @@ fn map_outcome(status_success: bool, stdout: &[u8], target: &str) -> &'static st
     }
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn retire(mut child: Child) {
     // Signal only our child. Cleanup does not undo side effects or permit retry.
     let _ = child.kill();
@@ -84,6 +104,7 @@ fn retire(mut child: Child) {
     });
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn run_broker(mut command: Command, target: &str, timeout: Duration) -> Result<String, String> {
     let deadline = Instant::now() + timeout;
     let mut child = match command
@@ -148,11 +169,111 @@ fn finish(state: &AtomicU8, result: &Result<String, String>) {
     );
 }
 
-#[tauri::command]
-pub async fn family_switch(target: String) -> Result<String, String> {
-    if !CATALOG_IDS.contains(&target.as_str()) {
-        return Err(format!("unknown product id: {target}"));
+#[cfg(target_os = "macos")]
+fn open_macos_product(bundle: &'static str, report: mpsc::SyncSender<&'static str>) {
+    use block2::RcBlock;
+    use objc2_app_kit::{
+        NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace,
+        NSWorkspaceOpenConfiguration,
+    };
+    use objc2_foundation::{NSBundle, NSError, NSString};
+
+    let workspace = NSWorkspace::sharedWorkspace();
+    let identifier = NSString::from_str(bundle);
+    let instances = NSRunningApplication::runningApplicationsWithBundleIdentifier(&identifier);
+    let active_bundles: Vec<_> = instances
+        .iter()
+        .filter(|app| {
+            !app.isTerminated() && app.activationPolicy() == NSApplicationActivationPolicy::Regular
+        })
+        .filter_map(|app| app.bundleURL())
+        .collect();
+    let url = match active_bundles.as_slice() {
+        [] => workspace.URLForApplicationWithBundleIdentifier(&identifier),
+        [url] => Some(url.clone()),
+        _ => {
+            let _ = report.send("ambiguous");
+            return;
+        }
+    };
+    let Some(url) = url.and_then(|url| url.URLByStandardizingPath()) else {
+        let _ = report.send("missing");
+        return;
+    };
+    if NSBundle::bundleWithURL(&url)
+        .and_then(|bundle| bundle.bundleIdentifier())
+        .as_deref()
+        != Some(&*identifier)
+    {
+        let _ = report.send("missing");
+        return;
     }
+
+    let config = NSWorkspaceOpenConfiguration::new();
+    config.setActivates(true);
+    config.setCreatesNewApplicationInstance(false);
+    let expected_url = url.clone();
+    let receipt = RcBlock::new(move |app: *mut NSRunningApplication, error: *mut NSError| {
+        // AppKit owns both parameters for the duration of this callback.
+        let app = unsafe { app.as_ref() };
+        let outcome = match app {
+            Some(app)
+                if error.is_null()
+                    && !app.isTerminated()
+                    && app.bundleIdentifier().as_deref() == Some(&*identifier)
+                    && app
+                        .bundleURL()
+                        .and_then(|url| url.URLByStandardizingPath())
+                        .as_deref()
+                        == Some(&*expected_url) =>
+            {
+                "focused"
+            }
+            None if !error.is_null() => "failed",
+            _ => "uncertain",
+        };
+        let _ = report.try_send(outcome);
+    });
+    workspace.openApplicationAtURL_configuration_completionHandler(&url, &config, Some(&receipt));
+}
+
+#[tauri::command]
+pub async fn family_switch(app: tauri::AppHandle, target: String) -> Result<String, String> {
+    let bundle = bundle_identifier(&target).ok_or_else(|| "unknown Family product".to_string())?;
+    #[cfg(target_os = "macos")]
+    {
+        if !begin(&SWITCH_STATE) {
+            return Ok("uncertain".into());
+        }
+        let (send, receive) = mpsc::sync_channel(1);
+        if let Err(error) = app.run_on_main_thread(move || open_macos_product(bundle, send)) {
+            let result = Err(error.to_string());
+            finish(&SWITCH_STATE, &result);
+            return result;
+        }
+        return tauri::async_runtime::spawn_blocking(move || {
+            let result = Ok(receive
+                .recv_timeout(BROKER_TIMEOUT)
+                .unwrap_or("uncertain")
+                .into());
+            finish(&SWITCH_STATE, &result);
+            result
+        })
+        .await
+        .unwrap_or_else(|_| {
+            SWITCH_STATE.store(2, Ordering::SeqCst);
+            Ok("uncertain".into())
+        });
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, bundle);
+        switch_via_broker(target).await
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+async fn switch_via_broker(target: String) -> Result<String, String> {
     let home = std::env::var("HOME").map_err(|_| "no home directory".to_string())?;
     if !begin(&SWITCH_STATE) {
         return Ok("uncertain".into());
@@ -196,13 +317,13 @@ mod tests {
     }
     #[test]
     fn catalog_has_the_five_products_and_kiros() {
-        assert!(CATALOG_IDS.contains(&"kiros"));
-        assert_eq!(CATALOG_IDS.len(), 6);
+        assert_eq!(bundle_identifier("kiros"), Some("de.netzwerkpunkt.kiros"));
+        assert_eq!(CATALOG.len(), 6);
     }
     #[test]
     fn rejects_unknown_catalog_id() {
         for target in ["evil", ""] {
-            assert!(tauri::async_runtime::block_on(family_switch(target.into())).is_err());
+            assert_eq!(bundle_identifier(target), None);
         }
     }
     #[test]
@@ -268,6 +389,22 @@ mod tests {
             json!({"success":false,"execution_outcome_unknown":true}),
             json!({"success":false,"execution_outcome_unknown":0}),
         ] {
+            assert_eq!(mapped(out, false), "uncertain");
+        }
+    }
+
+    #[test]
+    fn known_preflight_errors_are_actionable_and_unknown_still_blocks_retry() {
+        for (code, expected) in [
+            ("family_target_invalid", "missing"),
+            ("macos_permission_denied", "permission-required"),
+            ("family_source_not_frontmost", "bring-to-front"),
+        ] {
+            let mut out = json!({
+                "success": false, "error": {"code": code}, "execution_outcome_unknown": false
+            });
+            assert_eq!(mapped(out.clone(), false), expected);
+            out["execution_outcome_unknown"] = json!(true);
             assert_eq!(mapped(out, false), "uncertain");
         }
     }

@@ -11,7 +11,7 @@
  *   command; in a browser/PWA it reports `missing`. No URL, pid or argv crosses
  *   this boundary from the web.
  */
-import { familySwitch, type FamilySwitchOutcome } from "../modules/desktop-adapter/index.ts";
+import { familySwitch, type FamilySwitchOutcome, type FamilySwitchResult } from "../modules/desktop-adapter/index.ts";
 import type { Line } from "./copy-mode.ts";
 import { isTauriShell } from "./webauthnCapabilities.ts";
 
@@ -39,7 +39,7 @@ export function mapLockState(lockState: string): "confirmed" | "unknown" {
   return "unknown";
 }
 
-async function switchProduct(id: string): Promise<FamilySwitchOutcome> {
+async function switchProduct(id: string): Promise<FamilySwitchResult> {
   return isTauriShell() ? familySwitch(id) : "missing";
 }
 
@@ -56,38 +56,64 @@ const notices = {
     de: "Der Wechsel wurde nicht bestätigt. Prüfe das App-Fenster, ohne die App erneut zu starten.",
     en: "The switch was not confirmed. Check the app window without launching it again.",
   },
-} satisfies Record<Exclude<FamilySwitchOutcome, "opened" | "focused">, Line>;
+  "permission-required": {
+    de: "Für den Fensterwechsel fehlen KiraBridge die macOS-Bedienungshilfen.",
+    en: "KiraBridge needs macOS Accessibility permission to switch windows.",
+  },
+  ambiguous: {
+    de: "Mehrere Instanzen dieser App laufen. Wähle das gewünschte Fenster im Dock.",
+    en: "Multiple instances of this app are running. Select the intended window in the Dock.",
+  },
+  "bring-to-front": {
+    de: "Bringe 4AllPass nach vorn und wähle das Ziel erneut.",
+    en: "Bring 4AllPass to the front and select the target again.",
+  },
+} satisfies Record<Exclude<FamilySwitchResult, "opened" | "focused">, Line>;
+
+function sharedOutcome(result: FamilySwitchResult): FamilySwitchOutcome {
+  return result === "permission-required" || result === "bring-to-front" || result === "ambiguous" ? "failed" : result;
+}
 
 // Shared by the mounted icons, the KirOS icon and the product names.
-export function createFamilyOpener(report: (notice: Line | null) => void, dispatch = switchProduct) {
+export function createFamilyOpener(
+  report: (notice: Line | null) => void,
+  dispatch = switchProduct,
+  focusWorkspace: () => void = () => {},
+) {
   let latest = 0;
-  return async (id: string): Promise<FamilySwitchOutcome> => {
-    if (id === "4allpass") return "focused";
+  const pending = new Map<string, Promise<FamilySwitchOutcome>>();
+  return (id: string): Promise<FamilySwitchOutcome> => {
+    if (id === "4allpass") {
+      latest++;
+      report(null);
+      focusWorkspace();
+      return Promise.resolve("focused");
+    }
+    const existing = pending.get(id);
+    if (existing) return existing;
     const request = ++latest;
     report(null);
-    let result: FamilySwitchOutcome;
-    try {
-      result = await dispatch(id);
-    } catch {
-      // A lost response may follow a completed switch. Never repeat the command.
-      result = "uncertain";
-    }
-    if (request === latest && result !== "opened" && result !== "focused") report(notices[result]);
-    return result;
+    const result = Promise.resolve().then(() => dispatch(id)).catch(() => "uncertain" as const);
+    const receipt = result.then((outcome) => {
+      if (request === latest && outcome !== "opened" && outcome !== "focused") report(notices[outcome]);
+      return sharedOutcome(outcome);
+    }).finally(() => pending.delete(id));
+    pending.set(id, receipt);
+    return receipt;
   };
 }
 
 export async function mountFamilyHeader(
   element: HTMLElement,
-  options: { locale: string; lockState: () => string; openTarget?: typeof switchProduct },
+  options: { locale: string; lockState: () => string; openTarget?: (id: string) => Promise<FamilySwitchOutcome> },
 ): Promise<ProductHeaderApi> {
   // Raw ES module served from public/networkpunkt, intentionally not bundled.
-  const specifier = "/networkpunkt/networkpunkt-product-header.js";
+  const specifier = new URL("/networkpunkt/networkpunkt-product-header.js", document.baseURI).href;
   const mod = (await import(/* @vite-ignore */ specifier)) as ProductHeaderModule;
   return mod.mountProductHeader(element, {
     selfId: "4allpass",
     locale: options.locale,
     readSelf: async () => ({ state: mapLockState(options.lockState()) }),
-    openTarget: options.openTarget ?? switchProduct,
+    openTarget: options.openTarget ?? (async (id) => sharedOutcome(await switchProduct(id))),
   });
 }

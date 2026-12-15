@@ -45,6 +45,31 @@ test("icon and name targets report localized switch failures after a single disp
   }
 });
 
+test("native refusals explain the problem without changing the appbar vocabulary", async () => {
+  for (const [result, message] of [
+    ["permission-required", /Bedienungshilfen/],
+    ["bring-to-front", /nach vorn/],
+    ["ambiguous", /Mehrere Instanzen/],
+  ] as const) {
+    const reports: (Line | null)[] = [];
+    const open = createFamilyOpener((notice) => reports.push(notice), async () => result);
+    assert.equal(await open("threaddesk"), "failed");
+    assert.match(reports.at(-1)!.de, message);
+  }
+});
+
+test("4AllPass selects its actual workspace without calling the broker", async () => {
+  let focused = 0;
+  let dispatched = 0;
+  const open = createFamilyOpener(() => {}, async () => {
+    dispatched++;
+    return "failed";
+  }, () => { focused++; });
+  assert.equal(await open("4allpass"), "focused");
+  assert.equal(focused, 1);
+  assert.equal(dispatched, 0);
+});
+
 test("a rejected switch stays uncertain without exposing errors or retrying", async () => {
   let calls = 0;
   const notices: (Line | null)[] = [];
@@ -73,6 +98,22 @@ test("self stays local and successful switches clear earlier notices", async () 
   await open("kirabridge");
   assert.deepEqual(notices.slice(-2), [null, null]);
   assert.deepEqual(calls, ["kiros", "tollgate", "kirabridge"]);
+});
+
+test("icon and name share a pending switch for the same product", async () => {
+  const pending = Promise.withResolvers<"focused">();
+  const calls: string[] = [];
+  const open = createFamilyOpener(() => {}, (id) => {
+    calls.push(id);
+    return pending.promise;
+  });
+
+  const icon = open("kiros");
+  const name = open("kiros");
+  assert.equal(icon, name);
+  pending.resolve("focused");
+  assert.deepEqual(await Promise.all([icon, name]), ["focused", "focused"]);
+  assert.deepEqual(calls, ["kiros"]);
 });
 
 test("a late result cannot overwrite the latest switch notice", async () => {

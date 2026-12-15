@@ -135,7 +135,7 @@ export function App(): ReactNode {
       <LegacyMigrationBanner />
       {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
 
-      <main>
+      <main id="fourallpass-workspace" tabIndex={-1}>
         {desktop ? sessionControls : null}
         {!email ? (
           <AuthPage />

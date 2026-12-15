@@ -52,12 +52,16 @@ fn map_outcome(status_success: bool, stdout: &[u8], target: &str) -> &'static st
         return "uncertain";
     }
     if !status_success {
-        return if value.get("success").and_then(|v| v.as_bool()) == Some(false)
-            && unknown.and_then(|v| v.as_bool()) == Some(false)
+        if value.get("success").and_then(|v| v.as_bool()) != Some(false)
+            || unknown.and_then(|v| v.as_bool()) != Some(false)
         {
-            "failed"
-        } else {
-            "uncertain"
+            return "uncertain";
+        }
+        return match value.pointer("/error/code").and_then(|v| v.as_str()) {
+            Some("family_target_invalid") => "missing",
+            Some("macos_permission_denied") => "permission-required",
+            Some("family_source_not_frontmost") => "bring-to-front",
+            _ => "failed",
         };
     }
     // The success ABI carries no error. Contradictory receipts are unknown,
@@ -268,6 +272,22 @@ mod tests {
             json!({"success":false,"execution_outcome_unknown":true}),
             json!({"success":false,"execution_outcome_unknown":0}),
         ] {
+            assert_eq!(mapped(out, false), "uncertain");
+        }
+    }
+
+    #[test]
+    fn known_preflight_errors_are_actionable_and_unknown_still_blocks_retry() {
+        for (code, expected) in [
+            ("family_target_invalid", "missing"),
+            ("macos_permission_denied", "permission-required"),
+            ("family_source_not_frontmost", "bring-to-front"),
+        ] {
+            let mut out = json!({
+                "success": false, "error": {"code": code}, "execution_outcome_unknown": false
+            });
+            assert_eq!(mapped(out.clone(), false), expected);
+            out["execution_outcome_unknown"] = json!(true);
             assert_eq!(mapped(out, false), "uncertain");
         }
     }

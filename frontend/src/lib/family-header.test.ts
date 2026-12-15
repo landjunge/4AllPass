@@ -45,6 +45,30 @@ test("icon and name targets report localized switch failures after a single disp
   }
 });
 
+test("confirmed broker refusals explain the fix without changing the appbar vocabulary", async () => {
+  for (const [result, message] of [
+    ["permission-required", /Bedienungshilfen/],
+    ["bring-to-front", /nach vorn/],
+  ] as const) {
+    const reports: (Line | null)[] = [];
+    const open = createFamilyOpener((notice) => reports.push(notice), async () => result);
+    assert.equal(await open("threaddesk"), "failed");
+    assert.match(reports.at(-1)!.de, message);
+  }
+});
+
+test("4AllPass selects its actual workspace without calling the broker", async () => {
+  let focused = 0;
+  let dispatched = 0;
+  const open = createFamilyOpener(() => {}, async () => {
+    dispatched++;
+    return "failed";
+  }, () => { focused++; });
+  assert.equal(await open("4allpass"), "focused");
+  assert.equal(focused, 1);
+  assert.equal(dispatched, 0);
+});
+
 test("a rejected switch stays uncertain without exposing errors or retrying", async () => {
   let calls = 0;
   const notices: (Line | null)[] = [];

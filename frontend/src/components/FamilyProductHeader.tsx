@@ -14,7 +14,9 @@ export function FamilyProductHeader(): ReactNode {
   const { lockState } = useApp();
   const { lang } = useCopy();
   const [notice, setNotice] = useState<Line | null>(null);
-  const [open] = useState(() => createFamilyOpener(setNotice));
+  const [open] = useState(() => createFamilyOpener(setNotice, undefined, () => {
+    document.getElementById("fourallpass-workspace")?.focus();
+  }));
   const ref = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ProductHeaderApi | null>(null);
   const lockRef = useRef(lockState);

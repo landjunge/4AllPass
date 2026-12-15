@@ -25,3 +25,33 @@ def test_linux_xdg(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
     assert default_data_dir() == tmp_path / "share" / "4allpass"
+
+
+def test_macos_fresh_profile_uses_its_own_family_directory(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.delenv("FOURALLPASS_DATA_DIR", raising=False)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+    assert default_data_dir() == tmp_path / "Library/Application Support/KiraBridge Family/4AllPass"
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_macos_existing_profile_is_not_replaced_by_an_empty_vault(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.delenv("FOURALLPASS_DATA_DIR", raising=False)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    support = tmp_path / "Library/Application Support"
+    legacy = support / "4AllPass"
+    target = support / "KiraBridge Family" / "4AllPass"
+    legacy.mkdir(parents=True)
+    target.mkdir(parents=True)
+    db = legacy / "vault.db"
+    db.write_bytes(b"fixture database")
+
+    assert default_data_dir() == legacy
+    assert db.read_bytes() == b"fixture database"
+    assert list(target.iterdir()) == []

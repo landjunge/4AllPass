@@ -61,19 +61,20 @@ const notices = {
 // Shared by the mounted icons, the KirOS icon and the product names.
 export function createFamilyOpener(report: (notice: Line | null) => void, dispatch = switchProduct) {
   let latest = 0;
-  return async (id: string): Promise<FamilySwitchOutcome> => {
-    if (id === "4allpass") return "focused";
+  const pending = new Map<string, Promise<FamilySwitchOutcome>>();
+  return (id: string): Promise<FamilySwitchOutcome> => {
+    if (id === "4allpass") return Promise.resolve("focused");
+    const existing = pending.get(id);
+    if (existing) return existing;
     const request = ++latest;
     report(null);
-    let result: FamilySwitchOutcome;
-    try {
-      result = await dispatch(id);
-    } catch {
-      // A lost response may follow a completed switch. Never repeat the command.
-      result = "uncertain";
-    }
-    if (request === latest && result !== "opened" && result !== "focused") report(notices[result]);
-    return result;
+    const result = Promise.resolve().then(() => dispatch(id)).catch(() => "uncertain" as const);
+    const receipt = result.then((outcome) => {
+      if (request === latest && outcome !== "opened" && outcome !== "focused") report(notices[outcome]);
+      return outcome;
+    }).finally(() => pending.delete(id));
+    pending.set(id, receipt);
+    return receipt;
   };
 }
 

@@ -75,6 +75,22 @@ test("self stays local and successful switches clear earlier notices", async () 
   assert.deepEqual(calls, ["kiros", "tollgate", "kirabridge"]);
 });
 
+test("icon and name share a pending switch for the same product", async () => {
+  const pending = Promise.withResolvers<"focused">();
+  const calls: string[] = [];
+  const open = createFamilyOpener(() => {}, (id) => {
+    calls.push(id);
+    return pending.promise;
+  });
+
+  const icon = open("kiros");
+  const name = open("kiros");
+  assert.equal(icon, name);
+  pending.resolve("focused");
+  assert.deepEqual(await Promise.all([icon, name]), ["focused", "focused"]);
+  assert.deepEqual(calls, ["kiros"]);
+});
+
 test("a late result cannot overwrite the latest switch notice", async () => {
   const pending = Promise.withResolvers<"failed">();
   const notices: (Line | null)[] = [];

@@ -11,6 +11,40 @@ html, body { overflow: auto; }
 }
 .app > header .brand { width: 108px; justify-content: center; overflow: hidden; }
 .app > header .brand img { flex: none; }
+.family-window-bar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 36px;
+  background: var(--bg);
+}
+.family-window-version {
+  position: absolute;
+  left: 88px;
+  max-width: calc(50% - 120px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--np-meta);
+  color: var(--muted);
+}
+.family-window-bar > .family-magnet-toggle { min-height: 28px; }
+@media (min-width: 761px) {
+  .app > .family-topbar {
+    box-sizing: border-box;
+    min-height: 100px;
+    align-items: start;
+    padding-top: 12px;
+  }
+  .family-topbar .brand, .family-topbar .header-utilities { align-self: center; }
+  .family-topbar .family-header-block { gap: 12px; }
+}
+.family-topbar .family-name-row button {
+  min-height: 25px;
+  border-radius: 5px;
+  font-size: var(--np-meta);
+}
 .header-utilities,
 .header-actions {
   display: flex;

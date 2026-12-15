@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+import { isTauri } from "@tauri-apps/api/core";
 import { useApp } from "./state/app-state.tsx";
 import { useCopy } from "./state/copy-mode.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
@@ -32,17 +34,40 @@ export function App(): ReactNode {
   const { t } = useCopy();
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
+  const macTitleBar = isTauri() && /Mac/.test(navigator.platform);
+  const [version, setVersion] = useState<string>();
+  useEffect(() => {
+    if (!macTitleBar) return;
+    let active = true;
+    void getVersion().then(
+      (value) => { if (active) setVersion(value); },
+      () => undefined,
+    );
+    return () => { active = false; };
+  }, [macTitleBar]);
+
+  const titleBar = macTitleBar ? (
+    <div className="family-window-bar" data-tauri-drag-region>
+      <span className="family-window-version" data-tauri-drag-region>{version ? `v${version}` : ""}</span>
+      <MagnetToggle />
+    </div>
+  ) : null;
+
   if (!ready) {
     return (
-      <div className="centered">
-        <p className="muted">{t({ de: "Laden…", en: "Loading…" })}</p>
+      <div className="app np-ui">
+        {titleBar}
+        <div className="centered">
+          <p className="muted">{t({ de: "Laden…", en: "Loading…" })}</p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="app np-ui">
-      <header>
+      {titleBar}
+      <header className="family-topbar">
         <span className="brand">
           {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
               wordmark built for that surface, independent of the OS scheme. */}
@@ -50,7 +75,7 @@ export function App(): ReactNode {
         </span>
         <FamilyProductHeader />
         <div className="header-utilities">
-          <MagnetToggle />
+          {!macTitleBar ? <MagnetToggle /> : null}
           <LanguageSwitch />
           {email ? (
             <div className="header-actions">

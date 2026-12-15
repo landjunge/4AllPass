@@ -66,7 +66,8 @@ export function App(): ReactNode {
                 {lockState}
               </span>
               {vaults.length > 0 ? (
-                <span className="lock-indicator" data-open={vaultOpen} role="status" aria-label={vaultStatus}>
+                <span id="fourallpass-vault-lock-status" className="lock-indicator" data-open={vaultOpen}
+                      role="status" aria-label={`4AllPass · ${vaultStatus}`}>
                   {vaultStatus}
                 </span>
               ) : null}

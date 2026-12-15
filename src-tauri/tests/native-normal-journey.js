@@ -22,8 +22,8 @@
     const expected = document.documentElement.lang === "de"
       ? (open ? "Tresor geöffnet" : "Gesperrt")
       : (open ? "Vault open" : "Locked");
-    const statuses = [...document.querySelectorAll('header .lock-indicator[role="status"]')];
-    return statuses.length === 1 && statuses[0].getAttribute("aria-label") === expected
+    const statuses = [...document.querySelectorAll('header #fourallpass-vault-lock-status[role="status"]')];
+    return statuses.length === 1 && statuses[0].getAttribute("aria-label") === `4AllPass · ${expected}`
       && statuses[0].textContent.trim() === expected;
   };
   // Synthetic fixture values stay inside this driver, never in receipts/logs.

@@ -53,6 +53,8 @@
 - **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)
 - **Speicher selbst wählen.** Der Tresor kann lokal bleiben. Verschlüsselte Synchronisierung ist optional und setzt eine eigene Einrichtung voraus. Ein gehosteter Dienst wird derzeit nicht angeboten.
 
+Unter macOS speichert die Desktop-App verschlüsselte Backups und Freigabedateien in `~/Documents/KiraBridge Family/4AllPass/`. Das Recovery-Kit nutzt weiterhin den normalen Downloadweg.
+
 ## Downloads
 
 | Stand | Verfügbarkeit |

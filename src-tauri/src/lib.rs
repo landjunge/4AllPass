@@ -19,6 +19,11 @@ mod sidecar_target;
 mod sleep;
 mod tollgate_link;
 mod tray;
+#[cfg(all(
+    target_os = "macos",
+    not(any(feature = "native-acl-probe", feature = "native-normal-journey-probe"))
+))]
+mod work_downloads;
 
 use loopback::{prepare_loopback_core, wait_our_core};
 use process::{kill_core, spawn_core, CoreProcess};
@@ -80,6 +85,18 @@ pub fn run() {
 pub fn run() {
     #[cfg(feature = "native-normal-journey-probe")]
     native_normal_journey_probe::assert_initialized();
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    #[cfg(all(target_os = "macos", not(feature = "native-normal-journey-probe")))]
+    if let Some(window) = context
+        .config_mut()
+        .app
+        .windows
+        .iter_mut()
+        .find(|window| window.label == "main")
+    {
+        window.create = false;
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
@@ -110,6 +127,8 @@ pub fn run() {
                 kill_core(&app.handle());
                 std::process::exit(1);
             }
+            #[cfg(all(target_os = "macos", not(feature = "native-normal-journey-probe")))]
+            work_downloads::create_main(app, start_hidden())?;
             if !start_hidden() {
                 #[cfg(feature = "native-normal-journey-probe")]
                 native_normal_journey_probe::attach(app, child_pid)?;
@@ -131,7 +150,7 @@ pub fn run() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building 4AllPass");
 
     app.run(|app, event| match event {

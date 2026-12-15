@@ -64,6 +64,8 @@
 - **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. [Recovery](docs/recovery.md)
 - **Choose where data lives.** The vault can stay local. Encrypted sync is optional and needs a separate setup. There is currently no hosted service.
 
+On macOS, the desktop app saves encrypted backups and share files under `~/Documents/KiraBridge Family/4AllPass/`. The recovery kit still uses the normal download flow.
+
 ## Downloads
 
 | Status | Availability |

@@ -43,7 +43,7 @@ export async function dismissDesktopAccess(): Promise<void> {
 
 export type FamilySwitchOutcome = "focused" | "failed" | "uncertain" | "missing" | "opened";
 
-export type FamilySwitchResult = FamilySwitchOutcome | "permission-required" | "bring-to-front";
+export type FamilySwitchResult = FamilySwitchOutcome | "permission-required" | "bring-to-front" | "ambiguous";
 
 const FAMILY_OUTCOMES: readonly FamilySwitchResult[] = [
   "focused",
@@ -53,6 +53,7 @@ const FAMILY_OUTCOMES: readonly FamilySwitchResult[] = [
   "opened",
   "permission-required",
   "bring-to-front",
+  "ambiguous",
 ];
 
 // Survives header remounts. A lost native receipt must not become a fresh

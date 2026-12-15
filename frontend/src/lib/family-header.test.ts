@@ -45,10 +45,11 @@ test("icon and name targets report localized switch failures after a single disp
   }
 });
 
-test("confirmed broker refusals explain the fix without changing the appbar vocabulary", async () => {
+test("native refusals explain the problem without changing the appbar vocabulary", async () => {
   for (const [result, message] of [
     ["permission-required", /Bedienungshilfen/],
     ["bring-to-front", /nach vorn/],
+    ["ambiguous", /Mehrere Instanzen/],
   ] as const) {
     const reports: (Line | null)[] = [];
     const open = createFamilyOpener((notice) => reports.push(notice), async () => result);

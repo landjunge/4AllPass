@@ -60,6 +60,10 @@ const notices = {
     de: "Für den Fensterwechsel fehlen KiraBridge die macOS-Bedienungshilfen.",
     en: "KiraBridge needs macOS Accessibility permission to switch windows.",
   },
+  ambiguous: {
+    de: "Mehrere Instanzen dieser App laufen. Wähle das gewünschte Fenster im Dock.",
+    en: "Multiple instances of this app are running. Select the intended window in the Dock.",
+  },
   "bring-to-front": {
     de: "Bringe 4AllPass nach vorn und wähle das Ziel erneut.",
     en: "Bring 4AllPass to the front and select the target again.",
@@ -67,7 +71,7 @@ const notices = {
 } satisfies Record<Exclude<FamilySwitchResult, "opened" | "focused">, Line>;
 
 function sharedOutcome(result: FamilySwitchResult): FamilySwitchOutcome {
-  return result === "permission-required" || result === "bring-to-front" ? "failed" : result;
+  return result === "permission-required" || result === "bring-to-front" || result === "ambiguous" ? "failed" : result;
 }
 
 // Shared by the mounted icons, the KirOS icon and the product names.

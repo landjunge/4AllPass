@@ -1,5 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { useApp } from "../state/app-state.tsx";
+import { useCopy } from "../state/copy-mode.tsx";
+import { vaultTabLabel } from "../components/vault/VaultTabs.tsx";
 import { RecoveryMasterDialog } from "../components/RecoveryMasterDialog.tsx";
 import { AccessBrokerHost } from "../components/AccessBrokerHost.tsx";
 import { AccessPanel } from "../components/AccessPanel.tsx";
@@ -21,6 +23,7 @@ import { useVaultHealth, useVaultSearch, useVaultState } from "../hooks/vault/in
 
 export function VaultPage(): ReactNode {
   const app = useApp();
+  const { t } = useCopy();
   const vault = useVaultState();
   const search = useVaultSearch(vault.entries);
   const health = useVaultHealth(vault.entries);
@@ -53,7 +56,8 @@ export function VaultPage(): ReactNode {
           onChange={vault.setTab}
         />
 
-        <div className="vault-workspace-content">
+        <div className="vault-workspace-content" id="fourallpass-active-section" role="region"
+             aria-label={`4AllPass · ${t({ de: "Aktiver Bereich", en: "Active section" })} · ${t(vaultTabLabel(vault.tab))}`}>
           {vault.tab === "settings" ? (
             <VaultSettings
               pane={vault.settingsPane}

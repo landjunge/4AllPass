@@ -2,12 +2,17 @@ import type { ReactNode } from "react";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { VaultTab } from "../../types/vault.ts";
 
-const TABS: Array<{ id: VaultTab; testId: string; label: { de: string; en: string } }> = [
-  { id: "entries", testId: "tab-entries", label: { de: "Tresor", en: "Vault" } },
-  { id: "browser", testId: "tab-browser", label: { de: "Browser", en: "Browser" } },
-  { id: "access", testId: "tab-access", label: { de: "Zugriff", en: "Access" } },
-  { id: "settings", testId: "tab-settings", label: { de: "Einstellungen", en: "Settings" } },
-];
+const LABELS: Record<VaultTab, { de: string; en: string }> = {
+  entries: { de: "Tresor", en: "Vault" },
+  browser: { de: "Browser", en: "Browser" },
+  access: { de: "Zugriff", en: "Access" },
+  settings: { de: "Einstellungen", en: "Settings" },
+};
+const TABS: VaultTab[] = ["entries", "browser", "access", "settings"];
+
+export function vaultTabLabel(tab: VaultTab) {
+  return LABELS[tab];
+}
 
 export function VaultTabs({
   tab,
@@ -23,17 +28,19 @@ export function VaultTabs({
   const { t } = useCopy();
   return (
     <nav className="tabs vault-primary-nav" aria-label={t({ de: "Hauptbereiche", en: "Main" })}>
-      {TABS.map((item) => (
+      {TABS.map((id) => (
         <button
-          key={item.id}
+          key={id}
           type="button"
-          className={tab === item.id ? "active" : ""}
-          aria-current={tab === item.id ? "page" : undefined}
-          onClick={() => onChange(item.id)}
-          data-testid={item.testId}
-          title={t(item.label)}
+          id={`fourallpass-section-${id}`}
+          aria-label={`4AllPass · ${t(vaultTabLabel(id))}`}
+          className={tab === id ? "active" : ""}
+          aria-current={tab === id ? "page" : undefined}
+          onClick={() => onChange(id)}
+          data-testid={`tab-${id}`}
+          title={t(vaultTabLabel(id))}
         >
-          {t(item.label)}
+          {t(vaultTabLabel(id))}
         </button>
       ))}
       <span className="sr-only" data-testid="revision">

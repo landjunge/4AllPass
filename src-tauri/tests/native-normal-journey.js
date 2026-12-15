@@ -79,6 +79,14 @@
     await wait("onboarding",()=>byId("onboarding-done"));
     await sleep(500); await click("onboarding-done");
     await wait("empty-desk",()=>byId("import-file") && unlocked());
+    const isGerman = document.documentElement.lang === "de";
+    const activePrefix = isGerman ? "4AllPass · Aktiver Bereich · " : "4AllPass · Active section · ";
+    const section = name => document.getElementById("fourallpass-active-section")?.getAttribute("aria-label") === activePrefix + name;
+    await click("tab-settings");
+    await wait("settings-selected", () => section(isGerman ? "Einstellungen" : "Settings"));
+    await click("tab-entries");
+    await wait("vault-selected", () => section(isGerman ? "Tresor" : "Vault"));
+    check("named-section-navigation");
     await unlock();
     const input=byId("import-file"), transfer=new DataTransfer();
     const csv=`name,url,username,password\nNative fixture alpha,https://alpha.example.invalid,synthetic-alpha,${importedPassword}\nNative fixture beta,https://beta.example.invalid,synthetic-beta,${importedPassword}\n`;

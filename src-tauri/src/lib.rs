@@ -1,3 +1,5 @@
+#[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
+mod family_owner;
 use std::{sync::Mutex, time::Duration};
 
 use tauri::{Manager, RunEvent, WindowEvent};
@@ -107,6 +109,14 @@ pub fn run() {
         .manage(PromptState(Mutex::new(None)))
         .invoke_handler(app_command_handler())
         .setup(|app| {
+            #[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
+            let owner = {
+                let folder = app.path().data_dir()?.join("KiraBridge Family/4AllPass");
+                let Some(owner) = family_owner::claim(&folder)? else {
+                    std::process::exit(0);
+                };
+                owner
+            };
             if start_hidden() {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
@@ -138,6 +148,11 @@ pub fn run() {
             // to the sidecar origin — that would grant Tauri IPC to whoever
             // holds port 8788.
             tray::install(app)?;
+            #[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
+            {
+                let handle = app.handle().clone();
+                owner.listen(move || show_main(&handle))?;
+            }
             watch_desktop_lock(app.handle().clone());
             Ok(())
         })

@@ -7,6 +7,8 @@
   ],
   "permissions": [
     "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
     "notification:default",
     "core:event:default",
     "autostart:allow-enable",
@@ -15,6 +17,8 @@
     "allow-access-prompt",
     "allow-access-dismiss",
     "allow-family-switch",
+    "allow-magnet-state",
+    "allow-magnet-toggle",
     "allow-sidecar-http",
     "allow-list-browser-profiles",
     "allow-extension-install",

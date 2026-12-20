@@ -8,6 +8,21 @@ mod browser_passwords;
 mod browsers;
 mod core_bind;
 mod family_switch;
+#[cfg(target_os = "macos")]
+mod magnet;
+#[cfg(not(target_os = "macos"))]
+mod magnet {
+    // Keep the command contract stable without touching the macOS shared frame.
+    #[tauri::command]
+    pub fn magnet_state() -> Result<bool, String> {
+        Err("magnet_unavailable".into())
+    }
+
+    #[tauri::command]
+    pub fn magnet_toggle() -> Result<bool, String> {
+        Err("magnet_unavailable".into())
+    }
+}
 mod firefox_logins;
 mod loopback;
 mod process;
@@ -154,9 +169,29 @@ pub fn run() {
                 owner.listen(move || show_main(&handle))?;
             }
             watch_desktop_lock(app.handle().clone());
+            // Magnet mode: shared family window frame (work plan 7bb627e45ec3, design d08b73529010).
+            #[cfg(target_os = "macos")]
+            {
+                let magnet = magnet::host::manage(
+                    app.handle(),
+                    magnet::Store::standard(&app.path().home_dir().map_err(|err| err.to_string())?),
+                    "4AllPass",
+                );
+                if let Some(window) = app.get_webview_window("main") {
+                    magnet.start(window);
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if let WindowEvent::Moved(_) | WindowEvent::Resized(_) = event {
+                if window.label() == "main" {
+                    if let Some(magnet) = window.app_handle().try_state::<std::sync::Arc<magnet::host::Magnet>>() {
+                        magnet.moved();
+                    }
+                }
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();

@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+import { isTauriShell } from "./lib/webauthnCapabilities.ts";
 import { useApp } from "./state/app-state.tsx";
 import { useCopy } from "./state/copy-mode.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
@@ -8,6 +10,8 @@ import { UnlockPage } from "./pages/UnlockPage.tsx";
 import { VaultPage } from "./pages/VaultPage.tsx";
 import { LanguageSwitch } from "./components/LanguageSwitch.tsx";
 import { FamilyProductHeader } from "./components/FamilyProductHeader.tsx";
+import { FamilyPanels } from "./components/FamilyPanels.tsx";
+import { MagnetToggle } from "./components/MagnetToggle.tsx";
 import { RecoveryKitDialog } from "./components/RecoveryKitDialog.tsx";
 import { LegacyMigrationBanner } from "./components/vault/LegacyMigrationBanner.tsx";
 import { PullLocalVaultBanner } from "./components/vault/PullLocalVaultBanner.tsx";
@@ -35,57 +39,85 @@ export function App(): ReactNode {
   const vaultStatus = vaultOpen
     ? t({ de: "Tresor geöffnet", en: "Vault open" })
     : t({ de: "Gesperrt", en: "Locked" });
+  const desktop = isTauriShell();
+  const macTitleBar = desktop && /Mac/.test(navigator.platform);
+  const [version, setVersion] = useState<string>();
+  useEffect(() => {
+    if (!macTitleBar) return;
+    let active = true;
+    void getVersion().then(
+      (value) => { if (active) setVersion(value); },
+      () => undefined,
+    );
+    return () => { active = false; };
+  }, [macTitleBar]);
+
+  const titleBar = macTitleBar ? (
+    <div className="family-window-bar" data-tauri-drag-region>
+      <div className="family-window-title" data-tauri-drag-region>
+        <MagnetToggle />
+        <span className="family-window-version" data-tauri-drag-region>{version ? `v${version}` : ""}</span>
+      </div>
+    </div>
+  ) : null;
+
+  const sessionControls = (
+    <div className={desktop ? "workspace-toolbar" : "header-utilities"} role={desktop ? "group" : undefined}
+      aria-label={desktop ? t({ de: "Arbeitsbereich", en: "Workspace" }) : undefined}>
+      {!macTitleBar ? <MagnetToggle /> : null}
+      <LanguageSwitch />
+      {email ? (
+        <div className={desktop ? "workspace-actions" : "header-actions"}>
+          {email === "local@127.0.0.1" ? null : (
+            <span className={desktop ? "muted small workspace-account" : "muted small header-account"} data-testid="account-email">
+              {email}
+            </span>
+          )}
+          <span className="sr-only" data-testid="lock-state" aria-hidden="true">
+            {lockState}
+          </span>
+          {vaults.length > 0 ? (
+            <span id="fourallpass-vault-lock-status" className="lock-indicator" data-open={vaultOpen}
+                  role="status" aria-label={`4AllPass · ${vaultStatus}`}>
+              {vaultStatus}
+            </span>
+          ) : null}
+          {vaultOpen ? (
+            <button type="button" id="fourallpass-vault-lock-action" className="secondary"
+                    onClick={lock} data-testid="lock"
+                    aria-label={`4AllPass · ${t({ de: "Sperren", en: "Lock" })}`}>
+              {t({ de: "Sperren", en: "Lock" })}
+            </button>
+          ) : null}
+          {email !== "local@127.0.0.1" ? (
+            <button type="button" className="link" onClick={() => void signOut()}>
+              {t({ de: "Abmelden", en: "Sign out" })}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
 
   if (!ready) {
-    return (
+    const loading = (
       <div className="centered">
         <p className="muted">{t({ de: "Laden…", en: "Loading…" })}</p>
       </div>
     );
+    return macTitleBar ? <div className="app np-ui">{titleBar}{loading}</div> : loading;
   }
 
   return (
-    <div className="app np-ui">
-      <header>
+    <div className={macTitleBar ? "app np-ui family-mac" : "app np-ui"}>
+      {titleBar}
+      <header className={desktop ? "family-topbar" : undefined}>
         <span className="brand">
-          {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
-              wordmark built for that surface, independent of the OS scheme. */}
-          <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
+          {macTitleBar ? <strong>4All<span>Pass</span></strong>
+            : <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />}
         </span>
         <FamilyProductHeader />
-        <div className="header-utilities">
-          <LanguageSwitch />
-          {email ? (
-            <div className="header-actions">
-              {email === "local@127.0.0.1" ? null : (
-                <span className="muted small header-account" data-testid="account-email">
-                  {email}
-                </span>
-              )}
-              <span className="sr-only" data-testid="lock-state" aria-hidden="true">
-                {lockState}
-              </span>
-              {vaults.length > 0 ? (
-                <span id="fourallpass-vault-lock-status" className="lock-indicator" data-open={vaultOpen}
-                      role="status" aria-label={`4AllPass · ${vaultStatus}`}>
-                  {vaultStatus}
-                </span>
-              ) : null}
-              {vaultOpen ? (
-                <button type="button" id="fourallpass-vault-lock-action" className="secondary"
-                        onClick={lock} data-testid="lock"
-                        aria-label={`4AllPass · ${t({ de: "Sperren", en: "Lock" })}`}>
-                  {t({ de: "Sperren", en: "Lock" })}
-                </button>
-              ) : null}
-              {email !== "local@127.0.0.1" ? (
-                <button type="button" className="link" onClick={() => void signOut()}>
-                  {t({ de: "Abmelden", en: "Sign out" })}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+        {!desktop ? sessionControls : null}
       </header>
 
       {error ? (
@@ -108,19 +140,22 @@ export function App(): ReactNode {
       <LegacyMigrationBanner />
       {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
 
-      <main>
-        {!email ? (
-          <AuthPage />
-        ) : vaults.length === 0 && emptyMode === "restore" ? (
-          <RestoreVaultPage onBack={() => setEmptyMode("create")} />
-        ) : vaults.length === 0 ? (
-          <CreateVaultPage onRestore={() => setEmptyMode("restore")} />
-        ) : lockState === "UNLOCKED" ? (
-          <VaultPage />
-        ) : (
-          <UnlockPage />
-        )}
-      </main>
+      <FamilyPanels desktop={macTitleBar}>
+        <main id="fourallpass-workspace" tabIndex={-1}>
+          {desktop ? sessionControls : null}
+          {!email ? (
+            <AuthPage />
+          ) : vaults.length === 0 && emptyMode === "restore" ? (
+            <RestoreVaultPage onBack={() => setEmptyMode("create")} />
+          ) : vaults.length === 0 ? (
+            <CreateVaultPage onRestore={() => setEmptyMode("restore")} />
+          ) : lockState === "UNLOCKED" ? (
+            <VaultPage />
+          ) : (
+            <UnlockPage />
+          )}
+        </main>
+      </FamilyPanels>
 
       {recoveryKey ? <RecoveryKitDialog /> : null}
     </div>

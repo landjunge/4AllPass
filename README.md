@@ -89,6 +89,12 @@ RC3 package checks included sidecar startup and the machine-access denial cases.
 - [Technical documentation](docs/README.md) · [Security reporting](SECURITY.md) · [Report a bug](https://github.com/landjunge/4AllPass/issues)
 - [Technical details and project history](docs/README-REFERENCE-20261130.md#für-entwickler)
 
+### macOS window controls in this source branch
+
+Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
+
+These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel download (`0.1.2-rc.3`) has not been verified to include them.
+
 4AllPass is part of the Netzwerkpunkt tool family. Voice workflows through KiraBridge keep the vault’s existing security boundaries. [Product page](https://4allpass.netzwerkpunkt.de/)
 
 ## License

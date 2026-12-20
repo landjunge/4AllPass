@@ -154,6 +154,9 @@ einzelnen Provider-Key.
 
 Handy: Spalten unter 820 px untereinander.
 
+**V4.8 Showboxen.** Auf dem Mac bleiben die beiden Seitenleisten auch bei gesperrtem Tresor verfügbar. Links und rechts lassen sich einzeln einblenden. „Showbox“ zeigt die Kampagne, „Anzeige“ enthält Auswahl, ZIP-Import und den Schalter für die jeweilige Seite. Der Player erhält keine Tresordaten.
+
+
 > Wireframe: [v4-desk.html](screenshots/v4-desk.html) · [v4-desk-empty.html](screenshots/v4-desk-empty.html) · [v4-desk-phone.html](screenshots/v4-desk-phone.html)  
 > Foto optional: `docs/screenshots/v4-desk.png`
 

@@ -11,8 +11,71 @@ html, body { overflow: auto; }
 }
 .app > header .brand { width: 108px; justify-content: center; overflow: hidden; }
 .app > header .brand img { flex: none; }
+.family-window-bar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 36px;
+  background: var(--bg);
+}
+.family-window-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.family-window-version {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.family-window-title > .family-magnet-toggle { min-height: 28px; }
+@media (min-width: 761px) {
+  .app > .family-topbar {
+    display: block;
+    box-sizing: border-box;
+    min-height: 100px;
+    padding: 12px 16px 0;
+  }
+  .app > .family-topbar .brand {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    width: auto;
+    transform: translateY(-50%);
+  }
+  .family-topbar .brand img { height: 28px; }
+  .family-topbar .family-header-block { gap: 12px; }
+  .family-topbar .family-notice {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    max-width: calc(50% - 170px);
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+}
+.family-topbar .family-name-row button {
+  min-height: 25px;
+  overflow: hidden;
+  border-color: var(--np-control-border);
+  border-radius: 5px;
+  background: var(--np-hover);
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.family-topbar .family-name-row button[aria-current="page"] { border-color: var(--tool-accent); }
+.family-topbar .family-name-row button:hover { background: var(--np-control-border); }
 .header-utilities,
-.header-actions {
+.header-actions,
+.workspace-toolbar,
+.workspace-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -26,7 +89,13 @@ html, body { overflow: auto; }
   outline-color: #6be4f2;
   outline-color: color-mix(in srgb, #6be4f2 70%, var(--np-focus));
 }
-.header-account { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-toolbar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.header-account, .workspace-account { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock-indicator { display: inline-flex; align-items: center; gap: var(--np-space-2); color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
 .lock-indicator::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .lock-indicator[data-open="true"]::before { background: var(--ok); }
@@ -105,8 +174,93 @@ h2, h3 { font-size: var(--text-lg); }
 }
 @media (max-width: 430px) {
   .app > header { grid-template-columns: minmax(0, 1fr); }
-  .header-actions { justify-content: flex-start; }
+  .header-actions, .workspace-actions { justify-content: flex-start; }
 }
 @media (pointer: coarse) {
   button, input, select, textarea, .chip, .row-main { min-height: var(--control-touch); }
 }
+
+/* FamilyLayout, CompactActionButton and the two independent public players. */
+.family-mac .family-topbar { position: relative; height: 100px; }
+.family-mac .family-topbar .brand { top: 50px; }
+.family-mac .family-icons { height: 44px; }
+.family-mac .family-name-row { width: 680px; }
+.family-mac .family-topbar .family-notice { top: 34px; white-space: normal; font-size: 12px; }
+.family-mac :is(.family-name-row, .family-panel-buttons, .workspace-toolbar, .vault-showbox-tabs, .vault-primary-nav) button,
+.family-mac .family-magnet-toggle {
+  border-radius: 5px;
+  border: 1px solid #808996;
+  background: #25282e;
+  color: #edf0f4;
+  min-height: 28px;
+  line-height: 16px;
+  padding: 3px 8px;
+  font: 500 12px/16px -apple-system, system-ui, sans-serif;
+}
+.family-mac .family-magnet-toggle { padding: 0; }
+.family-mac .family-name-row button { min-height: 25px; padding: 0 3px; }
+.family-mac .family-name-row button[aria-current="page"] { border-color: var(--tool-accent); }
+.family-mac :is(.family-name-row, .family-panel-buttons, .workspace-toolbar, .vault-showbox-tabs, .vault-primary-nav) button:enabled:hover,
+.family-mac .family-magnet-toggle:hover { background: #353940; }
+.family-mac :is(.family-panel-buttons [aria-expanded=true], .vault-showbox-tabs [aria-pressed=true],
+  .lang-switch .is-current, .vault-primary-nav [aria-current=page]) { border-color: #62d6d3; }
+.family-mac .family-magnet-toggle[aria-pressed=true] { border-color: #4fe08e; color: #4fe08e; }
+.family-mac .lang-switch { padding: 0; gap: 4px; border: 0; }
+.family-split { flex: 1; display: flex; min-height: 0; }
+.family-side { flex: 0 0 293px; min-width: 0; padding: 12px 16px; overflow: auto; background: var(--bg-panel); }
+#family-links { border-right: 1px solid var(--line); }
+#family-rechts { border-left: 1px solid var(--line); }
+.family-side .vault-showbox-tabs { gap: 4px; }
+.family-side .vault-showbox-tabs button { flex: 1; }
+.family-side .vault-showbox-media { width: 100%; }
+.family-side .vault-showbox-preferences :is(input, select) { min-width: 0; }
+.family-side .showbox-button { min-height: 26px; }
+.family-center { display: flex; flex-direction: column; min-width: 0; flex: 1; container-type: inline-size; }
+.family-panel-buttons { display: flex; justify-content: space-between; padding: 12px 16px 0; }
+.family-panel-buttons button { display: inline-flex; gap: 6px; align-items: center; }
+.family-center main { padding: 12px 16px 16px; }
+.family-center .workspace-toolbar { padding-bottom: 12px; margin-bottom: 12px; }
+.family-center .centered { min-height: min(320px, 85%); }
+@container (max-width: 1079px) {
+  .vault-workspace { grid-template-columns: minmax(0, 1fr); }
+  .vault-workspace .vault-primary-nav {
+    flex-direction: row; flex-wrap: wrap; border-right: 0; position: static; gap: 4px; padding: 0;
+  }
+}
+@container (max-width: 820px) {
+  .vault-workspace .vault-desk { grid-template-columns: minmax(0, 1fr); }
+  .vault-workspace .vault-desk > .detail { border-left: 0; padding-left: 0; }
+}
+.family-mac .family-topbar .family-name-row button[aria-current="page"],
+.family-mac .family-panel-buttons button[aria-expanded="true"],
+.family-mac .vault-showbox-tabs button[aria-pressed="true"],
+.family-mac .vault-primary-nav button[aria-current="page"] {
+  border-color: #62d6d3;
+  color: #bafaf7;
+  background: #183f41;
+  font-weight: 600;
+}
+
+.family-mac .brand strong {
+  font: 700 28px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  color: #edf0f4;
+}
+.family-mac .brand strong span { color: #62d6d3; }
+.family-mac .showbox-icon { width: 12px; height: 12px; }
+.family-mac .showbox-toolbar { padding-block-start: 4px; gap: 4px; }
+.family-mac .showbox-button { background: #25282e; border: 1px solid #808996; border-radius: 5px; }
+.family-mac .showbox-button:enabled:hover { background: #353940; }
+.family-mac .auth :is(input:not([type=checkbox],[type=radio]), select) {
+  min-height: 28px;
+  padding-block: 4px;
+  border-radius: 5px;
+}
+.family-mac .auth button:is(.primary, .secondary, .link) {
+  min-height: 28px;
+  padding-block: 4px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+.family-mac .auth .primary { background: #62d6d3; border-color: #62d6d3; color: #121316; }
+.family-mac .auth .primary:hover:enabled { background: #99eee9; border-color: #99eee9; }

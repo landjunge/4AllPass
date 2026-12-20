@@ -43,12 +43,17 @@ export async function dismissDesktopAccess(): Promise<void> {
 
 export type FamilySwitchOutcome = "focused" | "failed" | "uncertain" | "missing" | "opened";
 
-const FAMILY_OUTCOMES: readonly FamilySwitchOutcome[] = [
+export type FamilySwitchResult = FamilySwitchOutcome | "permission-required" | "bring-to-front" | "ambiguous";
+
+const FAMILY_OUTCOMES: readonly FamilySwitchResult[] = [
   "focused",
   "failed",
   "uncertain",
   "missing",
   "opened",
+  "permission-required",
+  "bring-to-front",
+  "ambiguous",
 ];
 
 // Survives header remounts. A lost native receipt must not become a fresh
@@ -56,7 +61,7 @@ const FAMILY_OUTCOMES: readonly FamilySwitchOutcome[] = [
 let familySwitchBlocked = false;
 
 /** Ask the native host to switch the visible family product. Catalog id only. */
-export async function familySwitch(targetId: string): Promise<FamilySwitchOutcome> {
+export async function familySwitch(targetId: string): Promise<FamilySwitchResult> {
   let invoke: typeof import("@tauri-apps/api/core").invoke;
   try {
     ({ invoke } = await import("@tauri-apps/api/core"));
@@ -67,8 +72,8 @@ export async function familySwitch(targetId: string): Promise<FamilySwitchOutcom
   familySwitchBlocked = true;
   try {
     const outcome = await invoke<string>("family_switch", { target: targetId });
-    const result = FAMILY_OUTCOMES.includes(outcome as FamilySwitchOutcome)
-      ? (outcome as FamilySwitchOutcome)
+    const result = FAMILY_OUTCOMES.includes(outcome as FamilySwitchResult)
+      ? (outcome as FamilySwitchResult)
       : "uncertain";
     familySwitchBlocked = result === "uncertain";
     return result;
@@ -76,6 +81,25 @@ export async function familySwitch(targetId: string): Promise<FamilySwitchOutcom
     // Once dispatched, a lost IPC response may conceal an executed switch.
     // The shared header blocks uncertain outcomes instead of offering retry.
     return "uncertain";
+  }
+}
+
+/** Magnet mode (shared family window frame). Null outside the packaged app. */
+export async function magnetState(): Promise<boolean | null> {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<boolean>("magnet_state");
+  } catch {
+    return null;
+  }
+}
+
+export async function magnetToggle(): Promise<boolean | null> {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<boolean>("magnet_toggle");
+  } catch {
+    return null;
   }
 }
 

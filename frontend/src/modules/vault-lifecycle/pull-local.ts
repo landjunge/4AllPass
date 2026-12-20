@@ -43,6 +43,8 @@ const defaults: PullLocalDependencies = {
 };
 
 export interface PullLocalInput {
+  sourceId: string;
+  onAdopted?(vaults: VaultSummary[]): void;
   current: UnlockedVault;
   masterPassword: string;
   liveness: VaultLiveness;
@@ -59,19 +61,19 @@ export async function pullLocalEntries(
   const keepId = input.current.vaultId;
   const status = await dependencies.localStatus();
   input.liveness.assertLive();
-  const adopted = status.hasLocalVault
-    ? await dependencies.adoptLocalVault()
-    : { vaultId: null as string | null, entries: 0 };
-  input.liveness.assertLive();
+  const sourceId = input.sourceId;
+  if (!sourceId || sourceId === keepId) throw feedbackError("no_other_vault");
+  if (status.hasLocalVault) {
+    if (status.localVaultId !== sourceId) throw feedbackError("no_other_vault");
+    const adopted = await dependencies.adoptLocalVault();
+    input.liveness.assertLive();
+    if (adopted.vaultId !== sourceId) throw feedbackError("no_other_vault");
+  }
   const listed = await dependencies.listVaults();
   input.liveness.assertLive();
-  const sourceId =
-    adopted.vaultId ??
-    status.localVaultId ??
-    listed.find((row) => row.vaultId !== keepId)?.vaultId ??
-    null;
-  if (!sourceId || sourceId === keepId) throw feedbackError("no_other_vault");
+  if (!listed.some(row => row.vaultId === sourceId)) throw feedbackError("no_other_vault");
 
+  if (status.hasLocalVault) input.onAdopted?.(listed);
   const incoming = await dependencies.decryptEntries(sourceId, input.masterPassword);
   if (!input.liveness.isLive()) {
     wipeEntries(incoming);

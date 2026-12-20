@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -33,11 +34,31 @@ test("macOS shell offers two independent public players before sign-in", async (
     if (route.request().url().endsWith("current.json")) await route.fulfill({ json: pointer, headers });
     else await route.fulfill({ headers, body: manifest, contentType: "application/json" });
   });
+  // The packaged shell loads bundled HTML with the Tauri CSP, whereas the
+  // disposable Python server limits browser builds to its own random port.
+  const bundle = readFileSync(new URL("../../dist/index.html", import.meta.url), "utf8");
+  const config = JSON.parse(readFileSync(new URL("../../../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+  await page.route("/", route => route.fulfill({
+    body: bundle, contentType: "text/html",
+    headers: { "content-security-policy": config.app.security.csp },
+  }));
   await page.goto("/");
   const root = page.locator(".family-mac");
   await expect(root.locator(".family-name-row button")).toHaveCount(6);
   await expect(root.locator(".family-topbar")).toHaveCSS("height", "100px");
   await expect(root.locator(".family-center")).toHaveCSS("width", "670px");
+  const controls = root.locator(".family-window-bar .family-panel-buttons button");
+  await expect(controls).toHaveCount(2);
+  await expect(root.locator(".family-center .family-panel-buttons")).toHaveCount(0);
+  const left = await controls.first().boundingBox();
+  const right = await controls.last().boundingBox();
+  const magnet = await root.locator(".family-magnet-toggle").boundingBox();
+  expect(left!.x).toBeGreaterThanOrEqual(78);
+  expect(left!.x + left!.width).toBeLessThan(magnet!.x);
+  expect(right!.x).toBeGreaterThan(magnet!.x + magnet!.width);
+  expect(left!.y + left!.height).toBeLessThanOrEqual(36);
+  expect(right!.y).toEqual(left!.y);
+  if (process.env.FAMILY_HEADER_PREVIEW) await root.locator(".family-window-bar").screenshot({path:process.env.FAMILY_HEADER_PREVIEW});
   for (const selector of [
     '.family-name-row button[aria-current="page"]',
     '.family-panel-buttons button[aria-expanded="true"]',

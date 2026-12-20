@@ -1,3 +1,4 @@
+import { PullLocalVaultBanner } from "./PullLocalVaultBanner.tsx";
 import type { ReactNode } from "react";
 import { DevicesPanel } from "../DevicesPanel.tsx";
 import { SettingsPanel } from "../SettingsPanel.tsx";
@@ -135,7 +136,10 @@ export function VaultSettings({
         <VaultBackupPanel />
         </>
       ) : (
-        <SettingsPanel />
+        <>
+          <PullLocalVaultBanner />
+          <SettingsPanel />
+        </>
       )}
     </div>
   );

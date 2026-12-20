@@ -6,7 +6,7 @@ import { useCopy } from "./state/copy-mode.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
 import { CreateVaultPage } from "./pages/CreateVaultPage.tsx";
 import { RestoreVaultPage } from "./pages/RestoreVaultPage.tsx";
-import { UnlockPage } from "./pages/UnlockPage.tsx";
+
 import { VaultPage } from "./pages/VaultPage.tsx";
 import { LanguageSwitch } from "./components/LanguageSwitch.tsx";
 import { FamilyProductHeader } from "./components/FamilyProductHeader.tsx";
@@ -14,7 +14,7 @@ import { FamilyPanels } from "./components/FamilyPanels.tsx";
 import { MagnetToggle } from "./components/MagnetToggle.tsx";
 import { RecoveryKitDialog } from "./components/RecoveryKitDialog.tsx";
 import { LegacyMigrationBanner } from "./components/vault/LegacyMigrationBanner.tsx";
-import { PullLocalVaultBanner } from "./components/vault/PullLocalVaultBanner.tsx";
+import { VaultChooser, VaultBadge } from "./components/vault/VaultChooser.tsx";
 import { HardRevokeProgress } from "./components/HardRevokeProgress.tsx";
 
 export function App(): ReactNode {
@@ -52,8 +52,10 @@ export function App(): ReactNode {
     return () => { active = false; };
   }, [macTitleBar]);
 
+  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null);
   const titleBar = macTitleBar ? (
     <div className="family-window-bar" data-tauri-drag-region>
+      <div ref={setPanelHost} className="family-panel-host" data-tauri-drag-region />
       <div className="family-window-title" data-tauri-drag-region>
         <MagnetToggle />
         <span className="family-window-version" data-tauri-drag-region>{version ? `v${version}` : ""}</span>
@@ -66,6 +68,7 @@ export function App(): ReactNode {
       aria-label={desktop ? t({ de: "Arbeitsbereich", en: "Workspace" }) : undefined}>
       {!macTitleBar ? <MagnetToggle /> : null}
       <LanguageSwitch />
+      {vaultOpen ? <VaultBadge /> : null}
       {email ? (
         <div className={desktop ? "workspace-actions" : "header-actions"}>
           {email === "local@127.0.0.1" ? null : (
@@ -136,11 +139,10 @@ export function App(): ReactNode {
           </button>
         </div>
       ) : null}
-      {email && email !== "local@127.0.0.1" ? <PullLocalVaultBanner /> : null}
       <LegacyMigrationBanner />
       {revokeProgress ? <HardRevokeProgress progress={revokeProgress} reconcile={reconcileHardRevoke} /> : null}
 
-      <FamilyPanels desktop={macTitleBar}>
+      <FamilyPanels desktop={macTitleBar} host={panelHost}>
         <main id="fourallpass-workspace" tabIndex={-1}>
           {desktop ? sessionControls : null}
           {!email ? (
@@ -152,7 +154,7 @@ export function App(): ReactNode {
           ) : lockState === "UNLOCKED" ? (
             <VaultPage />
           ) : (
-            <UnlockPage />
+            <VaultChooser key={email} />
           )}
         </main>
       </FamilyPanels>

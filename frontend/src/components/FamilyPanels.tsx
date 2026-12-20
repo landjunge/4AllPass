@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState, type ReactNode } from "react";
 import { useCopy } from "../state/copy-mode.tsx";
 import { VaultShowbox } from "./vault/VaultShowbox.tsx";
@@ -11,7 +12,7 @@ function saved(side: PanelSide) {
 }
 
 /** Mirrors FamilyLayout.sidePanelWidth + divider and FamilyLayout.mainMin. */
-export function FamilyPanels({ desktop, children }: { desktop: boolean; children: ReactNode }): ReactNode {
+export function FamilyPanels({ desktop, host, children }: { desktop: boolean; host: HTMLDivElement | null; children: ReactNode }): ReactNode {
   const { t } = useCopy();
   const [width, setWidth] = useState(window.innerWidth);
   const [wanted, setWanted] = useState(() => ({ links: saved("links"), rechts: saved("rechts") }));
@@ -46,7 +47,7 @@ export function FamilyPanels({ desktop, children }: { desktop: boolean; children
     <div className="family-split">
       {panel("links")}
       <div className="family-center">
-        <div className="family-panel-buttons">
+        {host ? createPortal(<div className="family-panel-buttons" data-tauri-drag-region>
           {sides.map(side => (
             <button type="button" className="secondary" key={side}
               disabled={width < 963} aria-expanded={visible[side]} aria-controls={"family-" + side}
@@ -59,7 +60,7 @@ export function FamilyPanels({ desktop, children }: { desktop: boolean; children
               {labels[side]}
             </button>
           ))}
-        </div>
+        </div>, host) : null}
         {children}
       </div>
       {panel("rechts")}

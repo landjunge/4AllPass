@@ -71,7 +71,7 @@ interface AppActions {
   restoreHeadRecovery(masterPassword: string, recovery: HeadRecovery): Promise<void>;
   unlockWithBiometrics(): Promise<DeviceUnlockMechanism>;
   lock(): void;
-  pullLocalIntoOpenVault(masterPassword: string): Promise<void>;
+  pullLocalIntoOpenVault(masterPassword: string, sourceId: string): Promise<void>;
   saveEntries(entries: VaultEntry[]): Promise<void>;
   migrateLegacyVault(): Promise<LegacyMigrationOutcome>;
   restoreSingleEntry(
@@ -285,8 +285,8 @@ export function AppProvider({ children }: { children: ReactNode }): ReactNode {
         return vaultLifecycle.unlockWithBiometrics();
       },
       lock: vaultLifecycle.lock,
-      async pullLocalIntoOpenVault(masterPassword) {
-        await vaultLifecycle.pullLocalIntoOpenVault(masterPassword);
+      async pullLocalIntoOpenVault(masterPassword, sourceId) {
+        await vaultLifecycle.pullLocalIntoOpenVault(masterPassword, sourceId);
       },
       async saveEntries(entries) {
         await vaultLifecycle.saveEntries(entries);

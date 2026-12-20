@@ -56,3 +56,6 @@ vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth
 green toggle (`MagnetToggle`, next to the version on macOS and the language switch elsewhere) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
 commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
 concurrency; native interaction requires separate verification.
+
+### V0, V3, V4, V7 · Desktop 20 December 2026
+Mac title bar hosts both Showbox controls via a portal around the centered Magnet and version. V3 offers vault cards with the creation date, short ID, selection mark and stable Family color (UTF-8 vault:<id>, FNV-1a 32, modulo eight). Changing selection remounts Unlock and clears the password. A signed-in account can add a vault here through V2 and the existing recovery kit. Local-only mode retains one vault. V4 repeats the selected badge. Lock before switching. V7 General contains a collapsed transfer form. A local adoption moves all local vaults before password validation. Only the displayed source may be copied. An account with multiple vaults chooses the source explicitly. Closing the form clears the password. No transfer prompt in the global header.

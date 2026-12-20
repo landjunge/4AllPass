@@ -23,20 +23,25 @@ use std::time::Duration;
 #[cfg(any(not(target_os = "macos"), test))]
 use std::time::Instant;
 
-const CATALOG: [(&str, &str); 6] = [
-    ("kirabridge", "de.netzwerkpunkt.kirabridge"),
-    ("threaddesk", "de.netzwerkpunkt.threaddesk.tauri"),
-    ("4allpass", "de.netzwerkpunkt.fourallpass"),
-    ("tollgate", "de.netzwerkpunkt.tollgate"),
-    ("agent-authority", "de.agentauthority.observer"),
-    ("kiros", "de.netzwerkpunkt.kiros"),
+const CATALOG: [(&str, &str, &str); 6] = [
+    ("kirabridge", "de.netzwerkpunkt.kirabridge", "/Applications/KiraBridge.app"),
+    ("threaddesk", "de.netzwerkpunkt.threaddesk.tauri", "/Applications/ThreadDesk.app"),
+    ("4allpass", "de.netzwerkpunkt.fourallpass", "/Applications/4AllPass.app"),
+    ("tollgate", "de.netzwerkpunkt.tollgate", "/Applications/TollGate.app"),
+    ("agent-authority", "de.agentauthority.observer", "/Applications/Agent Authority.app"),
+    ("kiros", "de.netzwerkpunkt.kiros", "/Applications/KirOS.app"),
 ];
 
 fn bundle_identifier(target: &str) -> Option<&'static str> {
     CATALOG
         .iter()
-        .find(|(id, _)| *id == target)
-        .map(|(_, bundle)| *bundle)
+        .find(|(id, _, _)| *id == target)
+        .map(|(_, bundle, _)| *bundle)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn installation_path(bundle: &str) -> Option<&'static str> {
+    CATALOG.iter().find(|(_, id, _)| *id == bundle).map(|(_, _, path)| *path)
 }
 
 const BROKER_TIMEOUT: Duration = Duration::from_secs(30);
@@ -176,10 +181,22 @@ fn open_macos_product(bundle: &'static str, report: mpsc::SyncSender<&'static st
         NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace,
         NSWorkspaceOpenConfiguration,
     };
-    use objc2_foundation::{NSBundle, NSError, NSString};
+    use objc2_foundation::{NSBundle, NSError, NSString, NSURL};
 
     let workspace = NSWorkspace::sharedWorkspace();
     let identifier = NSString::from_str(bundle);
+    // A copy in Downloads or a backup may have the same identifier.
+    // Never let Launch Services choose the target by identifier alone.
+    let Some(path) = installation_path(bundle) else {
+        let _ = report.send("missing");
+        return;
+    };
+    let expected = std::path::Path::new(path);
+    if expected.canonicalize().as_deref().ok() != Some(expected) {
+        let _ = report.send("missing");
+        return;
+    }
+    let installed = NSURL::fileURLWithPath(&NSString::from_str(path));
     let instances = NSRunningApplication::runningApplicationsWithBundleIdentifier(&identifier);
     let active_bundles: Vec<_> = instances
         .iter()
@@ -189,8 +206,8 @@ fn open_macos_product(bundle: &'static str, report: mpsc::SyncSender<&'static st
         .filter_map(|app| app.bundleURL())
         .collect();
     let url = match active_bundles.as_slice() {
-        [] => workspace.URLForApplicationWithBundleIdentifier(&identifier),
-        [url] => Some(url.clone()),
+        [] => Some(installed),
+        [url] if url.URLByStandardizingPath().as_deref() == Some(&*installed) => Some(installed),
         _ => {
             let _ = report.send("ambiguous");
             return;
@@ -333,6 +350,16 @@ mod tests {
     fn catalog_has_the_five_products_and_kiros() {
         assert_eq!(bundle_identifier("kiros"), Some("de.netzwerkpunkt.kiros"));
         assert_eq!(CATALOG.len(), 6);
+    }
+    #[test]
+    fn only_fixed_application_paths_can_be_opened() {
+        for (_, bundle, path) in CATALOG {
+            assert_eq!(installation_path(bundle), Some(path));
+            assert_eq!(std::path::Path::new(path).parent(), Some(std::path::Path::new("/Applications")));
+            assert!(path.ends_with(".app"));
+        }
+        assert_eq!(installation_path("de.netzwerkpunkt.kirabridge"), Some("/Applications/KiraBridge.app"));
+        assert_eq!(installation_path("/tmp/KiraBridge.app"), None);
     }
     #[test]
     fn rejects_unknown_catalog_id() {

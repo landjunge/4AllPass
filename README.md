@@ -81,6 +81,8 @@ Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is
 
 ## Downloads
 
+**Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
+
 | Status | Availability |
 | --- | --- |
 | **Published preview** | The buttons above show available installers by platform. [Releases and checksums](https://github.com/landjunge/4AllPass/releases) |

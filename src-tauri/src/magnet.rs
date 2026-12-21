@@ -4,11 +4,15 @@
 //! `<family home>/Window Magnet/state.json` holds `{version:1, revision, enabled, frame?}` with the
 //! frame in AppKit desktop points (origin lower left). A flock on `state.lock` serializes writers,
 //! an atomic replace gives readers a whole snapshot. Work plan 7bb627e45ec3, design d08b73529010.
+#[cfg(unix)]
+use std::os::unix::{fs::OpenOptionsExt, io::AsRawFd};
+#[cfg(windows)]
+use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+
 use serde_json::{json, Value};
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
-    os::unix::{fs::OpenOptionsExt, io::AsRawFd},
     path::{Path, PathBuf},
 };
 
@@ -118,7 +122,16 @@ impl Store {
 
     /// A missing file is the default state; a corrupt or foreign-version file is an error.
     pub fn read(&self) -> io::Result<State> {
-        match fs::read(self.dir.join("state.json")) {
+        #[cfg(unix)]
+        let result = fs::read(self.dir.join("state.json"));
+        #[cfg(windows)]
+        let result = open_regular(&self.dir.join("state.json"), false).and_then(|mut file| {
+            use std::io::Read;
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes)?;
+            Ok(bytes)
+        });
+        match result {
             Ok(bytes) => State::parse(&bytes)
                 .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "magnet state invalid")),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(State::default()),
@@ -151,10 +164,12 @@ impl Store {
 
     fn update(&self, transform: impl FnOnce(&mut State)) -> io::Result<State> {
         fs::create_dir_all(&self.dir)?;
+        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&self.dir, fs::Permissions::from_mode(0o700))?;
         }
+        #[cfg(unix)]
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
@@ -162,7 +177,12 @@ impl Store {
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
             .open(self.dir.join("state.lock"))?;
+        #[cfg(unix)]
         flock_exclusive(&lock)?;
+        #[cfg(windows)]
+        let lock = open_regular(&self.dir.join("state.lock"), true)?;
+        #[cfg(windows)]
+        lock.lock()?;
         let previous = self.read()?;
         let mut state = previous.clone();
         transform(&mut state);
@@ -174,6 +194,7 @@ impl Store {
         }
         state.revision = state.revision.wrapping_add(1);
         let temporary = self.dir.join(format!(".state-{}.tmp", std::process::id()));
+        #[cfg(unix)]
         let mut file = OpenOptions::new()
             .write(true)
             .create(true)
@@ -181,13 +202,41 @@ impl Store {
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW)
             .open(&temporary)?;
-        file.write_all(&serde_json::to_vec(&state.to_json())?)?;
-        file.sync_all()?;
-        fs::rename(&temporary, self.dir.join("state.json"))?;
+        #[cfg(windows)]
+        let mut file = OpenOptions::new().write(true).create_new(true).open(&temporary)?;
+        let result = (|| {
+            file.write_all(&serde_json::to_vec(&state.to_json())?)?;
+            file.sync_all()?;
+            drop(file);
+            fs::rename(&temporary, self.dir.join("state.json"))
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(&temporary);
+        }
+        result?;
         Ok(state)
     }
 }
 
+// Check the opened handle, not a path that could change between inspection and open.
+#[cfg(windows)]
+fn open_regular(path: &Path, lock: bool) -> io::Result<File> {
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    let file = OpenOptions::new()
+        .read(true)
+        .write(lock)
+        .create(lock)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)?;
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid magnet file"));
+    }
+    Ok(file)
+}
+
+#[cfg(unix)]
 fn flock_exclusive(file: &File) -> io::Result<()> {
     loop {
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
@@ -450,6 +499,36 @@ mod tests {
         assert!(on.enabled && on.frame == Some(frame(70.0)));
     }
 
+    #[test]
+    fn concurrent_toggles_preserve_every_revision() {
+        let store = store("parallel");
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..3 {
+                        store.toggle(frame(10.0)).unwrap();
+                    }
+                });
+            }
+        });
+        let state = store.read().unwrap();
+        assert_eq!(state.revision, 12);
+        assert!(state.enabled);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn preexisting_temporary_is_never_truncated() {
+        let store = store("existing");
+        fs::create_dir_all(store.dir()).unwrap();
+        let path = store.dir().join(format!(".state-{}.tmp", std::process::id()));
+        fs::write(&path, "reserved").unwrap();
+        assert!(store.publish(frame(1.0)).is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "reserved");
+        assert_eq!(store.read().unwrap(), State::default());
+    }
+
+    #[cfg(unix)]
     #[test]
     fn file_matches_the_protocol_and_is_private() {
         use std::os::unix::fs::PermissionsExt;

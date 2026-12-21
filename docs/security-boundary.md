@@ -750,3 +750,7 @@ ignores legacy unbound values, rejects late sign-in results after a destination 
 and refuses HTTP redirects. Switching servers waits for the previous logout. Failed
 logout clears the in-memory session but does not prove remote revocation.
 Desktop storage remains persistent. This change does not erase historical copies.
+
+### Device revocation after restart
+
+Only after an acknowledged rotation does the client record the target device ID and pending phase. A digest partitions the local record by storage origin, account, vault and current device. It is not proof of identity. Recovery requires user interaction and a matching current server device record with no device envelope before any outstanding DELETE. Already revoked devices require readback only. No passwords, keys, or session data are journaled. Loss of local storage, a crash before the receipt is recorded, or an unconfirmed rotation requires separate reconciliation. Revocation does not erase existing copies.

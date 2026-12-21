@@ -97,6 +97,8 @@ RC3 package checks included sidecar startup and the machine-access denial cases.
 
 Changing the storage server requires signing out at the previous server first. Sessions without a recorded server binding require a new sign-in.
 
+After a confirmed rotation, the client can resume the remaining device revocation from a local checkpoint. Check the device ID before continuing. Clearing browser data removes the checkpoint.
+
 ## Documentation
 
 - [RC3 release and checksums](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) · [Older preview security notice](docs/release-notes/0.1.2-rc.2-security-notice.md)

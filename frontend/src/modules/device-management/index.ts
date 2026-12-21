@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { revocationJournal } from "./revocation-journal.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type DeviceSummary } from "../../lib/api.ts";
 import type { UnlockedVault } from "../../lib/vault-session.ts";
 import type { VaultLiveness } from "../../lib/vault-liveness.ts";
@@ -47,9 +48,14 @@ export function useDeviceManagement(options: UseDeviceManagementOptions): Device
   if (!coordinatorRef.current) {
     coordinatorRef.current = createHardRevokeCoordinator(() => ({
       ...optionsRef.current, setDevices, progress: setRevokeProgress,
-    }));
+    }), undefined, revocationJournal);
   }
   const coordinator = coordinatorRef.current;
+  const active = options.getActiveVaultId();
+  const account = options.getAccountEmail();
+  useEffect(() => {
+    void coordinator.restore();
+  }, [coordinator, active, account]);
   const mutationsRef = useRef<ReturnType<typeof createDeviceMutations> | null>(null);
   if (!mutationsRef.current) {
     mutationsRef.current = createDeviceMutations(() => ({

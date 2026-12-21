@@ -1,3 +1,4 @@
+import type { Journal, revocationJournal } from "./revocation-journal.ts";
 import { api, type DeviceSummary } from "../../lib/api.ts";
 import { deviceId } from "../devices/index.ts";
 import { hardRevokeDevice, lock, type UnlockedVault } from "../../lib/vault-session.ts";
@@ -5,7 +6,7 @@ import type { CommittedHardRevoke } from "../../lib/hard-revoke-result.ts";
 import { feedbackError, type NoticeCode } from "../feedback/index.ts";
 
 export type RevokePhase = "revoke_pending" | "refresh_pending";
-export interface RevokeProgress { phase: RevokePhase; busy: boolean }
+export interface RevokeProgress { phase: RevokePhase; busy: boolean; restoredTarget?: string; checkpointFailed?: boolean }
 
 interface Callbacks {
   currentVault(): UnlockedVault | null;
@@ -25,10 +26,21 @@ const defaults = { commit: hardRevokeDevice, revoke: api.revokeDevice, list: api
 export function createHardRevokeCoordinator(
   callbacks: () => Callbacks,
   dependencies = defaults,
+  journalFor?: typeof revocationJournal,
 ) {
   let generation = 0;
   let rotation: object | null = null;
-  let pending: { vaultId: string; targetDeviceId: string; phase: RevokePhase } | null = null;
+  type Pending = {
+    vaultId: string;
+    targetDeviceId: string;
+    phase: RevokePhase;
+    journal?: Journal;
+    restored?: boolean;
+    failed?: boolean;
+    attempted?: boolean;
+    account: string | null;
+  };
+  let pending: Pending | null = null;
   let reconciling = false;
 
   function clear(): void {
@@ -39,36 +51,90 @@ export function createHardRevokeCoordinator(
     callbacks().progress(null);
   }
 
+  function progress(task: Pending, busy: boolean) {
+    callbacks().progress({
+      phase: task.phase, busy,
+      ...(task.restored ? { restoredTarget: task.targetDeviceId } : {}),
+      ...(task.failed ? { checkpointFailed: true } : {}),
+    });
+  }
+
+  function checkpoint(task: Pending) {
+    try { task.journal?.save(task); }
+    catch { task.failed = true; }
+  }
+
+  async function restore() {
+    const vaultId = callbacks().getActiveVaultId();
+    const account = callbacks().getAccountEmail();
+    if (pending?.restored && (pending.vaultId !== vaultId || pending.account !== account)) clear();
+    if (!journalFor || !vaultId || !account || pending || rotation) return;
+    const ticket = generation;
+    const valid = () => ticket === generation && !pending && !rotation &&
+      callbacks().getActiveVaultId() === vaultId && callbacks().getAccountEmail() === account;
+    let journal: Journal;
+    try {
+      journal = await journalFor(account, vaultId);
+      if (!valid() || !journal.matches()) return;
+      const saved = journal.read();
+      if (!saved) return;
+      pending = { ...saved, vaultId, account, journal, restored: true };
+    } catch {
+      if (valid()) callbacks().progress({phase: "revoke_pending", busy: false, checkpointFailed: true});
+      return;
+    }
+    progress(pending, false);
+  }
+
   async function reconcile(): Promise<void> {
     if (!pending || reconciling) return;
     const task = pending;
     const ticket = generation;
-    const account = callbacks().getAccountEmail();
-    const valid = () => generation === ticket && pending === task && callbacks().getAccountEmail() === account;
+    const valid = () => generation === ticket && pending === task &&
+      callbacks().getAccountEmail() === task.account && task.journal?.matches() !== false &&
+      (!task.restored || callbacks().getActiveVaultId() === task.vaultId);
+    if (!valid()) return;
     reconciling = true;
-    callbacks().progress({ phase: task.phase, busy: true });
+    progress(task, true);
     try {
+      if ((task.restored || task.attempted) && task.phase === "revoke_pending") {
+        const rows = await dependencies.list(task.vaultId);
+        if (!valid()) return;
+        const matches = rows.filter(row => row.deviceId === task.targetDeviceId);
+        if (matches.length !== 1 || matches[0]!.hasDeviceEnvelope !== false) return;
+        if (matches[0]!.revokedAt) {
+          task.phase = "refresh_pending";
+          checkpoint(task);
+        } else if (matches[0]!.revokedAt !== null) return;
+      }
       if (task.phase === "revoke_pending") {
+        task.attempted = Boolean(task.journal);
         await dependencies.revoke(task.vaultId, task.targetDeviceId);
         if (!valid()) return;
         // DELETE is acknowledged. A failed GET must never repeat the rotation
         // or misreport metadata revocation as still uncommitted.
         task.phase = "refresh_pending";
-        callbacks().progress({ phase: task.phase, busy: true });
+        checkpoint(task);
+        progress(task, true);
       }
       const devices = await dependencies.list(task.vaultId);
       if (!valid()) return;
+      if (task.journal) {
+        const rows = devices.filter(row => row.deviceId === task.targetDeviceId);
+        if (rows.length !== 1 || !rows[0]!.revokedAt) return;
+        task.journal.finish(task.targetDeviceId);
+      }
       if (callbacks().getActiveVaultId() === task.vaultId) callbacks().setDevices(devices);
       pending = null;
       callbacks().progress(null);
-      callbacks().showNotice("vault_key_rotated");
+      if (!task.restored) callbacks().showNotice("vault_key_rotated");
     } catch {
       // Fixed, persistent DE/EN partial-completion text is rendered from phase.
       // Never expose server bodies or turn an acknowledged CAS into a retry.
     } finally {
-      if (generation === ticket && callbacks().getAccountEmail() === account) {
+      if (generation === ticket) {
         reconciling = false;
-        if (pending === task) callbacks().progress({ phase: task.phase, busy: false });
+        if (pending === task) progress(task, false);
       }
     }
   }
@@ -83,6 +149,14 @@ export function createHardRevokeCoordinator(
     const account = callbacks().getAccountEmail();
     const valid = () => generation === ticket && callbacks().getAccountEmail() === account;
     try {
+      let journal: Journal | undefined;
+      if (journalFor) {
+        if (!account) throw feedbackError("not_signed_in");
+        journal = await journalFor(account, current.vaultId);
+        if (!valid() || callbacks().currentVault() !== current || !journal.matches()) return;
+        if (journal.read()) throw feedbackError("hard_revoke_pending");
+        journal.available();
+      }
       let committed: CommittedHardRevoke;
       try {
         committed = await dependencies.commit(current, {
@@ -92,7 +166,12 @@ export function createHardRevokeCoordinator(
         if (valid()) throw error;
         return;
       }
-      if (!valid()) {
+      const task: Pending = {
+        vaultId: current.vaultId, targetDeviceId: committed.targetDeviceId,
+        phase: "revoke_pending", account, ...(journal ? { journal } : {}),
+      };
+      checkpoint(task);
+      if (!valid() || journal?.matches() === false) {
         lock(committed.vault);
         return;
       }
@@ -108,12 +187,12 @@ export function createHardRevokeCoordinator(
       if (callbacks().getActiveVaultId() === current.vaultId && (committed.selfRevoked || !committed.vault.envelopes.some(
         (env) => env.type === "device" && env.deviceId === deviceId(),
       ))) callbacks().setDeviceUnlockAvailable(false);
-      pending = { vaultId: current.vaultId, targetDeviceId: committed.targetDeviceId, phase: "revoke_pending" };
+      pending = task;
       void reconcile();
     } finally {
       if (rotation === token) rotation = null;
     }
   }
 
-  return { hardRevoke, reconcile, clear };
+  return { hardRevoke, reconcile, clear, restore };
 }

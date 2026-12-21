@@ -62,3 +62,7 @@ Validate the destination before signing out. Keep the existing server while the 
 is pending and disable repeated saves. Reload only after confirmed logout and successful
 readback of the new setting. On failure, show an unconfirmed change without displaying
 transport details. A failed logout does not establish server-side revocation.
+
+### Device revocation after restart
+
+After restart the existing device banner identifies the pending target. No automatic request is issued. Confirm the device to check and resume revocation. A confirmed deletion offers refresh only. If the checkpoint cannot be read, the client reports the problem and blocks another rotation for that context.

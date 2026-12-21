@@ -86,6 +86,8 @@ Die Paketprüfungen für RC3 belegten unter anderem Sidecar-Start und die vorges
 
 Beim Serverwechsel meldet dich die App zuerst am bisherigen Server ab. Bei einer Sitzung ohne gespeicherte Serverzuordnung musst du dich erneut anmelden.
 
+Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Geräteentzug anhand eines lokalen Zwischenstands fortsetzen. Prüfe vorher die Geräte-ID. Beim Löschen der Browserdaten geht der Zwischenstand verloren.
+
 ## Dokumentation
 
 - [RC3-Release und Prüfsummen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) · [Details zu älteren Vorabversionen](docs/release-notes/0.1.2-rc.2-security-notice.md)

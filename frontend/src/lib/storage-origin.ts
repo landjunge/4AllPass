@@ -23,11 +23,11 @@ export function normalizeStorageOrigin(raw: string): string {
   if (url.username || url.password) {
     throw new Error("Storage origin must not include credentials");
   }
-  if (url.pathname !== "/" && url.pathname !== "") {
+  if (trimmed.includes("?") || trimmed.includes("#") || url.pathname !== "/") {
     throw new Error("Storage origin is the host only, no path");
   }
-  if (url.protocol === "https:") return trimmed;
-  if (url.protocol === "http:" && isLoopbackHostname(url.hostname)) return trimmed;
+  if (url.protocol === "https:") return url.origin;
+  if (url.protocol === "http:" && isLoopbackHostname(url.hostname)) return url.origin;
   throw new Error("Storage origin must use HTTPS (HTTP is only allowed on loopback)");
 }
 
@@ -51,4 +51,14 @@ export function writeStorageOrigin(raw: string | null): string | null {
     /* WKWebView storage can throw */
   }
   return origin || null;
+}
+
+
+export async function changeStorageOrigin(raw: string, signOut: () => Promise<void>): Promise<void> {
+  const next = normalizeStorageOrigin(raw) || null;
+  const previous = readStorageOrigin();
+  await signOut();
+  if (readStorageOrigin() !== previous) throw new Error("Storage origin changed");
+  writeStorageOrigin(next);
+  if (readStorageOrigin() !== next) throw new Error("Storage origin unavailable");
 }

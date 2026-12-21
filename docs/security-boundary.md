@@ -741,3 +741,12 @@ do not qualify. This guard is not itself a freshly built/released artifact,
 protected login, OS isolation, human autofill/recovery test or third-party audit.
 Historical release records are retained. Public `v0.1.2-rc.2` / `60eef0a` does not
 gain this behavior from a source change. See the [current short check](two-minute-demo.md).
+
+### Storage destination and session scope
+
+A storage session is scoped to the requesting transport and API base. The local desktop
+bridge and an explicitly configured HTTP endpoint have distinct scopes. The client
+ignores legacy unbound values, rejects late sign-in results after a destination change,
+and refuses HTTP redirects. Switching servers waits for the previous logout. Failed
+logout clears the in-memory session but does not prove remote revocation.
+Desktop storage remains persistent. This change does not erase historical copies.

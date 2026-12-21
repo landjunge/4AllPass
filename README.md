@@ -95,6 +95,8 @@ RC3 package checks included sidecar startup and the machine-access denial cases.
 2. Download the appropriate package from the buttons above or the release and compare the SHA-256 checksum. Use the matching DMG on macOS, x64 Setup on Windows, or x64 AppImage on Linux. If macOS blocks the ad-hoc-signed app on first launch after you have verified its source and SHA-256 checksum, choose **System Settings → Privacy & Security → Open Anyway** for this app. [Apple instructions](https://support.apple.com/en-us/102445)
 3. Open 4AllPass and create a local vault or open your existing vault. [Terminal installation and updates](docs/install-terminal.md)
 
+Changing the storage server requires signing out at the previous server first. Sessions without a recorded server binding require a new sign-in.
+
 ## Documentation
 
 - [RC3 release and checksums](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) · [Older preview security notice](docs/release-notes/0.1.2-rc.2-security-notice.md)

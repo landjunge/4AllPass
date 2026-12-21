@@ -55,3 +55,10 @@ vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth
 green toggle (top-right) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
 commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
 concurrency; the on-screen behaviour is accepted by the owner.
+
+### V7 · Storage server
+
+Validate the destination before signing out. Keep the existing server while the request
+is pending and disable repeated saves. Reload only after confirmed logout and successful
+readback of the new setting. On failure, show an unconfirmed change without displaying
+transport details. A failed logout does not establish server-side revocation.

@@ -11,7 +11,7 @@ import {
 } from "../lib/desktop-settings.ts";
 import { useCopy } from "../state/copy-mode.tsx";
 import { useApp } from "../state/app-state.tsx";
-import { readStorageOrigin, writeStorageOrigin } from "../lib/storage-origin.ts";
+import { readStorageOrigin, changeStorageOrigin } from "../lib/storage-origin.ts";
 
 export function SettingsPanel(): ReactNode {
   const desktop = isTauriShell();
@@ -90,16 +90,19 @@ export function SettingsPanel(): ReactNode {
         className="stack-actions"
         onSubmit={(event) => {
           event.preventDefault();
+          if (busy) return;
+          setBusy(true);
           setOriginError(null);
-          try {
-            const origin = writeStorageOrigin(originDraft.trim() || null);
-            void origin;
-            void signOut().finally(() => {
-              window.location.reload();
-            });
-          } catch (error) {
-            setOriginError(error instanceof Error ? error.message : String(error));
-          }
+          void changeStorageOrigin(originDraft, signOut).then(
+            () => window.location.reload(),
+            () => {
+              setBusy(false);
+              setOriginError(t({
+                de: "Serverwechsel nicht bestätigt. Prüfe die Adresse und die Abmeldung am bisherigen Server.",
+                en: "Server change unconfirmed. Check the address and sign-out at the previous server.",
+              }));
+            },
+          );
         }}
       >
         <label>
@@ -120,7 +123,7 @@ export function SettingsPanel(): ReactNode {
           })}
         </p>
         {originError ? <p className="error-text">{originError}</p> : null}
-        <button type="submit" data-testid="storage-origin-save">
+        <button type="submit" disabled={busy} data-testid="storage-origin-save">
           {t({ de: "Server merken", en: "Save server" })}
         </button>
       </form>

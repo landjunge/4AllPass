@@ -97,6 +97,12 @@ Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Gerätee
 - [Technischer Einstieg](docs/README.md) · [Sicherheitsprobleme melden](SECURITY.md) · [Fehler melden](https://github.com/landjunge/4AllPass/issues)
 - [Technische Details und Projektverlauf](docs/README-REFERENCE-20261130.md#für-entwickler)
 
+### Fenstersteuerung für macOS in diesem Quellstand
+
+Ein Klick auf das KirOS-Symbol oder den Namen in der Kopfzeile fordert den Wechsel zu KirOS an. Dafür muss KirOS beim lokalen Broker registriert sein. Bei einem fehlenden Ziel, einem Fehler oder einer ausbleibenden Bestätigung zeigt die Kopfzeile nach einem Klick auf Symbol oder Namen einen Hinweis. 4AllPass wiederholt den Wechsel nicht automatisch. Mit dem Magnetschalter neben der Sprachauswahl lässt sich das Fenster gemeinsam mit den anderen Fenstern der Familie oder einzeln bewegen. Der Schalter erscheint, wenn die Desktop-App den Magnetstatus meldet.
+
+Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Für den verlinkten Intel-Download (`0.1.2-rc.3`) sind die Bedienelemente nicht bestätigt.
+
 4AllPass gehört zur Netzwerkpunkt-Werkzeugfamilie. Sprachsteuerung über KiraBridge ändert die Sicherheitsgrenzen des Tresors nicht. [Produktseite](https://4allpass.netzwerkpunkt.de/)
 
 ## Lizenz

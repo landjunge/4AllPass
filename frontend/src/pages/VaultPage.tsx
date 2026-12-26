@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useApp } from "../state/app-state.tsx";
 import { RecoveryMasterDialog } from "../components/RecoveryMasterDialog.tsx";
 import { AccessBrokerHost } from "../components/AccessBrokerHost.tsx";
@@ -27,12 +27,15 @@ export function VaultPage(): ReactNode {
   const health = useVaultHealth(vault.entries);
   const detailRef = useRef<HTMLElement>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
+  const [detailReveal, setDetailReveal] = useState(0);
+  const revealDetail = () => setDetailReveal((count) => count + 1);
 
   if (!vault.vault) return null;
 
   const startNew: typeof vault.startNew = (kind) => {
     detailTrigger.current = null;
     vault.startNew(kind);
+    revealDetail();
   };
 
   return (
@@ -125,6 +128,7 @@ export function VaultPage(): ReactNode {
                       query={search.query}
                       onSelect={(entry, control) => {
                         vault.startEdit(entry);
+                        revealDetail();
                         detailTrigger.current = null;
                         if (window.matchMedia("(max-width: 820px)").matches) {
                           detailTrigger.current = control;
@@ -142,7 +146,7 @@ export function VaultPage(): ReactNode {
                     tabIndex={-1}
                     aria-label={vault.t({ de: "Zugangsdetails", en: "Entry details" })}
                   >
-                    <VaultShowbox side="rechts">
+                    <VaultShowbox side="rechts" reveal={detailReveal}>
                     {vault.draft ? (
                       <VaultEntryForm
                         draft={vault.draft}

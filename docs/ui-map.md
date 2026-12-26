@@ -156,7 +156,8 @@ Handy: Spalten unter 820 px untereinander.
 
 **V4.8 Showboxen.** Zwei optionale Register in der bestehenden Liste und im
 Detailbereich zeigen die getrennten 4AllPass-Kampagnen. Beide Spalten öffnen
-zuerst ihre vertraute Arbeitsansicht. Die Einstellungen der jeweiligen
+zuerst ihre vertraute Arbeitsansicht. Wer einen Eintrag wählt oder neu anlegt,
+sieht rechts wieder die Details, auch wenn dort die Showbox offen war. Die Einstellungen der jeweiligen
 Showbox speichern Anzeige und Kampagnenwahl lokal. Beim Sperren verschwindet
 der Tresor mit beiden Showboxen.
 

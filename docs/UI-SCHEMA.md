@@ -77,6 +77,7 @@ After restart the existing device banner identifies the pending target. No autom
 ### Showbox Family program
 
 Each vault Showbox has the tabs Program (campaign player), Films (bundled canvas demos in random order,
-paused under reduced motion and while hidden), Help (searchable list and pointing mode), News (dated,
+one a minute, general ones and those about 4AllPass, paused under reduced motion and while hidden), Help (searchable list and pointing mode), News (dated,
 with source) and Extras (clock, local MP3). Films, help and news are static files of the app; this adds no
 network destination. Pointing mode compares control labels locally and sends nothing.
+Selecting an entry or starting a new one switches the right side from the Showbox back to Details.

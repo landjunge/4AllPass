@@ -17,11 +17,17 @@ function settingEnabled(key: string): boolean {
   catch { return true; }
 }
 
-export function VaultShowbox({ side, children }: { side: Side; children: ReactNode }): ReactNode {
+/** Each new `reveal` value brings the normal view back in front of the Showbox. */
+export function VaultShowbox({ side, reveal = 0, children }: { side: Side; reveal?: number; children: ReactNode }): ReactNode {
   const { lang, t } = useCopy();
   const storageKey = `4allpass.showbox.${side}.enabled`;
   const [enabled, setEnabled] = useState(() => settingEnabled(storageKey));
   const [showing, setShowing] = useState(false);
+  const [revealed, setRevealed] = useState(reveal);
+  if (reveal !== revealed) {
+    setRevealed(reveal);
+    setShowing(false);
+  }
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selection, setSelection] = useState("");
   const [failure, setFailure] = useState(false);

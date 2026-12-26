@@ -1,0 +1,342 @@
+{
+  "app": "4allpass",
+  "name": "4AllPass",
+  "kurz": "Dein verschlüsselter Tresor für Logins, API-Schlüssel und Serverzugänge, mit Browser-Anbindung und Zugriffsfreigabe für Agenten.",
+  "stand": "4AllPass origin/main 5cdbbdce",
+  "quelle": "frontend/src/App.tsx und frontend/src/components/**",
+  "gruppen": [
+    {
+      "titel": "Hauptbereiche",
+      "eintraege": [
+        {
+          "name": "Tresor · Browser · Zugriff · Einstellungen",
+          "ort": "Hauptreiter",
+          "zweck": "Wechselt zwischen den vier Bereichen.",
+          "bedienung": "Reiter anklicken.",
+          "ergebnis": "Der Bereich wechselt. „Tresor“ ist die Liste deiner Einträge.",
+          "status": "ok",
+          "beleg": "VaultTabs.tsx"
+        },
+        {
+          "name": "Sperren · Abmelden",
+          "ort": "Kopfbereich",
+          "zweck": "Sperrt den Tresor auf diesem Gerät oder meldet dich ab.",
+          "bedienung": "Anklicken. Zum Weiterarbeiten gibst du dein Passwort erneut ein.",
+          "ergebnis": "Die Einträge sind nicht mehr sichtbar.",
+          "status": "ok",
+          "beleg": "App.tsx: lock, signOut"
+        },
+        {
+          "name": "Sprachwechsel",
+          "ort": "Kopfbereich",
+          "zweck": "Schaltet zwischen Deutsch und Englisch.",
+          "bedienung": "Sprache anklicken.",
+          "ergebnis": "Texte wechseln.",
+          "status": "ok",
+          "beleg": "LanguageSwitch.tsx"
+        },
+        {
+          "name": "Einführung: Überspringen · Zum Tresor",
+          "ort": "Erststart-Assistent",
+          "zweck": "Führt durch die ersten Schritte.",
+          "bedienung": "Schritte lesen, am Ende „Zum Tresor“ oder jederzeit „Überspringen“.",
+          "ergebnis": "Du landest in der Tresorliste.",
+          "status": "ok",
+          "beleg": "OnboardingWizard.tsx"
+        }
+      ]
+    },
+    {
+      "titel": "Einträge anlegen und bearbeiten",
+      "eintraege": [
+        {
+          "name": "+ Login hinzufügen · Token oder API-Key · Server-Zugang",
+          "ort": "Über der Liste",
+          "zweck": "Legt einen neuen Eintrag der gewählten Art an.",
+          "bedienung": "Art anklicken (Website-Login, Token/API-Key, SSH/SFTP/FTP). Im leeren Tresor heißt der Knopf „Erstes Login anlegen“.",
+          "ergebnis": "Das Eingabeformular öffnet sich mit passenden Feldern.",
+          "status": "ok",
+          "beleg": "VaultSearchAndFilters.tsx, VaultList.tsx"
+        },
+        {
+          "name": "Suche und Filter nach Art",
+          "ort": "Über der Liste",
+          "zweck": "Findet Einträge schnell.",
+          "bedienung": "Suchwort eintippen oder eine Art als Filter wählen.",
+          "ergebnis": "Die Liste zeigt nur Treffer.",
+          "status": "ok",
+          "beleg": "VaultSearchAndFilters.tsx"
+        },
+        {
+          "name": "Favorit umschalten",
+          "ort": "Stern in jeder Zeile",
+          "zweck": "Markiert häufig genutzte Einträge.",
+          "bedienung": "Stern anklicken.",
+          "ergebnis": "Der Eintrag ist als Favorit markiert.",
+          "status": "ok",
+          "beleg": "VaultList.tsx"
+        },
+        {
+          "name": "Passwort erzeugen",
+          "ort": "Eintragsformular",
+          "zweck": "Setzt ein zufälliges starkes Passwort ein.",
+          "bedienung": "Anklicken, danach speichern.",
+          "ergebnis": "Das Feld ist gefüllt. Mit dem Auge-Knopf zeigst oder verbirgst du es.",
+          "status": "ok",
+          "beleg": "VaultEntryForm.tsx: onGeneratePassword"
+        },
+        {
+          "name": "Zwischenablage einmal lesen · Erkennen",
+          "ort": "Eintragsformular",
+          "zweck": "Füllt Felder aus kopiertem Text.",
+          "bedienung": "Entweder „Zwischenablage einmal lesen“ (liest nur einmal, kein Mithören) oder Text einfügen und „Erkennen“ drücken.",
+          "ergebnis": "Erkannte Felder werden gefüllt.",
+          "status": "ok",
+          "beleg": "VaultEntryForm.tsx: onDetectClipboard, onDetectApply"
+        },
+        {
+          "name": "Benutzername / Passwort kopieren",
+          "ort": "Eintragsformular",
+          "zweck": "Legt Benutzernamen oder Passwort in die Zwischenablage.",
+          "bedienung": "Knopf anklicken. Er ist aus, wenn das Feld leer ist.",
+          "ergebnis": "Der Wert liegt in der Zwischenablage. Er wird überschrieben, wenn die Zwischenablage ihn noch hält (Benutzername nach 30 s).",
+          "status": "bedingt",
+          "beleg": "VaultEntryForm.tsx: onCopyField"
+        },
+        {
+          "name": "Vorlage anwenden",
+          "ort": "Eintragsformular",
+          "zweck": "Füllt das Formular mit einer Vorlage (eingebaut oder eigen).",
+          "bedienung": "Vorlage wählen, „Template anwenden“.",
+          "ergebnis": "Felder werden gesetzt.",
+          "status": "ok",
+          "beleg": "VaultEntryForm.tsx"
+        },
+        {
+          "name": "Speichern · Abbrechen · Teilen · Löschen",
+          "ort": "Eintragsformular",
+          "zweck": "Sichert, verwirft, teilt oder entfernt den Eintrag.",
+          "bedienung": "Speichern verschlüsselt und schreibt den Stand. Teilen erzeugt eine Datei plus Share-Schlüssel (beides bleibt lokal). Löschen verschiebt in den Papierkorb.",
+          "ergebnis": "Während der Arbeit sind die Knöpfe gesperrt („Wird gespeichert …“).",
+          "status": "ok",
+          "tipp": "Gib den Share-Schlüssel getrennt von der Datei weiter.",
+          "beleg": "VaultEntryForm.tsx, VaultShareDialog.tsx"
+        }
+      ]
+    },
+    {
+      "titel": "Teilen, Import und Sicherung",
+      "eintraege": [
+        {
+          "name": "Share-Dialog: Datei herunterladen · Schlüssel kopieren · Fertig",
+          "ort": "Nach „Teilen“",
+          "zweck": "Gibt einen Eintrag verschlüsselt weiter.",
+          "bedienung": "Datei herunterladen, Schlüssel kopieren, „Fertig“.",
+          "ergebnis": "Ohne den Schlüssel ist die Datei unlesbar. Die Zwischenablage wird später überschrieben.",
+          "status": "ok",
+          "beleg": "VaultShareDialog.tsx"
+        },
+        {
+          "name": "Auf diesem Gerät entschlüsseln",
+          "ort": "Share-Import",
+          "zweck": "Öffnet eine empfangene Share-Datei.",
+          "bedienung": "Datei wählen, Schlüssel eintragen, Knopf klicken.",
+          "ergebnis": "Der Eintrag wird auf diesem Gerät entschlüsselt.",
+          "status": "bedingt",
+          "hinweis": "Der Knopf bleibt aus, bis ein Schlüssel eingetragen ist.",
+          "beleg": "VaultShareImportDialog.tsx"
+        },
+        {
+          "name": "Import prüfen: Alle · Keine · Verschlüsseln und übernehmen",
+          "ort": "Import-Prüfung",
+          "zweck": "Entscheidet, welche importierten Zeilen in den Tresor kommen.",
+          "bedienung": "Zeilen abhaken, „Verschlüsseln und übernehmen“.",
+          "ergebnis": "Nur die gewählten Einträge werden verschlüsselt gespeichert.",
+          "status": "bedingt",
+          "hinweis": "Aus, wenn nichts gewählt ist.",
+          "beleg": "VaultImportReview.tsx"
+        },
+        {
+          "name": "Sicherung erstellen · wiederherstellen",
+          "ort": "Sicherungsbereich",
+          "zweck": "Sichert den Tresor in eine Datei oder stellt ihn her.",
+          "bedienung": "„Sicherung erstellen“. Zum Zurückholen Datei wählen, dann „Ganze Sicherung wiederherstellen“ oder „Nur diesen Eintrag“.",
+          "ergebnis": "Du entscheidest vorher, ob alles oder ein Eintrag zurückkommt. „Abbrechen“ schließt ohne Änderung.",
+          "status": "ok",
+          "beleg": "VaultBackupPanel.tsx"
+        },
+        {
+          "name": "Verlauf: Stand ansehen und wiederherstellen",
+          "ort": "Verlaufsbereich",
+          "zweck": "Zeigt frühere Tresorstände mit Anzahl der Einträge.",
+          "bedienung": "Stand anklicken, dann „Diesen Stand wiederherstellen“ oder einen Eintrag „Wiederherstellen“.",
+          "ergebnis": "Der gewählte Stand wird zurückgeholt.",
+          "status": "ok",
+          "beleg": "VaultHistoryPanel.tsx"
+        },
+        {
+          "name": "Papierkorb: Wiederherstellen · Endgültig löschen · Übernehmen",
+          "ort": "Einstellungen → Papierkorb",
+          "zweck": "Holt gelöschte Einträge zurück oder löscht sie endgültig.",
+          "bedienung": "„Endgültig löschen“ verlangt eine Bestätigung („Ja, endgültig löschen“). „Übernehmen“ speichert die Aufbewahrungsdauer.",
+          "ergebnis": "Endgültig gelöschte Einträge sind nicht mehr herstellbar.",
+          "status": "ok",
+          "beleg": "VaultTrashPanel.tsx"
+        },
+        {
+          "name": "Aufräumen prüfen → Übernehmen",
+          "ort": "Aufräumbereich",
+          "zweck": "Schlägt vor, doppelte oder alte Einträge aufzuräumen.",
+          "bedienung": "„Aufräumen prüfen“, Vorschläge abhaken, „Übernehmen“.",
+          "ergebnis": "Nur die gewählten Vorschläge werden angewendet.",
+          "status": "bedingt",
+          "hinweis": "„Übernehmen“ ist aus, solange nichts gewählt ist.",
+          "beleg": "VaultCleanupPanel.tsx"
+        }
+      ]
+    },
+    {
+      "titel": "API-Schlüssel",
+      "eintraege": [
+        {
+          "name": "Schlüssel prüfen",
+          "ort": "Eintrag mit API-Schlüssel",
+          "zweck": "Prüft, ob ein Schlüssel beim Anbieter noch gültig ist.",
+          "bedienung": "„Prüfen“ für einen Eintrag oder „Ausgewählte prüfen (n)“ für mehrere.",
+          "ergebnis": "Ein Prüfergebnis je Schlüssel. Während der Prüfung steht „Prüft …“.",
+          "status": "bedingt",
+          "hinweis": "Aus, wenn der Anbieter fehlt, das Schlüsselfeld leer ist oder gerade geprüft wird.",
+          "beleg": "VaultKeyCheckPanel.tsx"
+        },
+        {
+          "name": "Neuen Schlüssel erfassen: Seite öffnen · aus Zwischenablage übernehmen",
+          "ort": "Neuer API-Schlüssel / Schlüsselwechsel",
+          "zweck": "Holt einen frisch erzeugten Schlüssel aus der Zwischenablage in den Tresor.",
+          "bedienung": "Erst „Seite beim Anbieter öffnen“, dort den Schlüssel erzeugen und kopieren, dann „Jetzt aus Zwischenablage übernehmen“. Ein Zähler zeigt die Restzeit. „Erfassung abbrechen“ beendet früher.",
+          "ergebnis": "Der Schlüssel wird als Eintrag übernommen. Bei Duplikat wählst du „Trotzdem übernehmen“ oder „Verwerfen“.",
+          "status": "bedingt",
+          "hinweis": "Zuerst einen Anbieter wählen.",
+          "beleg": "VaultKeyCreatePanel.tsx, VaultKeyRotatePanel.tsx"
+        }
+      ]
+    },
+    {
+      "titel": "Browser und Zugriff",
+      "eintraege": [
+        {
+          "name": "Erweiterung installieren · Ausfüllen testen",
+          "ort": "Bereich „Browser“, Browserkarte",
+          "zweck": "Richtet die Browser-Erweiterung ein und prüft das Ausfüllen auf einer Testseite.",
+          "bedienung": "Browserkarte öffnen, „Erweiterung installieren“, danach „Ausfüllen testen“ oder „Testseite öffnen“.",
+          "ergebnis": "Die Testseite öffnet sich im Browser.",
+          "status": "ok",
+          "beleg": "BrowserCards.tsx"
+        },
+        {
+          "name": "Passwörter importieren (n)",
+          "ort": "Browserkarte",
+          "zweck": "Liest gespeicherte Browser-Passwörter ein.",
+          "bedienung": "Anklicken. macOS fragt dabei nach dem Anmeldepasswort.",
+          "ergebnis": "Die Zeilen kommen in die Import-Prüfung. Nichts wird ohne deine Auswahl übernommen.",
+          "status": "bedingt",
+          "hinweis": "Aus, wenn nichts importierbar ist.",
+          "beleg": "BrowserCards.tsx: fetchPasswords"
+        },
+        {
+          "name": "Erlauben · Ablehnen (Zugriffsanfrage)",
+          "ort": "Zugriffsanfrage eines Agenten oder Programms",
+          "zweck": "Entscheidet, ob ein Agent ein Geheimnis nutzen darf.",
+          "bedienung": "Anfrage lesen, „Erlauben“ oder „Ablehnen“.",
+          "ergebnis": "Eine Zeile im Zugriffsprotokoll hält die Entscheidung fest.",
+          "status": "ok",
+          "beleg": "AccessBrokerHost.tsx"
+        },
+        {
+          "name": "Verbinden · Trennen (lokaler Broker)",
+          "ort": "Bereich „Zugriff“",
+          "zweck": "Verbindet 4AllPass mit dem lokalen Zugriffsvermittler.",
+          "bedienung": "Adresse und Token eintragen, „Verbinden“. „Trennen“ löst die Verbindung.",
+          "ergebnis": "Verbindungsstatus ändert sich.",
+          "status": "ok",
+          "beleg": "LocalBrokerConnect.tsx"
+        },
+        {
+          "name": "JSON kopieren · curl kopieren (n8n-Rezept)",
+          "ort": "Bereich „Zugriff“",
+          "zweck": "Liefert eine Vorlage für den HTTP-Zugriff aus n8n.",
+          "bedienung": "Knopf anklicken und in n8n einfügen.",
+          "ergebnis": "Der Text liegt in der Zwischenablage.",
+          "status": "ok",
+          "beleg": "N8nHttpRecipe.tsx"
+        },
+        {
+          "name": "TollGate-Dashboard öffnen",
+          "ort": "Tresor-Bereich",
+          "zweck": "Springt in das TollGate-Dashboard.",
+          "bedienung": "Anklicken.",
+          "ergebnis": "Das Dashboard öffnet sich. Währenddessen steht „Öffnet …“.",
+          "status": "bedingt",
+          "hinweis": "Setzt eine erreichbare TollGate-Installation voraus.",
+          "beleg": "VaultTollgatePanel.tsx"
+        }
+      ]
+    },
+    {
+      "titel": "Geräte und Wiederherstellung",
+      "eintraege": [
+        {
+          "name": "Geräte-Entsperren einschalten · Aus Sync nehmen",
+          "ort": "Einstellungen → Geräte",
+          "zweck": "Erlaubt ein weiteres Gerät oder entfernt eines aus der Synchronisierung.",
+          "bedienung": "Einschalten wartet auf das Gerät („Warten auf dieses Gerät …“). „Aus Sync nehmen“ entzieht dem Gerät den Zugang.",
+          "ergebnis": "Die Geräteliste ändert sich. Der Geräteentzug kann mit „Geräteentzug prüfen“ nachgeprüft werden.",
+          "status": "ok",
+          "beleg": "DevicesPanel.tsx, HardRevokeProgress.tsx"
+        },
+        {
+          "name": "Tresor-Schlüssel wechseln · Neuen Schlüssel drucken · Kit gestohlen",
+          "ort": "Einstellungen → Geräte",
+          "zweck": "Tauscht den Tresor-Schlüssel, etwa nach Verlust eines Wiederherstellungs-Kits.",
+          "bedienung": "Gerät wählen, „Wechsel bestätigen“ oder bei Kit-Verdacht „Kit gestohlen“ bzw. „Neuen Schlüssel drucken“.",
+          "ergebnis": "Ein neuer Schlüssel wird erzeugt. Das Kit kannst du herunterladen, drucken oder den Schlüssel kopieren. „Weiter“ gibt es erst nach deiner Bestätigung.",
+          "status": "ok",
+          "tipp": "Bewahre das gedruckte Kit getrennt vom Gerät auf.",
+          "beleg": "DevicesPanel.tsx, RecoveryKitDialog.tsx"
+        },
+        {
+          "name": "Neues Passwort speichern",
+          "ort": "Wiederherstellungs-Dialog",
+          "zweck": "Setzt nach der Wiederherstellung ein neues Master-Passwort.",
+          "bedienung": "Passwort zweimal eintragen, speichern, danach „Geräte neu anmelden“.",
+          "ergebnis": "Das neue Passwort gilt.",
+          "status": "bedingt",
+          "hinweis": "Aus bei Abweichung der beiden Eingaben oder wenn es dem Konto-Passwort gleicht.",
+          "beleg": "RecoveryMasterDialog.tsx"
+        },
+        {
+          "name": "Einträge übernehmen (lokaler Tresor)",
+          "ort": "Hinweisleiste",
+          "zweck": "Übernimmt Einträge aus einem anderen lokalen Tresor.",
+          "bedienung": "Passwort eintragen, „Einträge übernehmen“.",
+          "ergebnis": "Die Einträge erscheinen im aktuellen Tresor.",
+          "status": "bedingt",
+          "hinweis": "Ohne Passwort bleibt der Knopf aus.",
+          "beleg": "PullLocalVaultBanner.tsx"
+        },
+        {
+          "name": "Server merken",
+          "ort": "Einstellungen",
+          "zweck": "Speichert die Serveradresse.",
+          "bedienung": "Adresse eintragen, anklicken.",
+          "ergebnis": "Die Adresse bleibt gespeichert.",
+          "status": "ok",
+          "beleg": "SettingsPanel.tsx"
+        }
+      ]
+    }
+  ],
+  "grenzen": [
+    "Geprüft wurde der Quellcode der Oberfläche (React). Die App wurde nicht live bedient.",
+    "Anmeldung und Registrierung sowie die Familien-Kopfzeile (Magnet, Produktwechsel) sind nicht einzeln beschrieben."
+  ]
+}

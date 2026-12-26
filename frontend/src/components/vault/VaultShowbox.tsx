@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useCopy } from "../../state/copy-mode.tsx";
 import { mountShowbox, type Campaign, type ShowboxController, type Side } from "../../showbox/showbox.mjs";
+import { mountFamilyShowbox } from "../../showbox/showbox-family.mjs";
 import "../../showbox/showbox.css";
+import "../../showbox/showbox-family.css";
 import "./vault-showbox.css";
 
 function relayUrl(): string {
@@ -33,22 +35,28 @@ export function VaultShowbox({ side, children }: { side: Side; children: ReactNo
 
   useEffect(() => {
     if (!enabled || !host.current) return;
-    const mounted: ShowboxController = mountShowbox(host.current, {
-      app: "4allpass", seite: side, baseUrl: relayUrl(), locale: document.documentElement.lang,
-      onStatus: ({ selection: selected }) => queueMicrotask(() => {
-        if (controller.current !== mounted) return;
-        setSelection(selected ?? "");
-        setCampaigns(mounted.listCampaigns());
-      }),
+    let mounted: ShowboxController;
+    // News and help ship with the app; the vault's network boundary stays as it is (ADR-017).
+    const family = mountFamilyShowbox(host.current, {
+      app: "4allpass", locale: lang, assetBase: new URL("/showbox/", window.location.origin).href, weather: false,
+      mountProgram: container => {
+        mounted = mountShowbox(container, {
+          app: "4allpass", seite: side, baseUrl: relayUrl(), locale: lang,
+          onStatus: ({ selection: selected }) => queueMicrotask(() => {
+            if (controller.current !== mounted) return;
+            setSelection(selected ?? "");
+            setCampaigns(mounted.listCampaigns());
+          }),
+        });
+        controller.current = mounted;
+        return mounted;
+      },
     });
-    controller.current = mounted;
     return () => {
       controller.current = null;
-      mounted.destroy();
+      family.destroy();
     };
-  }, [enabled, side]);
-
-  useEffect(() => { controller.current?.setLocale(lang); }, [lang, enabled]);
+  }, [enabled, side, lang]);
 
   function changeEnabled(on: boolean) {
     try { localStorage.setItem(storageKey, String(on)); }

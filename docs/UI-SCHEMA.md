@@ -73,3 +73,10 @@ transport details. A failed logout does not establish server-side revocation.
 ### Device revocation after restart
 
 After restart the existing device banner identifies the pending target. No automatic request is issued. Confirm the device to check and resume revocation. A confirmed deletion offers refresh only. If the checkpoint cannot be read, the client reports the problem and blocks another rotation for that context.
+
+### Showbox Family program
+
+Each vault Showbox has the tabs Program (campaign player), Films (bundled canvas demos in random order,
+paused under reduced motion and while hidden), Help (searchable list and pointing mode), News (dated,
+with source) and Extras (clock, local MP3). Films, help and news are static files of the app; this adds no
+network destination. Pointing mode compares control labels locally and sends nothing.

@@ -34,6 +34,14 @@ test("the unlocked desk shows independent campaigns and clears them on lock", as
       return [width, height];
     })).toEqual([5, 5]);
   }
+  const family = root.locator(".detail .showbox-family");
+  await family.getByRole("tab", { name: /Filme|Films/ }).click();
+  await expect(family.locator(".sf-stage canvas")).toBeVisible();
+  await family.getByRole("tab", { name: /Hilfe|Help/ }).click();
+  await expect(family.locator(".sf-list button")).toHaveCount(32);
+  await family.getByRole("tab", { name: "News" }).click();
+  await expect(family.locator(".sf-news a").first()).toBeVisible();
+  await family.getByRole("tab", { name: /Programm|Program/ }).click();
   await root.locator(".list .vault-showbox-preferences summary").click();
   const leftToggle = root.locator(".list .vault-showbox-toggle input");
   await leftToggle.uncheck();

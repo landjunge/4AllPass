@@ -13,6 +13,13 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 
 ## Current controls and focus
 
+The entry list and the detail column each have an optional Showbox. The
+normal tab opens first. A checkbox in each column's display settings hides
+its Showbox and brings back the normal view. Arrow keys, Home and End switch
+tabs. The four player buttons, campaign selection and ZIP import use the same
+bundled module in the browser and Mac window. The two sides save choices and
+media separately. Locked and first-run views contain no Showbox.
+
 | Role | Size, selection and behavior |
 | --- | --- |
 | Main navigation | Four HTML buttons in a labelled navigation region. The active destination exposes `aria-current="page"`. From 1080 CSS px the navigation is a 176 px left rail with a visible active row. Below 1080 px it is a horizontal strip with a 2 px underline for the active destination and horizontal scrolling at narrow widths. [Vault tabs](../frontend/src/components/vault/VaultTabs.tsx) · [Desk styles](../frontend/src/desktop.css) |
@@ -66,3 +73,12 @@ transport details. A failed logout does not establish server-side revocation.
 ### Device revocation after restart
 
 After restart the existing device banner identifies the pending target. No automatic request is issued. Confirm the device to check and resume revocation. A confirmed deletion offers refresh only. If the checkpoint cannot be read, the client reports the problem and blocks another rotation for that context.
+
+### Showbox Family program
+
+Each vault Showbox has the tabs Program (campaign player), Films (bundled canvas demos in random order,
+one a minute, general ones and those about 4AllPass, paused under reduced motion and while hidden), Help (searchable list and pointing mode), News (dated,
+with source) and Extras (clock, local MP3). Films, help and news are static files of the app; this adds no
+network destination. Pointing mode compares control labels locally and sends nothing.
+Selecting an entry or starting a new one switches the right side from the Showbox back to Details.
+Campaigns are requested only while Program is on screen or the campaign settings have focus.

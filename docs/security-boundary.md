@@ -59,6 +59,14 @@ entries / notes / credentials. Request schemas do not accept those fields.
 
 ## 2. Sessions (Bearer is retained)
 
+The optional Showbox reads public files through a separate GET-only route.
+It accepts the two fixed 4AllPass channels. The backend constructs the
+upstream request to one pinned HTTPS origin and passes only public media and
+manifest types. The player verifies package digests before handing verified
+media bytes to browser image and video elements. The feature uses no vault
+payload, account headers or account identifiers. The WebView keeps its
+existing `connect-src` policy. See [ADR-017](architecture/adr/ADR-017-showbox-content.md).
+
 New central account registrations require 15–256 Unicode code points and a
 whole-password check against a pinned, offline common-password snapshot plus
 expected whole service/account values. Policy failures return fixed codes,

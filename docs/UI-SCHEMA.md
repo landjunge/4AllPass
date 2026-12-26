@@ -81,3 +81,4 @@ one a minute, general ones and those about 4AllPass, paused under reduced motion
 with source) and Extras (clock, local MP3). Films, help and news are static files of the app; this adds no
 network destination. Pointing mode compares control labels locally and sends nothing.
 Selecting an entry or starting a new one switches the right side from the Showbox back to Details.
+Campaigns are requested only while Program is on screen or the campaign settings have focus.

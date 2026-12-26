@@ -33,6 +33,7 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
   const [failure, setFailure] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const controller = useRef<ShowboxController | null>(null);
+  const preferences = useRef<HTMLDetailsElement>(null);
   const normalTab = useRef<HTMLButtonElement>(null);
   const showboxTab = useRef<HTMLButtonElement>(null);
   const label = side === "links" ? t({ de: "Showbox links", en: "Showbox left" }) : t({ de: "Showbox rechts", en: "Showbox right" });
@@ -45,9 +46,12 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
     // News and help ship with the app; the vault's network boundary stays as it is (ADR-017).
     const family = mountFamilyShowbox(host.current, {
       app: "4allpass", locale: lang, assetBase: new URL("/showbox/", window.location.origin).href, weather: false,
-      mountProgram: container => {
+      mountProgram: (container, programOpen) => {
         mounted = mountShowbox(container, {
           app: "4allpass", seite: side, baseUrl: relayUrl(), locale: lang,
+          // Campaigns are read only while the program is on screen or its settings are in use.
+          canSync: () => (programOpen() && container.getClientRects().length > 0)
+            || Boolean(preferences.current?.matches(":focus-within")),
           onStatus: ({ selection: selected }) => queueMicrotask(() => {
             if (controller.current !== mounted) return;
             setSelection(selected ?? "");
@@ -63,6 +67,10 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
       family.destroy();
     };
   }, [enabled, side, lang]);
+
+  useEffect(() => {
+    if (showing) void controller.current?.refresh();
+  }, [showing]);
 
   function changeEnabled(on: boolean) {
     try { localStorage.setItem(storageKey, String(on)); }
@@ -101,7 +109,7 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
           <div ref={host} />
         </div>
       ) : null}
-      <details className="vault-showbox-preferences">
+      <details className="vault-showbox-preferences" ref={preferences} onFocus={() => void controller.current?.refresh()}>
         <summary>{t({ de: `Anzeige ${label}`, en: `${label} settings` })}</summary>
         <label className="vault-showbox-toggle">
           <input type="checkbox" checked={enabled} onChange={(event) => changeEnabled(event.currentTarget.checked)} />

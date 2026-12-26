@@ -24,6 +24,8 @@ test("the unlocked desk shows independent campaigns and clears them on lock", as
   await expect(page.getByRole("tab", { name: /Showbox/ })).toHaveCount(0);
   await reachUnlockedLocalApp(page);
   const root = page.locator(".vault-desk");
+  await page.clock.fastForward(31_000);
+  expect(credentials).toEqual([]); // closed Showboxes request nothing
   for (const [side, name] of [["links", /Showbox links|Showbox left/], ["rechts", /Showbox rechts|Showbox right/]] as const) {
     const tab = root.getByRole("tab", { name });
     await tab.click();
@@ -41,12 +43,19 @@ test("the unlocked desk shows independent campaigns and clears them on lock", as
   const film = family.locator(".sf-stage + h3");
   const first = await film.textContent();
   expect(first).not.toMatch(/^(KiraBridge|ThreadDesk|TollGate|Agent Authority|KirOS):/);
+  await page.waitForLoadState("networkidle");
+  await root.getByRole("tab", { name: /^(Einträge|Entries)$/ }).click();
+  const requests = credentials.length;
   await page.clock.fastForward(50_000);
   await expect(film).toHaveText(first!);
   await page.clock.fastForward(15_000);
   await expect(film).not.toHaveText(first!);
+  expect(credentials).toHaveLength(requests); // no campaign polling outside the program
   await family.getByRole("tab", { name: /Hilfe|Help/ }).click();
-  await expect(family.locator(".sf-list button")).toHaveCount(32);
+  await expect(family.locator(".sf-list button")).toHaveCount(30);
+  await family.locator(".sf-list button", { hasText: "Geschützter Programmzugriff" }).click();
+  await expect(family.locator(".sf-card")).toContainText("gesperrt");
+  await expect(family.locator(".sf-list")).not.toContainText(/n8n|Broker/);
   await family.getByRole("tab", { name: "News" }).click();
   await expect(family.locator(".sf-news a").first()).toBeVisible();
   await family.getByRole("tab", { name: /Programm|Program/ }).click();

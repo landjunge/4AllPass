@@ -1,7 +1,7 @@
 {
   "app": "4allpass",
   "name": "4AllPass",
-  "kurz": "Dein verschlüsselter Tresor für Logins, API-Schlüssel und Serverzugänge, mit Browser-Anbindung und Zugriffsfreigabe für Agenten.",
+  "kurz": "Dein verschlüsselter Tresor für Logins, API-Schlüssel und Serverzugänge, mit Browser-Anbindung. Der Zugriff durch Programme und Agenten ist gesperrt.",
   "stand": "4AllPass origin/main 5cdbbdce",
   "quelle": "frontend/src/App.tsx und frontend/src/components/**",
   "gruppen": [
@@ -243,31 +243,14 @@
           "beleg": "BrowserCards.tsx: fetchPasswords"
         },
         {
-          "name": "Erlauben · Ablehnen (Zugriffsanfrage)",
-          "ort": "Zugriffsanfrage eines Agenten oder Programms",
-          "zweck": "Entscheidet, ob ein Agent ein Geheimnis nutzen darf.",
-          "bedienung": "Anfrage lesen, „Erlauben“ oder „Ablehnen“.",
-          "ergebnis": "Eine Zeile im Zugriffsprotokoll hält die Entscheidung fest.",
-          "status": "ok",
-          "beleg": "AccessBrokerHost.tsx"
-        },
-        {
-          "name": "Verbinden · Trennen (lokaler Broker)",
+          "name": "Geschützter Programmzugriff",
           "ort": "Bereich „Zugriff“",
-          "zweck": "Verbindet 4AllPass mit dem lokalen Zugriffsvermittler.",
-          "bedienung": "Adresse und Token eintragen, „Verbinden“. „Trennen“ löst die Verbindung.",
-          "ergebnis": "Verbindungsstatus ändert sich.",
-          "status": "ok",
-          "beleg": "LocalBrokerConnect.tsx"
-        },
-        {
-          "name": "JSON kopieren · curl kopieren (n8n-Rezept)",
-          "ort": "Bereich „Zugriff“",
-          "zweck": "Liefert eine Vorlage für den HTTP-Zugriff aus n8n.",
-          "bedienung": "Knopf anklicken und in n8n einfügen.",
-          "ergebnis": "Der Text liegt in der Zwischenablage.",
-          "status": "ok",
-          "beleg": "N8nHttpRecipe.tsx"
+          "zweck": "Zeigt, dass der Zugriff durch Programme und Agenten gesperrt ist.",
+          "bedienung": "Lesen; hier gibt es nichts einzuschalten.",
+          "ergebnis": "Programme und Agenten bekommen kein Geheimnis, auch nicht nach „Erlauben“. Einen Ersatzweg über n8n gibt es nicht.",
+          "status": "gesperrt",
+          "hinweis": "Dein eigener Zugriff, Import, Ausfüllen und Wiederherstellung bleiben verfügbar.",
+          "beleg": "AccessPanel.tsx, docs/security-boundary.md"
         },
         {
           "name": "TollGate-Dashboard öffnen",

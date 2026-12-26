@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { reachUnlockedLocalApp } from "../live/actions.ts";
+import { ABLAEUFE } from "../../src/showbox/showbox-ablaeufe.mjs";
+
+test("the access film says that machine access is blocked", () => {
+  const film = ABLAEUFE.find((entry: { id: string }) => entry.id === "ap-zugriff");
+  expect(film.ende).toBe("stop");
+  expect(`${film.titel} ${film.text}`).toMatch(/gesperrt.*Auch nach „Erlauben“ .*abgewiesen/);
+});
 
 test("the unlocked desk shows independent campaigns and clears them on lock", async ({ page }) => {
   const credentials: Array<string | null> = [];

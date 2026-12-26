@@ -299,6 +299,10 @@ fn run_checks(items: Vec<KeyCheckRequest>, base_for: impl Fn(CheckedProvider) ->
             let key = item.key.trim();
             let (status, scope_hint, expiry) = match CheckedProvider::from_id(&item.provider_id) {
                 Some(_) if key.is_empty() => (KeyCheckStatus::NotCheckable, None, KeyExpiry::Unknown),
+                // Imported entries can carry a stale OpenAI tag. Never reroute a key.
+                Some(provider) if key.starts_with("sk-or-") != (provider == CheckedProvider::OpenRouter) => {
+                    (KeyCheckStatus::NotCheckable, None, KeyExpiry::Unknown)
+                }
                 Some(provider) => check_against(provider, key, &base_for(provider)),
                 None => (KeyCheckStatus::NotCheckable, None, KeyExpiry::Unknown),
             };

@@ -389,7 +389,26 @@ fn a_401_never_carries_an_expiry_even_for_github() {
 }
 
 #[test]
+fn openrouter_mismatch_stops_before_selecting_a_network_destination() {
+    for (provider, key) in [
+        ("openai", "  sk-or-synthetic  "),
+        ("github", "sk-or-synthetic"),
+        ("stripe", "sk-or-synthetic"),
+        ("openrouter", SYNTHETIC_KEY),
+    ] {
+        let item = KeyCheckRequest {
+            id: "fixture".into(),
+            provider_id: provider.into(),
+            key: key.into(),
+        };
+        let outcomes = run_checks(vec![item], |_| panic!("unexpected network destination"));
+        assert_eq!(outcomes[0].status, KeyCheckStatus::NotCheckable);
+    }
+}
+
+#[test]
 fn openrouter_uses_only_the_fixed_current_key_endpoint_and_discards_the_body() {
+    const ROUTER_FIXTURE: &str = "sk-or-synthetic";
     assert_eq!(provider_default_base(CheckedProvider::OpenRouter), "https://openrouter.ai");
     let server = Server::start(|_| Reply {
         status: 200,
@@ -399,7 +418,7 @@ fn openrouter_uses_only_the_fixed_current_key_endpoint_and_discards_the_body() {
     let items = vec![KeyCheckRequest {
         id: "entry-openrouter".into(),
         provider_id: "openrouter".into(),
-        key: SYNTHETIC_KEY.into(),
+        key: ROUTER_FIXTURE.into(),
     }];
     let outcomes = run_checks(items, |provider| {
         assert_eq!(provider, CheckedProvider::OpenRouter);
@@ -409,14 +428,14 @@ fn openrouter_uses_only_the_fixed_current_key_endpoint_and_discards_the_body() {
     assert_eq!(outcomes[0].scope_hint, None);
     assert_eq!(outcomes[0].expiry, KeyExpiry::Unknown);
     let output = serde_json::to_string(&outcomes).unwrap();
-    assert!(!output.contains(SYNTHETIC_KEY));
+    assert!(!output.contains(ROUTER_FIXTURE));
     assert!(!output.contains("synthetic-private-provider-response"));
     let requests = server.requests.lock().unwrap();
     assert_eq!(requests.len(), 1);
     let request = &requests[0];
     assert_eq!(request.lines().next(), Some("GET /api/v1/key HTTP/1.1"));
-    assert_eq!(request.matches(SYNTHETIC_KEY).count(), 1);
-    assert!(request.lines().any(|line| line == format!("Authorization: Bearer {SYNTHETIC_KEY}")));
+    assert_eq!(request.matches(ROUTER_FIXTURE).count(), 1);
+    assert!(request.lines().any(|line| line == format!("Authorization: Bearer {ROUTER_FIXTURE}")));
 }
 
 #[test]

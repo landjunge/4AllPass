@@ -647,6 +647,10 @@ machine requests are denied before a credential request can enter the queue
 
 ### Desktop OpenRouter key check
 
+The native batch checker refuses a mismatch between the OpenRouter prefix
+and the selected provider before any network call. It never switches providers
+automatically. A prefix alone does not establish validity.
+
 After an explicit check in the unlocked desktop vault, the native client sends
 the selected key as a Bearer header to the [OpenRouter key endpoint](https://openrouter.ai/docs/api_reference/limits)
 using `GET https://openrouter.ai/api/v1/key`. Redirects are disabled. The check

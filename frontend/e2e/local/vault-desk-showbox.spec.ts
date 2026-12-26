@@ -12,6 +12,10 @@ test("the access film says that machine access is blocked", () => {
 test("the unlocked desk shows independent campaigns and clears them on lock", async ({ page }) => {
   const credentials: Array<string | null> = [];
   await page.route("**/api/showbox/v1/4allpass/**", async route => {
+    if (route.request().url().includes("/story/")) {
+      expect(await route.request().headerValue("authorization")).toBeNull();
+      return route.fulfill({ status: 404 });
+    }
     credentials.push(await route.request().headerValue("authorization"));
     const side = route.request().url().includes("/links/") ? "links" : "rechts";
     const project = {
@@ -31,11 +35,13 @@ test("the unlocked desk shows independent campaigns and clears them on lock", as
   await expect(page.getByRole("tab", { name: /Showbox/ })).toHaveCount(0);
   await reachUnlockedLocalApp(page);
   const root = page.locator(".vault-desk");
+  await expect(root.locator(".fs-story:visible")).toHaveCount(2);
   await page.clock.fastForward(31_000);
   expect(credentials).toEqual([]); // closed Showboxes request nothing
   for (const [side, name] of [["links", /Showbox links|Showbox left/], ["rechts", /Showbox rechts|Showbox right/]] as const) {
     const tab = root.getByRole("tab", { name });
     await tab.click();
+    await root.locator(`#vault-showbox-${side}-media [data-sf-tab=program]`).click();
     const player = root.locator(`[data-showbox-seite=${side}]`);
     await expect(player).toHaveAttribute("data-showbox-campaign", `hilfe-${side}`);
     await expect(player.getByRole("button")).toHaveCount(4);

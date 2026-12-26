@@ -1,4 +1,4 @@
-"""Anonymous relay for public 4AllPass campaign assets at one fixed origin."""
+"""Anonymous relay for fixed 4AllPass campaign and text-only story paths."""
 
 import re
 import ssl
@@ -8,7 +8,13 @@ from http.client import HTTPException as HTTPExchangeError
 from pathlib import Path
 from time import monotonic
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import (
+    HTTPSHandler,
+    HTTPRedirectHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 
 from fastapi import APIRouter, HTTPException, Request as IncomingRequest
 from fastapi.responses import Response
@@ -39,7 +45,9 @@ def public_asset_opener():
     # A frozen Mac sidecar may carry a build-host OpenSSL trust path. Use the
     # system's public CA bundle for this one fixed HTTPS feed.
     macos_roots = Path("/etc/ssl/cert.pem")
-    cafile = str(macos_roots) if sys.platform == "darwin" and macos_roots.is_file() else None
+    cafile = (
+        str(macos_roots) if sys.platform == "darwin" and macos_roots.is_file() else None
+    )
     context = ssl.create_default_context(cafile=cafile)
     return build_opener(ProxyHandler({}), NoRedirect, HTTPSHandler(context=context))
 
@@ -49,12 +57,18 @@ def open_public_asset(request: Request, *, timeout: float):
 
 
 def read_public_asset(side: str, asset: str, mime: str, limit: int) -> bytes:
-    upstream = Request(f"{SOURCE}/{side}/{asset}", headers={"Accept": mime, "Accept-Encoding": "identity"})
+    url = (
+        f"https://raw.githubusercontent.com/landjunge/KirasShowbox/main/stories/4allpass/{asset}"
+        if side == "story"
+        else f"{SOURCE}/{side}/{asset}"
+    )
+    upstream = Request(url, headers={"Accept": mime, "Accept-Encoding": "identity"})
     deadline = monotonic() + 10
     try:
         with open_public_asset(upstream, timeout=4) as response:
             if (
-                response.headers.get_content_type() != mime
+                response.headers.get_content_type()
+                not in ({mime, "text/plain"} if side == "story" else {mime})
                 or response.headers.get("Content-Encoding", "identity") != "identity"
             ):
                 raise HTTPException(502, "Unexpected Showbox media format")
@@ -68,27 +82,45 @@ def read_public_asset(side: str, asset: str, mime: str, limit: int) -> bytes:
                     break
                 payload.extend(chunk)
                 if len(payload) > limit or monotonic() > deadline:
-                    raise HTTPException(502, "Showbox asset download exceeded its bounds")
+                    raise HTTPException(
+                        502, "Showbox asset download exceeded its bounds"
+                    )
             if not payload or (length is not None and len(payload) != int(length)):
                 raise HTTPException(502, "Incomplete Showbox asset")
             return bytes(payload)
     except HTTPError as error:
-        raise HTTPException(404 if error.code == 404 else 502, "Showbox asset unavailable") from None
+        raise HTTPException(
+            404 if error.code == 404 else 502, "Showbox asset unavailable"
+        ) from None
     except (URLError, OSError, ValueError, HTTPExchangeError):
         raise HTTPException(502, "Showbox asset unavailable") from None
 
 
 @router.get("/showbox/v1/4allpass/{side}/{asset:path}")
 def showbox_asset(side: str, asset: str, request: IncomingRequest) -> Response:
-    if side not in {"links", "rechts"} or request.url.query:
+    story = side == "story" and asset in {"de.json", "en.json"}
+    if (not story and side not in {"links", "rechts"}) or request.url.query:
         raise HTTPException(404, "Unknown Showbox path")
-    if asset != "current.json" and (".." in asset or not PACKAGE.fullmatch(asset)):
+    if (
+        not story
+        and asset != "current.json"
+        and (".." in asset or not PACKAGE.fullmatch(asset))
+    ):
         raise HTTPException(404, "Unknown Showbox path")
     mime, limit = MIME_AND_LIMIT[asset.rsplit(".", 1)[-1]]
-    body = read_public_asset(side, asset, mime, limit)
-    cache = "no-store" if asset == "current.json" else "public, max-age=31536000, immutable"
+    body = read_public_asset(side, asset, mime, 65536 if story else limit)
+    cache = (
+        "no-store"
+        if story or asset == "current.json"
+        else "public, max-age=31536000, immutable"
+    )
     headers = {"Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
     # This anonymous route accepts the macOS scheme only on the owned local API.
-    if get_settings().is_local() and request.headers.get("origin") == "tauri://localhost":
-        headers.update({"Access-Control-Allow-Origin": "tauri://localhost", "Vary": "Origin"})
+    if (
+        get_settings().is_local()
+        and request.headers.get("origin") == "tauri://localhost"
+    ):
+        headers.update(
+            {"Access-Control-Allow-Origin": "tauri://localhost", "Vary": "Origin"}
+        )
     return Response(body, media_type=mime, headers=headers)

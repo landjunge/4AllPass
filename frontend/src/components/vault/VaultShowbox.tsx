@@ -22,7 +22,12 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
   const { lang, t } = useCopy();
   const storageKey = `4allpass.showbox.${side}.enabled`;
   const [enabled, setEnabled] = useState(() => settingEnabled(storageKey));
-  const [showing, setShowing] = useState(false);
+  const [showing, setShowing] = useState(() => {
+    try { return enabled && !reveal && !localStorage.getItem("family.story.v1.4allpass.seen"); }
+    catch { return false; }
+  });
+  const latestReveal = useRef(reveal);
+  latestReveal.current = reveal;
   const [revealed, setRevealed] = useState(reveal);
   if (reveal !== revealed) {
     setRevealed(reveal);
@@ -45,7 +50,8 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
     let mounted: ShowboxController;
     // News and help ship with the app; the vault's network boundary stays as it is (ADR-017).
     const family = mountFamilyShowbox(host.current, {
-      app: "4allpass", locale: lang, assetBase: new URL("/showbox/", window.location.origin).href, weather: false,
+      onChapter: () => { if (!latestReveal.current) setShowing(true); },
+      app: "4allpass", side, relay: relayUrl(), locale: lang, assetBase: new URL("/showbox/", window.location.origin).href, weather: false,
       mountProgram: (container, programOpen) => {
         mounted = mountShowbox(container, {
           app: "4allpass", seite: side, baseUrl: relayUrl(), locale: lang,

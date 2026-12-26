@@ -356,3 +356,46 @@ mod tests {
         }
     }
 }
+
+// Fixed local continuation, with no user or vault data and no app activation.
+fn chapter_marker(op: &str, product: &str, next: &str) -> Option<String> {
+    use std::io::Read;
+    let base = std::path::PathBuf::from(std::env::var_os("HOME")?)
+        .join("Library/Application Support/KirasShowbox");
+    match op {
+        "read" => {
+            let mut token = String::new();
+            std::fs::File::open(base.join(product))
+                .ok()?
+                .take(37)
+                .read_to_string(&mut token)
+                .ok()?;
+            (!token.is_empty()
+                && token.len() <= 36
+                && token.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-'))
+            .then_some(token)
+        }
+        "complete" => {
+            std::fs::create_dir_all(&base).ok()?;
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_nanos();
+            let temp = base.join(format!(".{product}-{stamp}"));
+            let mut file = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temp)
+                .ok()?;
+            std::io::Write::write_all(&mut file, stamp.to_string().as_bytes()).ok()?;
+            std::fs::rename(temp, base.join(next)).ok()?;
+            None
+        }
+        _ => None,
+    }
+}
+
+#[tauri::command]
+pub fn story_chapter(op: String) -> Option<String> {
+    chapter_marker(&op, "4allpass", "agent-authority")
+}

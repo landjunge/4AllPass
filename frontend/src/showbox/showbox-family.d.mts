@@ -1,5 +1,8 @@
 export interface FamilyShowboxOptions {
   app: string;
+  side: "links" | "rechts";
+  relay?: string;
+  onChapter?: () => void;
   locale?: string;
   baseUrl?: string;
   assetBase?: string;

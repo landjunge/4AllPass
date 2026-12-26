@@ -7,6 +7,7 @@ macro_rules! app_commands {
             prompts::access_decide,
             prompts::access_dismiss,
             family_switch::family_switch,
+            family_switch::story_chapter,
             magnet::magnet_state,
             magnet::magnet_toggle,
             sidecar_http::sidecar_http,
@@ -57,7 +58,7 @@ mod tests {
             .map(|name| format!("allow-{}", name.replace('_', "-")))
             .collect();
         assert_eq!(own_main, expected);
-        assert_eq!(APP_COMMAND_NAMES.len(), 15);
+        assert_eq!(APP_COMMAND_NAMES.len(), 16);
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(

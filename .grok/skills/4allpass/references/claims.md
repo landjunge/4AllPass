@@ -25,6 +25,7 @@ software enforces. Do not make README, overlay, or ROADMAP stronger than that.
 
 | Easy to write | What is true |
 |---|---|
+| An OpenRouter key check proves available credit | The explicit desktop check uses the status of GET /api/v1/key only. It grants no machine access and reports no balance or model entitlement. |
 | Webview navigates to `http://127.0.0.1:8788` with Tauri IPC | UI is bundled `frontendDist`. Sidecar `:8788` is API-only. Remote localhost has **no** Tauri IPC. Occupied 8788 before spawn refuses. After spawn, a listener that is not our child (or a descendant) is the same refuse. TCP connect is not trust. |
 | All app windows may invoke import/sidecar | Own commands use AppManifest: main has eight; access-prompt only access_decide; other local windows deny. This is not unlock/device/OS isolation or package approval. See docs/desktop-command-boundary.md. |
 | Local desktop supports arbitrary loopback or HTTPS fetch | Bundled local CSP permits exact127.0.0.1:8788 plus self/IPC; native API target is normalized and redirects are refused. Arbitrary selfhost/HIBP, broker CORS and package acceptance remain separate. See docs/desktop-network-boundary.md. |

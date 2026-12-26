@@ -11,11 +11,9 @@
  * so the UI can label buttons and never offers a provider the Rust side
  * does not also recognize.
  *
- * Deliberately the same three ids `provider-key-check.ts` (#277) already
- * covers — those are exactly the providers this codebase's `@4allpass/providers`
- * registry lists with an "api" credential kind
- * (`frontend/src/lib/providers.ts`). Adding a provider here always means
- * adding its official URL in `provider_key_create.rs` too.
+ * Status checks can support more providers than key creation. Adding
+ * a provider here always means adding its official URL in
+ * `provider_key_create.rs` too.
  */
 import { detectCredential } from "./detect.ts";
 

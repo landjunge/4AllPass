@@ -39,7 +39,7 @@ fn github_200_without_a_scope_header_claims_no_scope() {
 
 #[test]
 fn status_401_is_invalid_for_every_covered_provider() {
-    for provider in [CheckedProvider::GitHub, CheckedProvider::OpenAi, CheckedProvider::Stripe] {
+    for provider in [CheckedProvider::GitHub, CheckedProvider::OpenAi, CheckedProvider::OpenRouter, CheckedProvider::Stripe] {
         let server = Server::start(|_| Reply {
             status: 401,
             location: None,
@@ -52,7 +52,7 @@ fn status_401_is_invalid_for_every_covered_provider() {
 
 #[test]
 fn status_403_without_rate_limit_signal_is_insufficient_permission_not_invalid() {
-    for provider in [CheckedProvider::GitHub, CheckedProvider::OpenAi, CheckedProvider::Stripe] {
+    for provider in [CheckedProvider::GitHub, CheckedProvider::OpenAi, CheckedProvider::OpenRouter, CheckedProvider::Stripe] {
         let server = Server::start(|_| Reply {
             status: 403,
             location: None,
@@ -66,7 +66,7 @@ fn status_403_without_rate_limit_signal_is_insufficient_permission_not_invalid()
 
 #[test]
 fn status_429_is_quota_exceeded_not_invalid() {
-    for provider in [CheckedProvider::GitHub, CheckedProvider::OpenAi, CheckedProvider::Stripe] {
+    for provider in [CheckedProvider::GitHub, CheckedProvider::OpenAi, CheckedProvider::OpenRouter, CheckedProvider::Stripe] {
         let server = Server::start(|_| Reply {
             status: 429,
             location: None,
@@ -218,7 +218,7 @@ fn batch_check_is_independent_per_item_and_echoes_only_ids() {
     let outcomes = run_checks(items, |provider| match provider {
         CheckedProvider::GitHub => base(&valid),
         CheckedProvider::OpenAi => base(&invalid),
-        CheckedProvider::Stripe => base(&invalid),
+        CheckedProvider::OpenRouter | CheckedProvider::Stripe => base(&invalid),
     });
     assert_eq!(outcomes.len(), 3);
     assert_eq!(outcomes[0].id, "entry-valid");
@@ -364,8 +364,8 @@ fn github_success_without_the_expiration_header_is_unknown_not_no_expiry() {
 }
 
 #[test]
-fn openai_and_stripe_never_report_an_expiry_even_on_success() {
-    for provider in [CheckedProvider::OpenAi, CheckedProvider::Stripe] {
+fn providers_without_supported_expiry_headers_return_unknown() {
+    for provider in [CheckedProvider::OpenAi, CheckedProvider::OpenRouter, CheckedProvider::Stripe] {
         let server = Server::start(|_| Reply {
             status: 200,
             location: None,
@@ -386,4 +386,52 @@ fn a_401_never_carries_an_expiry_even_for_github() {
     });
     let (_, _, expiry) = check_against(CheckedProvider::GitHub, SYNTHETIC_KEY, &base(&server));
     assert_eq!(expiry, KeyExpiry::Unknown);
+}
+
+#[test]
+fn openrouter_uses_only_the_fixed_current_key_endpoint_and_discards_the_body() {
+    assert_eq!(provider_default_base(CheckedProvider::OpenRouter), "https://openrouter.ai");
+    let server = Server::start(|_| Reply {
+        status: 200,
+        location: None,
+        body: "synthetic-private-provider-response",
+    });
+    let items = vec![KeyCheckRequest {
+        id: "entry-openrouter".into(),
+        provider_id: "openrouter".into(),
+        key: SYNTHETIC_KEY.into(),
+    }];
+    let outcomes = run_checks(items, |provider| {
+        assert_eq!(provider, CheckedProvider::OpenRouter);
+        base(&server)
+    });
+    assert_eq!(outcomes[0].status, KeyCheckStatus::Valid);
+    assert_eq!(outcomes[0].scope_hint, None);
+    assert_eq!(outcomes[0].expiry, KeyExpiry::Unknown);
+    let output = serde_json::to_string(&outcomes).unwrap();
+    assert!(!output.contains(SYNTHETIC_KEY));
+    assert!(!output.contains("synthetic-private-provider-response"));
+    let requests = server.requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert_eq!(request.lines().next(), Some("GET /api/v1/key HTTP/1.1"));
+    assert_eq!(request.matches(SYNTHETIC_KEY).count(), 1);
+    assert!(request.lines().any(|line| line == format!("Authorization: Bearer {SYNTHETIC_KEY}")));
+}
+
+#[test]
+fn openrouter_refuses_redirects_and_never_treats_payment_required_as_invalid() {
+    let destination = Server::start(|_| Reply { status: 200, location: None, body: "{}" });
+    for status in [301, 302, 307, 308, 402] {
+        let target = base(&destination);
+        let source = Server::start(move |_| Reply {
+            status,
+            location: Some(target.clone()),
+            body: "synthetic",
+        });
+        let result = check_against(CheckedProvider::OpenRouter, SYNTHETIC_KEY, &base(&source));
+        assert_eq!(result, (KeyCheckStatus::NotCheckable, None, KeyExpiry::Unknown));
+        assert_eq!(source.count(), 1);
+        assert_eq!(destination.count(), 0);
+    }
 }

@@ -645,6 +645,15 @@ machine requests are denied before a credential request can enter the queue
 
 ---
 
+### Desktop OpenRouter key check
+
+After an explicit check in the unlocked desktop vault, the native client sends
+the selected key as a Bearer header to the [OpenRouter key endpoint](https://openrouter.ai/docs/api_reference/limits)
+using `GET https://openrouter.ai/api/v1/key`. Redirects are disabled. The check
+uses the HTTP status only and discards the body. A 200 confirms acceptance at
+that moment. It establishes no remaining credits, expiry, model access or
+budget authorization. The check does not create an agent grant.
+
 ## 7. Machine access: fail closed
 
 In this source, both the Python sidecar and Node development relay deny

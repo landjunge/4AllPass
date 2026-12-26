@@ -10,17 +10,14 @@
 import type { Translate } from "../types/vault.ts";
 import type { ProviderKeyExpiry } from "./key-expiry.ts";
 
-/** Exactly the providers `packages/providers` already lists with an "api"
- * credential kind in this codebase, and that have one documented, free,
- * read-only endpoint this module can tell "valid" from "not valid" for
- * without guessing. Cloudflare has that credential kind too but two
- * incompatible key shapes (scoped Token vs. legacy Global Key + email) and
- * no single endpoint that works for both — left out on purpose, not an
- * oversight. Adding a provider here always means adding its adapter in
- * `provider_key_check.rs` first. */
+/** Check-only providers have a documented, read-only status endpoint.
+ * This list is independent of creation, clipboard capture and autofill.
+ * Cloudflare has two incompatible key shapes with no common endpoint.
+ * Add a native adapter in `provider_key_check.rs` before listing a provider. */
 export const CHECKABLE_PROVIDERS = [
   { id: "github", name: "GitHub" },
   { id: "openai", name: "OpenAI" },
+  { id: "openrouter", name: "OpenRouter" },
   { id: "stripe", name: "Stripe" },
 ] as const;
 

@@ -14,9 +14,8 @@
 //! - Every outcome is a snapshot, not a standing guarantee — callers attach
 //!   their own "checked at" timestamp; this module makes no persistence claim.
 //!
-//! Providers covered are exactly the ones this codebase already treats as
-//! API-capable in `@4allpass/providers` (`credentialKinds: [..., "api"]`):
-//! GitHub, OpenAI, Stripe. Cloudflare has two incompatible credential shapes
+//! This check-only list covers GitHub, OpenAI, OpenRouter and Stripe.
+//! Cloudflare has two incompatible credential shapes
 //! (scoped API Token vs. legacy Global API Key + email) and no single
 //! documented free endpoint correctly identifies both without guessing a key
 //! shape by its look, so it is intentionally left out — callers see
@@ -34,6 +33,7 @@ const MAX_SCOPE_HINT_LEN: usize = 160;
 pub(crate) enum CheckedProvider {
     GitHub,
     OpenAi,
+    OpenRouter,
     Stripe,
 }
 
@@ -42,6 +42,7 @@ impl CheckedProvider {
         match id {
             "github" => Some(Self::GitHub),
             "openai" => Some(Self::OpenAi),
+            "openrouter" => Some(Self::OpenRouter),
             "stripe" => Some(Self::Stripe),
             _ => None,
         }
@@ -55,6 +56,8 @@ fn provider_path(provider: CheckedProvider) -> &'static str {
         CheckedProvider::GitHub => "/user",
         // https://platform.openai.com/docs/api-reference/models/list
         CheckedProvider::OpenAi => "/v1/models",
+        // https://openrouter.ai/docs/api_reference/limits
+        CheckedProvider::OpenRouter => "/api/v1/key",
         // https://docs.stripe.com/api/balance/balance_retrieve
         CheckedProvider::Stripe => "/v1/balance",
     }
@@ -65,6 +68,7 @@ fn provider_default_base(provider: CheckedProvider) -> &'static str {
     match provider {
         CheckedProvider::GitHub => "https://api.github.com",
         CheckedProvider::OpenAi => "https://api.openai.com",
+        CheckedProvider::OpenRouter => "https://openrouter.ai",
         CheckedProvider::Stripe => "https://api.stripe.com",
     }
 }
@@ -92,7 +96,7 @@ pub enum KeyCheckStatus {
     NotCheckable,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub struct KeyCheckRequest {
     pub id: String,
     #[serde(rename = "providerId")]
@@ -199,17 +203,16 @@ fn classify_success(
     }
     let scope_hint = match provider {
         CheckedProvider::GitHub => response.header("X-OAuth-Scopes").map(truncate_scope),
-        CheckedProvider::OpenAi | CheckedProvider::Stripe => None,
+        CheckedProvider::OpenAi | CheckedProvider::OpenRouter | CheckedProvider::Stripe => None,
     };
     let expiry = match provider {
-        // OpenAI and Stripe do not report a real key/token expiry on any
-        // documented endpoint — left `Unknown` on purpose, never estimated.
+        // Only a supported header can establish expiry. Never read a response body.
         CheckedProvider::GitHub => response
             .header(GITHUB_EXPIRATION_HEADER)
             .and_then(parse_github_expiration_header)
             .map(|expires_at| KeyExpiry::Known { expires_at })
             .unwrap_or(KeyExpiry::Unknown),
-        CheckedProvider::OpenAi | CheckedProvider::Stripe => KeyExpiry::Unknown,
+        CheckedProvider::OpenAi | CheckedProvider::OpenRouter | CheckedProvider::Stripe => KeyExpiry::Unknown,
     };
     (KeyCheckStatus::Valid, scope_hint, expiry)
 }

@@ -19,6 +19,7 @@ test("suggestCheckableProvider matches an exact provider id or display name", ()
   assert.equal(suggestCheckableProvider("github"), "github");
   assert.equal(suggestCheckableProvider("GitHub"), "github");
   assert.equal(suggestCheckableProvider("  OpenAI  "), "openai");
+  assert.equal(suggestCheckableProvider("  OpenRouter  "), "openrouter");
   assert.equal(suggestCheckableProvider("Stripe"), "stripe");
 });
 
@@ -26,17 +27,17 @@ test("suggestCheckableProvider never guesses from a similar-looking name", () =>
   assert.equal(suggestCheckableProvider("GitHub Enterprise"), null);
   assert.equal(suggestCheckableProvider("OpenAI-compatible proxy"), null);
   assert.equal(suggestCheckableProvider("DeepSeek"), null);
-  assert.equal(suggestCheckableProvider("OpenRouter"), null);
+  assert.equal(suggestCheckableProvider("OpenRouter proxy"), null);
   assert.equal(suggestCheckableProvider(""), null);
   assert.equal(suggestCheckableProvider("   "), null);
 });
 
-test("isCheckableProviderId accepts only the three covered providers", () => {
+test("isCheckableProviderId accepts only the four covered providers", () => {
   for (const provider of CHECKABLE_PROVIDERS) {
     assert.ok(isCheckableProviderId(provider.id));
   }
   assert.equal(isCheckableProviderId("deepseek"), false);
-  assert.equal(isCheckableProviderId("openrouter"), false);
+  assert.equal(isCheckableProviderId("openrouter"), true);
   assert.equal(isCheckableProviderId("minimax"), false);
   assert.equal(isCheckableProviderId("nvidia"), false);
   assert.equal(isCheckableProviderId("cloudflare"), false);

@@ -67,3 +67,5 @@ transport details. A failed logout does not establish server-side revocation.
 ### Device revocation after restart
 
 After restart the existing device banner identifies the pending target. No automatic request is issued. Confirm the device to check and resume revocation. A confirmed deletion offers refresh only. If the checkpoint cannot be read, the client reports the problem and blocks another rotation for that context.
+
+After a valid OpenRouter check the owner can expand the TollGate account reference. Changing the vault or revision discards the check panel state.

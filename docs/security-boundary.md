@@ -767,3 +767,5 @@ Desktop storage remains persistent. This change does not erase historical copies
 ### Device revocation after restart
 
 Only after an acknowledged rotation does the client record the target device ID and pending phase. A digest partitions the local record by storage origin, account, vault and current device. It is not proof of identity. Recovery requires user interaction and a matching current server device record with no device envelope before any outstanding DELETE. Already revoked devices require readback only. No passwords, keys, or session data are journaled. Loss of local storage, a crash before the receipt is recorded, or an unconfirmed rotation requires separate reconciliation. Revocation does not erase existing copies.
+
+A successful owner-initiated OpenRouter check offers a TollGate account selector derived only from provider, vault ID, revision and entry ID. Its scope ends with the revision. It conveys no access, key material, budget or authority to call a model.

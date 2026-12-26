@@ -4,12 +4,14 @@ import { describeExpiry } from "../../lib/key-expiry.ts";
 import {
   CHECKABLE_PROVIDERS,
   currentResultFor,
+  openRouterAccountRef,
   statusHint,
   statusLabel,
   suggestCheckableProvider,
   type CheckableProviderId,
   type ProviderKeyCheckRecord,
 } from "../../lib/provider-key-check.ts";
+import { useApp } from "../../state/app-state.tsx";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { VaultEntry } from "../../types/vault.ts";
 import { entryDisplayTitle } from "../../utils/vault/labels.ts";
@@ -25,13 +27,22 @@ import { entryDisplayTitle } from "../../utils/vault/labels.ts";
  * key value never appears here or anywhere downstream.
  */
 export function VaultKeyCheckPanel({ entries }: { entries: VaultEntry[] }): ReactNode {
+  const { vault } = useApp();
+  if (!vault) return null;
+  return <RevisionChecks key={JSON.stringify([vault.vaultId, vault.revision])}
+    vaultId={vault.vaultId} revision={vault.revision} entries={entries} />;
+}
+
+function RevisionChecks({ entries, vaultId, revision }: {
+  entries: VaultEntry[]; vaultId: string; revision: number;
+}): ReactNode {
   const { t } = useCopy();
   const untitled = t({ de: "Ohne Titel", en: "Untitled" });
   const apiEntries = entries.filter((entry) => entry.kind === "api");
 
   const [picked, setPicked] = useState<Record<string, CheckableProviderId | "">>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [results, setResults] = useState<Record<string, ProviderKeyCheckRecord>>({});
+  const [results, setResults] = useState<Record<string, ProviderKeyCheckRecord & { accountRef: string | undefined }>>({});
   const [running, setRunning] = useState(false);
   // Entries with a check in flight. Reused for two things: (1) the provider
   // dropdown is locked for exactly these rows, so a pick made mid-request
@@ -67,12 +78,19 @@ export function VaultKeyCheckPanel({ entries }: { entries: VaultEntry[] }): Reac
     try {
       const outcomes = await checkProviderKeys(items);
       const checkedAt = new Date().toISOString();
+      const refs = new Map<string, string | undefined>();
+      for (const outcome of outcomes) {
+        const provider = checkedProviderById.get(outcome.id);
+        if (provider) refs.set(outcome.id, await openRouterAccountRef(
+          vaultId, revision, outcome.id, outcome.status, provider,
+        ).catch(() => undefined));
+      }
       setResults((prev) => {
         const next = { ...prev };
         for (const outcome of outcomes) {
           const providerId = checkedProviderById.get(outcome.id);
           if (!providerId) continue;
-          next[outcome.id] = { ...outcome, providerId, checkedAt };
+          next[outcome.id] = { ...outcome, providerId, checkedAt, accountRef: refs.get(outcome.id) };
         }
         return next;
       });
@@ -166,6 +184,14 @@ export function VaultKeyCheckPanel({ entries }: { entries: VaultEntry[] }): Reac
                   {new Date(result.checkedAt).toLocaleTimeString()}
                   {statusHint(result.status, t) ? <span className="hint"> {statusHint(result.status, t)}</span> : null}
                 </span>
+              ) : null}
+              {result?.status === "valid" && provider === "openrouter" && !isChecking && results[entry.id]?.accountRef ? (
+                <details>
+                  <summary>{t({ de: "TollGate-Kontoreferenz", en: "TollGate account reference" })}</summary>
+                  <code style={{ overflowWrap: "anywhere" }}>{results[entry.id]?.accountRef}</code>
+                  <p>{t({ de: "Nur zur Zuordnung. Kein Zugriff und keine Zahlungsfreigabe.",
+                    en: "For matching only. Grants no access or spending permission." })}</p>
+                </details>
               ) : null}
               {result && result.status === "valid" ? (
                 (() => {

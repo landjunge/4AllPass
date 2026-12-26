@@ -134,3 +134,14 @@ export function statusHint(status: ProviderKeyCheckStatus, t: Translate): string
       return "";
   }
 }
+
+/** Public, versioned account selector. This never authenticates a caller or contains key material. */
+export async function openRouterAccountRef(
+  vaultId: string, revision: number, entryId: string, status: ProviderKeyCheckStatus, provider: string,
+): Promise<string | undefined> {
+  if (status !== "valid" || provider !== "openrouter" || !vaultId || !entryId ||
+      !Number.isSafeInteger(revision) || revision < 1) return undefined;
+  const bytes = new TextEncoder().encode(JSON.stringify(["openrouter-v1", vaultId, revision, entryId]));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "4allpass:" + Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}

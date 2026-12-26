@@ -118,3 +118,15 @@ test("checkProviderKeys outside a Tauri shell degrades to not_checkable for ever
     { id: "b", status: "not_checkable", scopeHint: null, expiry: { kind: "unknown" } },
   ]);
 });
+
+test("only accepted OpenRouter checks get a vault, revision and entry scoped selector", async () => {
+  const { openRouterAccountRef: ref } = await import("./provider-key-check.ts");
+  const valid = await ref("vault", 1, "entry", "valid", "openrouter");
+  assert.match(valid!, /^4allpass:[0-9a-f]{64}$/);
+  assert.equal(await ref("vault", 1, "entry", "invalid", "openrouter"), undefined);
+  assert.equal(await ref("vault", 1, "entry", "valid", "openai"), undefined);
+  assert.equal(await ref("vault", 0, "entry", "valid", "openrouter"), undefined);
+  assert.notEqual(await ref("vault2", 1, "entry", "valid", "openrouter"), valid);
+  assert.notEqual(await ref("vault", 2, "entry", "valid", "openrouter"), valid);
+  assert.notEqual(await ref("vault", 1, "entry2", "valid", "openrouter"), valid);
+});

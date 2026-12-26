@@ -15,6 +15,8 @@
     "allow-access-prompt",
     "allow-access-dismiss",
     "allow-family-switch",
+    "allow-magnet-state",
+    "allow-magnet-toggle",
     "allow-sidecar-http",
     "allow-list-browser-profiles",
     "allow-extension-install",

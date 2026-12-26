@@ -2,7 +2,7 @@
  * Typed client for the 4AllPass API.
  *
  * Everything crossing this boundary is already encrypted or is metadata. The
- * session token lives in memory plus sessionStorage; it authenticates the
+ * session token lives in memory and origin-scoped storage; it authenticates the
  * account, not the vault.
  */
 import type {
@@ -18,27 +18,20 @@ import { readStorageOrigin } from "./storage-origin.ts";
 
 const SIDECAR_API = "http://127.0.0.1:8788/api/v1";
 
-function apiBase(): string {
+function target() {
+  const desktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
   const remote = typeof window !== "undefined" ? readStorageOrigin() : null;
-  if (remote) return `${remote}/api/v1`;
-  if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-    return SIDECAR_API;
-  }
-  return "/api/v1";
+  const sidecar = desktop && !remote;
+  const base = remote ? `${remote}/api/v1` : sidecar ? SIDECAR_API : "/api/v1";
+  // A local IPC route and a configured HTTP endpoint are distinct authorities.
+  const scope = sidecar ? "sidecar" : base;
+  return { base, sidecar, scope, desktop };
 }
 
-/** Not a React hook — name must not start with `use` (oxlint rules-of-hooks). */
-function sidecarHttpEnabled(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    "__TAURI_INTERNALS__" in window &&
-    !readStorageOrigin()
-  );
-}
 const TOKEN_KEY = "4allpass.session";
 
-function tokenStore(): Storage {
-  return "__TAURI_INTERNALS__" in window ? localStorage : sessionStorage;
+function sessionKey(route: ReturnType<typeof target>): string {
+  return route.base === "/api/v1" ? TOKEN_KEY : `${TOKEN_KEY}:${route.scope}`;
 }
 
 export type SidecarErrorCode =
@@ -184,33 +177,58 @@ export class ApiError extends Error {
   }
 }
 
-let token: string | null = null;
+let active: { value: string; route: ReturnType<typeof target> } | null = null;
+let generation = 0;
 
 export function getToken(): string | null {
-  if (token) return token;
+  const route = target();
+  if (active) return active.route.scope === route.scope ? active.value : null;
   try {
-    token = tokenStore().getItem(TOKEN_KEY);
+    const store = route.desktop ? localStorage : sessionStorage;
+    const key = sessionKey(route);
+    // Ignore unbound values left by an older client at the same-origin key.
+    if (key === TOKEN_KEY && store.getItem(`${key}.bound`) !== route.scope) return null;
+    const value = store.getItem(key);
+    if (value) active = { value, route };
+    return value;
   } catch {
-    token = null;
+    return null;
   }
-  return token;
 }
 
 export function setToken(value: string | null): void {
-  token = value;
-  const store = tokenStore();
-  if (value) store.setItem(TOKEN_KEY, value);
-  else store.removeItem(TOKEN_KEY);
+  storeToken(value, !value && active ? active.route : target());
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+function storeToken(value: string | null, route: ReturnType<typeof target>): void {
+  const key = sessionKey(route);
+  generation++;
+  active = value ? { value, route } : null;
+  const store = route.desktop ? localStorage : sessionStorage;
+  if (key === TOKEN_KEY) store.removeItem(`${key}.bound`);
+  if (value) {
+    store.setItem(key, value);
+    if (key === TOKEN_KEY) store.setItem(`${key}.bound`, route.scope);
+  } else {
+    store.removeItem(key);
+  }
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  route = target(),
+): Promise<T> {
+  if (active && active.route.scope !== route.scope) throw new Error("Session origin changed");
+  const token = active?.value;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   headers["X-Device-Id"] = deviceId();
   let status: number;
   let text: string;
-  if (sidecarHttpEnabled()) {
+  if (route.sidecar) {
     const { invoke } = await import("@tauri-apps/api/core");
     let result: { status: number; body: string };
     try {
@@ -228,9 +246,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     status = result.status;
     text = result.body;
   } else {
-    const init: RequestInit = { method, headers, credentials: "omit" };
+    const init: RequestInit = { method, headers, credentials: "omit", redirect: "error" };
     if (body !== undefined) init.body = JSON.stringify(body);
-    const response = await fetch(`${apiBase()}${path}`, init);
+    const response = await fetch(`${route.base}${path}`, init);
     status = response.status;
     text = await response.text();
   }
@@ -250,22 +268,28 @@ export function toPathId(base64: string): string {
   return base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
+async function authenticate(path: string, body?: unknown): Promise<AccountSession> {
+  const route = target();
+  const epoch = generation;
+  const session = await request<AccountSession>("POST", path, body, route);
+  if (epoch !== generation || target().scope !== route.scope) throw new Error("Session origin changed");
+  storeToken(session.token, route);
+  return session;
+}
+
 export const api = {
   async register(email: string, password: string): Promise<AccountSession> {
-    const session = await request<AccountSession>("POST", "/auth/register", { email, password });
-    setToken(session.token);
-    return session;
+    return authenticate("/auth/register", { email, password });
   },
 
   async login(email: string, password: string): Promise<AccountSession> {
-    const session = await request<AccountSession>("POST", "/auth/login", { email, password });
-    setToken(session.token);
-    return session;
+    return authenticate("/auth/login", { email, password });
   },
 
   async logout(): Promise<void> {
     try {
-      await request<void>("POST", "/auth/logout");
+      const route = active?.route ?? target();
+      await request<void>("POST", "/auth/logout", undefined, route);
     } finally {
       setToken(null);
     }
@@ -415,9 +439,7 @@ export const api = {
   },
 
   async localSession(): Promise<AccountSession> {
-    const session = await request<AccountSession>("POST", "/auth/local");
-    setToken(session.token);
-    return session;
+    return authenticate("/auth/local");
   },
 
   localStatus(): Promise<{

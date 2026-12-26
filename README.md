@@ -53,6 +53,21 @@
 > copies already handed out.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+<!-- family-discovery-v1 -->
+## Start here
+
+**A local password vault today. Task-specific access for AI is the goal.**
+
+If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. You can try the local vault and browser autofill today. Read the security notice above if you used an older preview.
+
+Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is to let you authorize the use of a service for one task without showing the key to the AI. That protected access is not available for production use, and an independent security audit is still pending.
+
+[KiraBridge Family overview](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+
+**Contribute:** [See open tasks and report issues](https://github.com/landjunge/4AllPass/issues).
+
+**Good first issues:** [Create a first test vault](https://github.com/landjunge/4AllPass/issues/343) · [Separate first installs and upgrades](https://github.com/landjunge/4AllPass/issues/344).
+
 ## For users
 
 **4AllPass is a local vault for passwords, credentials and keys.** Install the desktop app, create a vault with its own vault password, and choose which credentials to import from your browser.
@@ -70,6 +85,8 @@ verified media available during an interrupted update.
 
 ## Downloads
 
+**Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
+
 | Status | Availability |
 | --- | --- |
 | **Published preview** | The buttons above show available installers by platform. [Releases and checksums](https://github.com/landjunge/4AllPass/releases) |
@@ -83,6 +100,10 @@ RC3 package checks included sidecar startup and the machine-access denial cases.
 1. If upgrading from an earlier preview, read the security notice above first. Create an encrypted backup before updating.
 2. Download the appropriate package from the buttons above or the release and compare the SHA-256 checksum. Use the matching DMG on macOS, x64 Setup on Windows, or x64 AppImage on Linux. If macOS blocks the ad-hoc-signed app on first launch after you have verified its source and SHA-256 checksum, choose **System Settings → Privacy & Security → Open Anyway** for this app. [Apple instructions](https://support.apple.com/en-us/102445)
 3. Open 4AllPass and create a local vault or open your existing vault. [Terminal installation and updates](docs/install-terminal.md)
+
+Changing the storage server requires signing out at the previous server first. Sessions without a recorded server binding require a new sign-in.
+
+After a confirmed rotation, the client can resume the remaining device revocation from a local checkpoint. Check the device ID before continuing. Clearing browser data removes the checkpoint.
 
 ## Documentation
 

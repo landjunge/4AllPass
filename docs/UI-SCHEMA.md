@@ -7,7 +7,7 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 | Area | Owner and behavior |
 | --- | --- |
 | Native Desk | Tauri owns the resizable `main` window (1120 × 780 logical pixels initially, minimum 800 × 560) and hosts the React UI. The packaged window loads the bundled frontend. The loopback sidecar is a development/backend entry point. [Tauri configuration](../src-tauri/tauri.conf.json) |
-| Family header | React owns the 4AllPass wordmark, five centered family targets, the DE/EN control and the session controls. The family header has a 64 CSS px minimum and each product target is 44 × 44 CSS px. Below 761 px the utility controls wrap onto a separate row. Vault lock state uses a colored dot with localized text. Lock appears in the unlocked state and sign-out is available for a non-local account. The native family-switch command accepts a catalog ID. [App](../frontend/src/App.tsx) · [Desk styles](../frontend/src/desktop.css) · [Family assets](../frontend/public/networkpunkt/networkpunkt-appbar.css) · [Native switch](../src-tauri/src/family_switch.rs) |
+| Family header | React owns the 4AllPass wordmark, five centered family targets plus the KirOS icon and a six-name row ([family names](../frontend/src/lib/family-names.ts), design d08b73529010, #810; KirOS is switchable once it is registered with the window broker; until then the broker reports a failed switch), the DE/EN control and the session controls. The family header has a 64 CSS px minimum and each product target is 44 × 44 CSS px. Below 761 px the utility controls wrap onto a separate row. Vault lock state uses a colored dot with localized text. Lock appears in the unlocked state and sign-out is available for a non-local account. The native family-switch command accepts a catalog ID. [App](../frontend/src/App.tsx) · [Desk styles](../frontend/src/desktop.css) · [Family assets](../frontend/public/networkpunkt/networkpunkt-appbar.css) · [Native switch](../src-tauri/src/family_switch.rs) |
 | Startup and vault | `App` renders loading, account, create/restore, unlock, or the unlocked vault according to application state. The unlocked workspace opens on Tresor/Vault. Vault, Browser, Access, and Settings are React state in the same document. Browser import and first-run onboarding use the existing vault flow. [App](../frontend/src/App.tsx) · [Vault page](../frontend/src/pages/VaultPage.tsx) · [Vault state](../frontend/src/hooks/vault/useVaultState.ts) |
 | List and detail | The list owns sticky search and filters. The editor shows the current draft or the empty-state actions. From 1080 CSS px the list fills the center and the editor sits in a separate right-hand surface. From 821 through 1079 px the list is 360 px and the editor takes the remaining width. At ≤820 px the editor moves below the list and its divider disappears. [Vault page](../frontend/src/pages/VaultPage.tsx) · [Desk styles](../frontend/src/desktop.css) · [Base styles](../frontend/src/styles.css) |
 
@@ -49,3 +49,27 @@ npm run test:e2e:local -w @4allpass/frontend -- --project=first-run vault-desk s
 ```
 
 The [local Playwright config](../frontend/playwright.local.config.ts) and [local fixtures](../frontend/e2e/local/) cover browser behavior. For native behavior use the [isolated WKWebView journey](desktop-native-normal-probe.md). Verify the wide rail, the intermediate horizontal navigation and the compact detail at the 820 px stacking boundary. Exercise DE/EN and first focus, tab/row selection, enter and exit detail, empty/search-empty/error states and lock. The [synthetic vault capture](evidence/design-alignment-20261018/ui-proof.json) is dated evidence. Record the tested revision, environment and surface with fresh proof.
+
+## Magnet mode (shared family window frame)
+
+Work plan `7bb627e45ec3`, design `d08b73529010`. The packaged 4AllPass app follows the protocol of
+KiraBridge `docs/UI-SCHEMA.md` ("Native window geometry and Magnet mode"): one shared outer window
+frame in `…/KiraBridge Family/Window Magnet/state.json` (v1, AppKit points, origin lower left),
+writers serialized by a flock on `state.lock`, atomic replace. `src-tauri/src/magnet.rs` joins at
+start (adopts the frame when family peers run), publishes own moves after a 33 ms settle while
+focused, follows foreign changes (250 ms), ignores minimized/full-screen windows and frames on
+vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth/minHeight). The
+green toggle (top-right) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
+commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
+concurrency; the on-screen behaviour is accepted by the owner.
+
+### V7 · Storage server
+
+Validate the destination before signing out. Keep the existing server while the request
+is pending and disable repeated saves. Reload only after confirmed logout and successful
+readback of the new setting. On failure, show an unconfirmed change without displaying
+transport details. A failed logout does not establish server-side revocation.
+
+### Device revocation after restart
+
+After restart the existing device banner identifies the pending target. No automatic request is issued. Confirm the device to check and resume revocation. A confirmed deletion offers refresh only. If the checkpoint cannot be read, the client reports the problem and blocks another rotation for that context.

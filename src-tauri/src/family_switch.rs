@@ -18,12 +18,14 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-const CATALOG_IDS: [&str; 5] = [
+const CATALOG_IDS: [&str; 6] = [
     "kirabridge",
     "threaddesk",
     "4allpass",
     "tollgate",
     "agent-authority",
+    // Owner decision 10.12.2026: KirOS is its own family app. The broker accepts it only when registered.
+    "kiros",
 ];
 const BROKER_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_OUTPUT: usize = 64 * 1024;
@@ -191,6 +193,11 @@ mod tests {
     }
     fn mapped(value: Value, exit_ok: bool) -> &'static str {
         map_outcome(exit_ok, &serde_json::to_vec(&value).unwrap(), "kirabridge")
+    }
+    #[test]
+    fn catalog_has_the_five_products_and_kiros() {
+        assert!(CATALOG_IDS.contains(&"kiros"));
+        assert_eq!(CATALOG_IDS.len(), 6);
     }
     #[test]
     fn rejects_unknown_catalog_id() {

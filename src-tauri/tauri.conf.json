@@ -17,8 +17,8 @@
         "title": "4AllPass",
         "width": 1120,
         "height": 780,
-        "minWidth": 800,
-        "minHeight": 560,
+        "minWidth": 820,
+        "minHeight": 640,
         "resizable": true,
         "fullscreen": false,
         "useHttpsScheme": false

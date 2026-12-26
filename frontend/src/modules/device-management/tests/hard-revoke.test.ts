@@ -1,4 +1,5 @@
-import "../../../lib/test-storage-shim.ts";
+import { clearTestStorage } from "../../../lib/test-storage-shim.ts";
+import { revocationJournal } from "../revocation-journal.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DeviceSummary } from "../../../lib/api.ts";
@@ -16,7 +17,7 @@ function deferred<T>() {
 
 // Caller tests deliberately replace transport/crypto with controlled receipts.
 // The sibling vault-session suite separately proves genuine CAS/keys/pins.
-function fixture(selfRevoked = false) {
+function fixture(selfRevoked = false, persist = false) {
   const old = { vaultId: "synthetic-vault", revision: 1, vaultKey: new Uint8Array(32).fill(1), entries: [] } as unknown as UnlockedVault;
   const next = { ...old, revision: 2, vaultKey: new Uint8Array(32).fill(2), envelopes: [] } as UnlockedVault;
   const result: CommittedHardRevoke = { vault: next, targetDeviceId: "synthetic-target", selfRevoked };
@@ -40,7 +41,7 @@ function fixture(selfRevoked = false) {
     setDevices: (value) => { events.push("devices"); devices = value; },
     showNotice: () => events.push("notice"),
     progress: (value) => { progress = value; },
-  }), dependencies);
+  }), dependencies, persist ? revocationJournal : undefined);
   return { old, next, result, events, dependencies, coordinator,
     current: () => current, progress: () => progress, devices: () => devices,
     setCurrent: (value: UnlockedVault | null) => { current = value; },
@@ -198,4 +199,118 @@ test("self-revoke that completes after manual lock removes device unlock without
   assert.ok(f.events.includes("device-unlock-off"));
   assert.ok(!f.events.includes("adopt"));
   assert.ok(f.next.vaultKey.every((byte) => byte === 0));
+});
+
+
+function receipt(revoked: boolean, envelope = false): DeviceSummary {
+  return {deviceId: "synthetic-target", revokedAt: revoked ? "ack" : null,
+    hasDeviceEnvelope: envelope} as DeviceSummary;
+}
+
+test("restart offers metadata only and checks the same target before explicit continuation", async () => {
+  clearTestStorage();
+  const first = fixture(false, true);
+  first.dependencies.revoke = async () => { throw new Error("offline"); };
+  await first.coordinator.hardRevoke("synthetic-target", "synthetic-only");
+  await settle();
+  first.coordinator.clear();
+  const next = fixture(false, true);
+  await next.coordinator.restore();
+  assert.equal(next.progress()?.restoredTarget, "synthetic-target");
+  assert.deepEqual(next.events, []);
+  await assert.rejects(next.coordinator.hardRevoke("synthetic-target", "synthetic-only"), /hard_revoke_pending/);
+  next.dependencies.list = async () => [receipt(next.events.includes("delete"))];
+  await next.coordinator.reconcile();
+  assert.deepEqual(next.events, ["delete", "devices"]);
+  await next.coordinator.restore();
+  assert.equal(next.progress(), null);
+});
+
+test("restart after acknowledged DELETE only refreshes the list", async () => {
+  clearTestStorage();
+  const first = fixture(true, true);
+  first.dependencies.list = async () => { throw new Error("offline"); };
+  await first.coordinator.hardRevoke("synthetic-target", "synthetic-only");
+  await settle();
+  const next = fixture(false, true);
+  await next.coordinator.restore();
+  assert.equal(next.progress()?.phase, "refresh_pending");
+  next.dependencies.list = async () => [receipt(true)];
+  await next.coordinator.reconcile();
+  assert.deepEqual(next.events, ["devices"]);
+});
+
+test("checkpoint scope, changed target and missing reply never grant a new rotation", async () => {
+  clearTestStorage();
+  const journal = await revocationJournal("synthetic@example.invalid", "synthetic-vault");
+  journal.save({targetDeviceId:"synthetic-target",phase:"revoke_pending"});
+  const other = fixture(false, true);
+  other.setAccount("another@example.invalid");
+  await other.coordinator.restore();
+  assert.equal(other.progress(), null);
+  const next = fixture(false, true);
+  await next.coordinator.restore();
+  for (const rows of [[],[receipt(false,true)],[receipt(false),receipt(false)]]) {
+    next.dependencies.list = async () => rows;
+    await next.coordinator.reconcile();
+    assert.deepEqual(next.events, []);
+  }
+  next.dependencies.list = async () => [receipt(true)];
+  await next.coordinator.reconcile();
+  assert.deepEqual(next.events, ["devices"]);
+  assert.equal(journal.read(), null);
+});
+
+
+test("unreadable checkpoint blocks rotation without trusting its contents", async () => {
+  clearTestStorage();
+  const journal = await revocationJournal("synthetic@example.invalid", "synthetic-vault");
+  journal.save({targetDeviceId:"not/a/device",phase:"refresh_pending"});
+  const f = fixture(false, true);
+  await f.coordinator.restore();
+  assert.ok(f.progress()?.checkpointFailed);
+  await assert.rejects(f.coordinator.hardRevoke("synthetic-target", "synthetic-only"));
+  await f.coordinator.reconcile();
+  assert.deepEqual(f.events, []);
+});
+
+test("cleared or switched context never consumes a different receipt", async () => {
+  clearTestStorage();
+  const journal = await revocationJournal("synthetic@example.invalid", "synthetic-vault");
+  journal.save({targetDeviceId:"synthetic-target",phase:"revoke_pending"});
+  const f = fixture(false, true);
+  await f.coordinator.restore();
+  f.setActive("another-vault");
+  await f.coordinator.restore();
+  await f.coordinator.reconcile();
+  assert.equal(f.progress(), null);
+  assert.deepEqual(f.events, []);
+  assert.ok(journal.read());
+});
+
+test("lost DELETE confirmation is read back before retry, with no second rotation", async () => {
+  clearTestStorage();
+  const f = fixture(false, true);
+  f.dependencies.revoke = async () => { f.events.push("delete"); throw new Error("offline"); };
+  await f.coordinator.hardRevoke("synthetic-target", "synthetic-only");
+  await settle();
+  f.dependencies.list = async () => [receipt(true)];
+  await f.coordinator.reconcile();
+  assert.equal(f.events.filter(e => e === "delete").length, 1);
+  assert.equal(f.events.filter(e => e === "commit").length, 1);
+  assert.equal(f.progress(), null);
+});
+
+
+test("storage failure before rotation has no effects", async () => {
+  clearTestStorage();
+  const first = fixture(false, true);
+  const original = localStorage.setItem;
+  try {
+    localStorage.setItem = () => { throw new Error("storage unavailable"); };
+    await assert.rejects(first.coordinator.hardRevoke("synthetic-target", "synthetic-only"));
+    assert.deepEqual(first.events, []);
+  } finally {
+    localStorage.setItem = original;
+  }
 });

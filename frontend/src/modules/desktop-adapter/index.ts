@@ -79,6 +79,25 @@ export async function familySwitch(targetId: string): Promise<FamilySwitchOutcom
   }
 }
 
+/** Magnet mode (shared family window frame). Null outside the packaged app. */
+export async function magnetState(): Promise<boolean | null> {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<boolean>("magnet_state");
+  } catch {
+    return null;
+  }
+}
+
+export async function magnetToggle(): Promise<boolean | null> {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<boolean>("magnet_toggle");
+  } catch {
+    return null;
+  }
+}
+
 export async function launchAtLoginEnabled(): Promise<boolean | null> {
   try {
     const { isEnabled } = await import("@tauri-apps/plugin-autostart");

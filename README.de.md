@@ -6,15 +6,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/landjunge/KiraBridge#readme" title="KiraBridge"><img src="assets/readme/normalized/KiraBridge-small.svg" alt="KiraBridge" width="48" height="48"></a>
+  <a href="https://github.com/landjunge/KiraBridge/blob/main/README.de.md" title="KiraBridge"><img src="assets/readme/normalized/KiraBridge-small.svg" alt="KiraBridge" width="48" height="48"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/ThreadDesk#readme" title="ThreadDesk"><img src="assets/readme/normalized/ThreadDesk-small.svg" alt="ThreadDesk" width="48" height="48"></a>
+  <a href="https://github.com/landjunge/ThreadDesk/blob/main/README.de.md" title="ThreadDesk"><img src="assets/readme/normalized/ThreadDesk-small.svg" alt="ThreadDesk" width="48" height="48"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/TollGate#readme" title="TollGate"><img src="assets/readme/normalized/TollGate-small.svg" alt="TollGate" width="48" height="48"></a>
+  <a href="https://github.com/landjunge/TollGate/blob/main/README.de.md" title="TollGate"><img src="assets/readme/normalized/TollGate-small.svg" alt="TollGate" width="48" height="48"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/AgentAuthority#readme" title="Agent Authority"><img src="assets/readme/normalized/Agent-Authority-small.svg" alt="Agent Authority" width="48" height="48"></a>
+  <a href="https://github.com/landjunge/AgentAuthority/blob/master/README.de.md" title="Agent Authority"><img src="assets/readme/normalized/Agent-Authority-small.svg" alt="Agent Authority" width="48" height="48"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/BlockDesign#readme" title="BlockDesign"><img src="assets/readme/normalized/BlockDesign-small.svg" alt="BlockDesign" width="48" height="48"></a>
+  <a href="https://github.com/landjunge/BlockDesign/blob/main/README.de.md" title="BlockDesign"><img src="assets/readme/normalized/BlockDesign-small.svg" alt="BlockDesign" width="48" height="48"></a>
   &nbsp;
   <a href="https://github.com/landjunge/KirOS/blob/main/README.de.md" title="KirOS"><img src="assets/readme/normalized/KirOS-small.svg" alt="KirOS" width="48" height="48"></a>
 </p>
@@ -42,6 +42,21 @@
 > herausgegebene Kopien nicht zurück.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
+<!-- family-discovery-v1 -->
+## Einstieg
+
+**Ein lokaler Passworttresor für heute. Freigaben pro KI-Auftrag sind das Ziel.**
+
+Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. Den lokalen Tresor und das automatische Ausfüllen im Browser kannst du heute ausprobieren. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
+
+Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
+
+[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+
+**Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/4AllPass/issues).
+
+**Erste Aufgaben zum Mitmachen:** [Ersten Testtresor anlegen](https://github.com/landjunge/4AllPass/issues/343) · [Neuinstallation und Updates trennen](https://github.com/landjunge/4AllPass/issues/344).
+
 ## Für Nutzer
 
 **4AllPass ist ein lokaler Tresor für Passwörter, Zugänge und Schlüssel.** Installiere die Desktop-App, lege einen Tresor mit eigenem Tresorpasswort an und entscheide, welche Zugangsdaten du aus dem Browser übernimmst.
@@ -59,6 +74,8 @@ und halten die zuletzt geprüften Medien bei einer unterbrochenen Aktualisierung
 
 ## Downloads
 
+**Private Testpakete:** Installierte Entwicklungsstände können aktueller sein als die öffentlichen Downloads. Private Pakete sind keine öffentlichen Releases.
+
 | Stand | Verfügbarkeit |
 | --- | --- |
 | **Veröffentlichte Vorabversion** | Die Schaltflächen oben zeigen verfügbare Installer je Plattform. [Releases und Prüfsummen](https://github.com/landjunge/4AllPass/releases) |
@@ -72,6 +89,10 @@ Die Paketprüfungen für RC3 belegten unter anderem Sidecar-Start und die vorges
 1. Lies bei einem Wechsel von einer älteren Vorabversion zuerst den Sicherheitshinweis oben. Lege vor der Aktualisierung eine verschlüsselte Sicherung an.
 2. Lade das passende Paket über die Schaltflächen oben oder über das Release und vergleiche die SHA-256-Prüfsumme. Nutze auf macOS das passende DMG, auf Windows das x64-Setup und unter Linux das x64-AppImage. Wenn macOS die ad-hoc signierte App beim ersten Öffnen trotz geprüfter Quelle und SHA-256-Prüfsumme blockiert, wähle für diese App unter **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**. [Apple-Anleitung](https://support.apple.com/en-us/102445)
 3. Öffne 4AllPass und lege einen lokalen Tresor an oder öffne deinen bestehenden Tresor. [Terminal-Installation und Aktualisierung](docs/install-terminal.md)
+
+Beim Serverwechsel meldet dich die App zuerst am bisherigen Server ab. Bei einer Sitzung ohne gespeicherte Serverzuordnung musst du dich erneut anmelden.
+
+Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Geräteentzug anhand eines lokalen Zwischenstands fortsetzen. Prüfe vorher die Geräte-ID. Beim Löschen der Browserdaten geht der Zwischenstand verloren.
 
 ## Dokumentation
 

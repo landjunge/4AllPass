@@ -67,8 +67,8 @@ export interface VaultLifecycleActions {
   restoreHeadRecovery(masterPassword: string, recovery: HeadRecovery): Promise<void>;
   unlockWithBiometrics(): Promise<DeviceUnlockMechanism>;
   lock(): void;
-  pullLocalIntoOpenVault(masterPassword: string): Promise<void>;
-  saveEntries(entries: VaultEntry[]): Promise<void>;
+  pullLocalIntoOpenVault(masterPassword: string, sourceId: string): Promise<void>;
+  saveEntries(entries: VaultEntry[], expected?: UnlockedVault): Promise<void>;
   migrateLegacyVault(): Promise<LegacyMigrationOutcome>;
   restoreSingleEntry(
     vault: UnlockedVault,
@@ -301,22 +301,29 @@ export function useVaultLifecycle(options: UseVaultLifecycleOptions): VaultLifec
     });
   }, [activeVaultId, adoptUnlocked, options]);
 
-  const pullLocalIntoOpenVault = useCallback(async (masterPassword: string) => {
+  const pullLocalIntoOpenVault = useCallback(async (masterPassword: string, sourceId: string) => {
     const current = vaultRef.current;
     if (!current) throw feedbackError("vault_locked");
     const keepId = current.vaultId;
     const liveness = captureLiveness(current);
     await options.runWithStatus(async () => {
-      const next = await pullLocalEntries({ current, masterPassword, liveness });
+      const next = await pullLocalEntries({
+        current, masterPassword, liveness, sourceId,
+        // Ownership already changed, even if the source password is later rejected.
+        onAdopted(list) {
+          setVaults(list);
+          options.updateLocalStore({ hasLocalVault: false, localEntries: 0, hasOtherAccounts: true, localVaultId: null });
+        },
+      });
       adoptIfLive(liveness, next);
       writeActiveVaultId(keepId);
       setActiveVaultId(keepId);
-      options.updateLocalStore({ hasLocalVault: false, localEntries: 0, hasOtherAccounts: true, localVaultId: null });
     }, "entries_imported");
   }, [adoptIfLive, captureLiveness, options]);
 
-  const saveEntries = useCallback(async (entries: VaultEntry[]) => {
+  const saveEntries = useCallback(async (entries: VaultEntry[], expected?: UnlockedVault) => {
     const current = vaultRef.current;
+    if (expected && expected !== current) throw feedbackError("vault_locked");
     if (!current) throw feedbackError("vault_locked");
     const liveness = captureLiveness(current);
     await options.runWithStatus(async () => {

@@ -19,18 +19,8 @@
  * keeps the previous (pre-rotation) key value reachable under "Frühere
  * Stände" (`VaultHistoryPanel`) — no separate history mechanism needed.
  */
-import { isCheckableProviderId, suggestCheckableProvider, type CheckableProviderId } from "./provider-key-check.ts";
-import type { KeyCreateProviderId } from "./provider-key-create.ts";
+import { isKeyCreateProviderId, KEY_CREATE_PROVIDERS, type KeyCreateProviderId } from "./provider-key-create.ts";
 import type { VaultEntry } from "../types/vault.ts";
-
-// `CheckableProviderId` (#277) and `KeyCreateProviderId` (#278) are the same
-// three literal ids today, and adding a provider to one always means adding
-// it to the other (see provider-key-create.ts's module doc). This is the one
-// place that leans on that equivalence, so a future divergence breaks here
-// instead of silently mismatching copy.
-function assertSharedProviderIds(id: CheckableProviderId): KeyCreateProviderId {
-  return id;
-}
 
 /**
  * Which provider, if any, the automated "open the provider's page + capture
@@ -40,12 +30,12 @@ function assertSharedProviderIds(id: CheckableProviderId): KeyCreateProviderId {
  * manual checklist (no page-open button, no clipboard capture).
  */
 export function rotatableProviderFor(providerText: string): KeyCreateProviderId | null {
-  const id = suggestCheckableProvider(providerText);
-  return id ? assertSharedProviderIds(id) : null;
+  const text = providerText.trim().toLowerCase();
+  return KEY_CREATE_PROVIDERS.find(({ id, name }) => id === text || name.toLowerCase() === text)?.id ?? null;
 }
 
 export function isRotatableProviderId(value: string): value is KeyCreateProviderId {
-  return isCheckableProviderId(value);
+  return isKeyCreateProviderId(value);
 }
 
 /**

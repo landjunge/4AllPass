@@ -14,9 +14,13 @@ Sidecar: `npm run sidecar` → `scripts/package-sidecar.py` (PyInstaller **on th
 
 | OS | Artefakt | Data dir |
 |---|---|---|
-| macOS | `4AllPass.dmg` | `~/Library/Application Support/4AllPass/` |
+| macOS | `4AllPass.dmg` | `~/Library/Application Support/KiraBridge Family/4AllPass/` |
 | Windows | `4AllPass-Setup.exe` (NSIS, current user) | `%APPDATA%\4AllPass\` |
 | Linux | `.AppImage` | `~/.local/share/4allpass/` |
+
+An existing macOS profile in `~/Library/Application Support/4AllPass/` keeps its
+database and local identity in that directory. Fresh profiles use the Family
+directory. An explicit `FOURALLPASS_DATA_DIR` takes precedence in both cases.
 
 Downloads: [GitHub Releases](https://github.com/landjunge/4AllPass/releases) (tag `v*` → CI attaches DMG / NSIS / AppImage as a **prerelease**). Ad-hoc until GitHub secrets in [`distribution.md`](distribution.md) are set; then CI notarizes macOS and Authenticode-signs Windows. Not a store listing. Local Intel DMG: `src-tauri/target/release/bundle/dmg/`.
 

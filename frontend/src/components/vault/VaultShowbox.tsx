@@ -18,11 +18,20 @@ function settingEnabled(key: string): boolean {
 }
 
 /** Each new `reveal` value brings the normal view back in front of the Showbox. */
-export function VaultShowbox({ side, reveal = 0, children }: { side: Side; reveal?: number; children: ReactNode }): ReactNode {
+type ShowboxProps = { side: Side; reveal?: number; children?: ReactNode };
+export function VaultShowbox(props: ShowboxProps): ReactNode {
+  // Mac already owns two players in its outer shell, even while locked.
+  if (props.children !== undefined && "__TAURI_INTERNALS__" in window && /Mac/.test(navigator.platform)) return props.children;
+  return <Player {...props} />;
+}
+
+function Player({ side, reveal = 0, children }: ShowboxProps): ReactNode {
+  const panel = children === undefined;
   const { lang, t } = useCopy();
   const storageKey = `4allpass.showbox.${side}.enabled`;
   const [enabled, setEnabled] = useState(() => settingEnabled(storageKey));
   const [showing, setShowing] = useState(() => {
+    if (panel) return enabled;
     try { return enabled && !reveal && !localStorage.getItem("family.story.v1.4allpass.seen"); }
     catch { return false; }
   });
@@ -50,7 +59,7 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
     let mounted: ShowboxController;
     // News and help ship with the app; the vault's network boundary stays as it is (ADR-017).
     const family = mountFamilyShowbox(host.current, {
-      onChapter: () => { if (!latestReveal.current) setShowing(true); },
+      onChapter: () => { if (!panel && !latestReveal.current) setShowing(true); },
       app: "4allpass", side, relay: relayUrl(), locale: lang, assetBase: new URL("/showbox/", window.location.origin).href, weather: false,
       mountProgram: (container, programOpen) => {
         mounted = mountShowbox(container, {
@@ -81,7 +90,7 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
   function changeEnabled(on: boolean) {
     try { localStorage.setItem(storageKey, String(on)); }
     catch { /* The preference remains usable for the current window. */ }
-    if (!on) setShowing(false);
+    if (!on || panel) setShowing(on);
     setEnabled(on);
   }
 
@@ -103,6 +112,14 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
 
   return (
     <>
+      {panel ? <div className="vault-showbox-tabs" role="group" aria-label={label}>
+        <button type="button" className="secondary" disabled={!enabled} aria-pressed={showing}
+          aria-controls={prefix+"-media"} onClick={() => setShowing(true)}>Showbox</button>
+        <button type="button" className="secondary" aria-pressed={!showing}
+          aria-controls={prefix+"-settings"} onClick={() => setShowing(false)}>
+          {t({de:"Anzeige", en:"Display"})}
+        </button>
+      </div> : <>
       {enabled ? (
         <div className="vault-showbox-tabs" role="tablist" aria-label={label} onKeyDown={navigate}>
           <button type="button" className="secondary" id={`${prefix}-normal-tab`} ref={normalTab} role="tab" aria-selected={!showing} aria-controls={`${prefix}-normal`} tabIndex={showing ? -1 : 0} onClick={() => setShowing(false)}>{normalLabel}</button>
@@ -110,13 +127,14 @@ export function VaultShowbox({ side, reveal = 0, children }: { side: Side; revea
         </div>
       ) : null}
       <div id={`${prefix}-normal`} className="vault-showbox-normal" role={enabled ? "tabpanel" : undefined} aria-labelledby={enabled ? `${prefix}-normal-tab` : undefined} hidden={showing}>{children}</div>
+      </>}
       {enabled ? (
-        <div id={`${prefix}-media`} className="vault-showbox-media" role="tabpanel" aria-labelledby={`${prefix}-media-tab`} hidden={!showing}>
+        <div id={`${prefix}-media`} className="vault-showbox-media" role={panel ? "region" : "tabpanel"} aria-label={panel ? label : undefined} aria-labelledby={panel ? undefined : prefix+"-media-tab"} hidden={!showing}>
           <div ref={host} />
         </div>
       ) : null}
-      <details className="vault-showbox-preferences" ref={preferences} onFocus={() => void controller.current?.refresh()}>
-        <summary>{t({ de: `Anzeige ${label}`, en: `${label} settings` })}</summary>
+      <details id={prefix+"-settings"} open={panel ? true : undefined} hidden={panel && showing} className="vault-showbox-preferences" ref={preferences} onFocus={() => void controller.current?.refresh()}>
+        <summary hidden={panel}>{t({ de: `Anzeige ${label}`, en: `${label} settings` })}</summary>
         <label className="vault-showbox-toggle">
           <input type="checkbox" checked={enabled} onChange={(event) => changeEnabled(event.currentTarget.checked)} />
           {t({ de: `${label} anzeigen`, en: `Show ${label}` })}

@@ -6,23 +6,17 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 
 | Area | Owner and behavior |
 | --- | --- |
-| Native Desk | Tauri owns the resizable `main` window (1120 × 780 logical pixels initially, minimum 800 × 560) and hosts the React UI. The packaged window loads the bundled frontend. The loopback sidecar is a development/backend entry point. [Tauri configuration](../src-tauri/tauri.conf.json) |
-| Family header | The packaged app reads its version using Tauri getVersion and displays it 1 px below the wordmark, left aligned at 11 px. The Magnet icon stays centered independently of this label. React owns the 4AllPass wordmark, five centered family targets plus the KirOS icon and a six-name row ([family names](../frontend/src/lib/family-names.ts), design d08b73529010, #810; KirOS is switchable once it is registered with the window broker; until then the broker reports a failed switch), the DE/EN control and the session controls. The family header has a 64 CSS px minimum and each product target is 44 × 44 CSS px. Below 761 px the utility controls wrap onto a separate row. Vault lock state uses a colored dot with localized text. Lock appears in the unlocked state and sign-out is available for a non-local account. The native family-switch command accepts a catalog ID. [App](../frontend/src/App.tsx) · [Desk styles](../frontend/src/desktop.css) · [Family assets](../frontend/public/networkpunkt/networkpunkt-appbar.css) · [Native switch](../src-tauri/src/family_switch.rs) |
+| Native Desk | Tauri owns the resizable `main` window (1256 × 780 on macOS, 1120 × 780 elsewhere, minimum 820 × 640) and hosts the React UI. The packaged window loads the bundled frontend. The loopback sidecar is a development/backend entry point. [Tauri configuration](../src-tauri/tauri.conf.json) |
+| Family header | The packaged app reads its version using Tauri getVersion and displays it 1 px below the wordmark, left aligned at 11 px. The Magnet icon stays centered independently of this label. On macOS, a draggable title bar centers Magnet alone. The 100 px header contains a 28 px 4AllPass wordmark, six centered 44 px product icons and six 110 × 25 px name buttons with 4 px gaps. Each icon and name opens the same catalog target via native Launch Services. Selecting 4AllPass returns focus to the workspace. A failed or uncertain switch reports a localized message with no retry. The language switch, accessible lock status, Lock action and sign-out stay in the workspace. [App](../frontend/src/App.tsx) · [Family controls](../frontend/src/components/FamilyProductHeader.tsx) |
+| Side panels | [FamilyPanels](../frontend/src/components/FamilyPanels.tsx) owns the two public macOS Showboxes. Each side reserves 292 px plus a divider. Below 1256 px one side fits, below 963 px both fold. Wider layouts restore the user's selection. The center retains 670 px. Selected product, sidebar and tab controls use a #62d6d3 border, tinted surface and heavier type. Each panel separates playback from campaign preferences. Only public channel IDs reach the player, independently of account and lock state. |
 | Startup and vault | `App` renders loading, account, create/restore, unlock, or the unlocked vault according to application state. The unlocked workspace opens on Tresor/Vault. Vault, Browser, Access, and Settings are React state in the same document. Browser import and first-run onboarding use the existing vault flow. [App](../frontend/src/App.tsx) · [Vault page](../frontend/src/pages/VaultPage.tsx) · [Vault state](../frontend/src/hooks/vault/useVaultState.ts) |
-| List and detail | The list owns sticky search and filters. The editor shows the current draft or the empty-state actions. From 1080 CSS px the list fills the center and the editor sits in a separate right-hand surface. From 821 through 1079 px the list is 360 px and the editor takes the remaining width. At ≤820 px the editor moves below the list and its divider disappears. [Vault page](../frontend/src/pages/VaultPage.tsx) · [Desk styles](../frontend/src/desktop.css) · [Base styles](../frontend/src/styles.css) |
+| List and detail | The list owns sticky search and filters. The editor shows the current draft or the empty-state actions. From 1080 CSS px of workspace width the list fills the center and the editor sits in a separate right-hand surface. From 821 through 1079 px the list is 360 px and the editor takes the remaining width. At ≤820 px the editor moves below the list and its divider disappears. [Vault page](../frontend/src/pages/VaultPage.tsx) · [Desk styles](../frontend/src/desktop.css) · [Base styles](../frontend/src/styles.css) |
 
 ## Current controls and focus
 
-The entry list and the detail column each have an optional Showbox. The
-normal tab opens first. A checkbox in each column's display settings hides
-its Showbox and brings back the normal view. Arrow keys, Home and End switch
-tabs. The four player buttons, campaign selection and ZIP import use the same
-bundled module in the browser and Mac window. The two sides save choices and
-media separately. Locked and first-run views contain no Showbox.
-
 | Role | Size, selection and behavior |
 | --- | --- |
-| Main navigation | Four HTML buttons in a labelled navigation region. The active destination exposes `aria-current="page"`. From 1080 CSS px the navigation is a 176 px left rail with a visible active row. Below 1080 px it is a horizontal strip with a 2 px underline for the active destination and horizontal scrolling at narrow widths. [Vault tabs](../frontend/src/components/vault/VaultTabs.tsx) · [Desk styles](../frontend/src/desktop.css) |
+| Main navigation | Four HTML buttons in a labelled navigation region. The active destination exposes `aria-current="page"`. Native identifiers name the four buttons. A labelled content region identifies the section that is open. From 1080 CSS px of workspace width the navigation is a 176 px left rail with a visible active row. Below 1080 px it is a horizontal strip with a 2 px underline for the active destination and horizontal scrolling at narrow widths. [Vault tabs](../frontend/src/components/vault/VaultTabs.tsx) · [Desk styles](../frontend/src/desktop.css) |
 | Search, add, import and filters | Labelled search input, primary Add button, disclosure for other entry types, labelled file input and filter buttons with `aria-pressed`. Filters and search retain separate empty states. [Search and filters](../frontend/src/components/vault/VaultSearchAndFilters.tsx) · [Vault list](../frontend/src/components/vault/VaultList.tsx) |
 | Entry selection and favorite | Each row has a selection button and a separate favorite toggle. Each exposes its own state via `aria-pressed`. Selecting an entry opens the editor and marks the row. At ≤820 px activation moves focus to the labelled details region and Cancel returns focus to the originating row. At wider sizes the row retains keyboard focus. [Vault page](../frontend/src/pages/VaultPage.tsx) · [Vault list](../frontend/src/components/vault/VaultList.tsx) · [Base styles](../frontend/src/styles.css) |
 | Editor | Masked secret inputs, explicit reveal and copy controls, primary Save, Cancel and a separate destructive action. Keep the field-specific labels, feedback and existing lock/recovery boundaries when moving controls. [Editor](../frontend/src/components/vault/VaultEntryForm.tsx) · [Security boundary](security-boundary.md) |
@@ -59,9 +53,12 @@ writers serialized by a flock on `state.lock`, atomic replace. `src-tauri/src/ma
 start (adopts the frame when family peers run), publishes own moves after a 33 ms settle while
 focused, follows foreign changes (250 ms), ignores minimized/full-screen windows and frames on
 vanished monitors, and keeps at least 820×640 outer (`tauri.conf.json` minWidth/minHeight). The
-green toggle (centered in its own row) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
+green toggle (`MagnetToggle`, centered in the window bar) exists only in the packaged app; `magnet_state` and `magnet_toggle` are
 commands of the main window only. Default: on. Tested by Rust tests of the store, coordinates and
-concurrency; the on-screen behaviour is accepted by the owner.
+concurrency; native interaction requires separate verification.
+
+### V0, V3, V4, V7 · Desktop 20 December 2026
+Mac title bar hosts both Showbox controls via a portal on the right, independently of the centered Magnet. V3 offers vault cards with the creation date, short ID, selection mark and stable Family color (UTF-8 vault:<id>, FNV-1a 32, modulo eight). Changing selection remounts Unlock and clears the password. A signed-in account can add a vault here through V2 and the existing recovery kit. Local-only mode retains one vault. V4 repeats the selected badge. Lock before switching. V7 General contains a collapsed transfer form. A local adoption moves all local vaults before password validation. Only the displayed source may be copied. An account with multiple vaults chooses the source explicitly. Closing the form clears the password. No transfer prompt in the global header.
 
 ### V7 · Storage server
 
@@ -76,9 +73,28 @@ After restart the existing device banner identifies the pending target. No autom
 
 ### Showbox Family program
 
-Each vault Showbox has the tabs Program (campaign player), Films (bundled canvas demos in random order,
+On macOS two public side panels can run before unlock. The center never mounts a second
+pair. In the browser the unlocked list and details each have a Showbox tab. Arrow keys,
+Home and End change the outer tabs. On first visit the paired Story may open automatically.
+Locking unmounts both embedded players. Media and preferences are stored per side.
+
+
+Each vault Showbox has the tabs Story, Program (campaign player), Films (bundled canvas demos in random order,
 one a minute, general ones and those about 4AllPass, paused under reduced motion and while hidden), Help (searchable list and pointing mode), News (dated,
 with source) and Extras (clock, local MP3). Films, help and news are static files of the app; this adds no
 network destination. Pointing mode compares control labels locally and sends nothing.
-Selecting an entry or starting a new one switches the right side from the Showbox back to Details.
+In the embedded layout, selecting an entry or starting a new one switches the right side from the Showbox back to Details.
 Campaigns are requested only while Program is on screen or the campaign settings have focus.
+
+### Owner key checks
+
+After a valid OpenRouter check the owner can expand the TollGate account reference. Changing the vault or revision discards the check panel state.
+
+On macOS the unlocked Security settings provide an explicit OpenCode 2 import for OpenRouter. It adds one API entry after validation and leaves duplicates untouched.
+
+### KirOS daily catalog review (desktop source)
+Security → check an OpenRouter entry → expand the TollGate reference. On macOS an explicit
+button enables one catalog review per Berlin calendar day for the current unlocked snapshot.
+The status above the workspace pauses future orders from any vault tab. It distinguishes
+waiting, confirmed settlement with reply, and unconfirmed or unavailable execution.
+Lock, vault changes and app restart cancel the selection. Already dispatched work can incur costs.

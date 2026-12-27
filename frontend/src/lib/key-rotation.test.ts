@@ -20,6 +20,7 @@ test("rotatableProviderFor matches an exact provider id or display name, never a
   assert.equal(rotatableProviderFor("openai"), "openai");
   assert.equal(rotatableProviderFor("  Stripe  "), "stripe");
   assert.equal(rotatableProviderFor("GitHub Enterprise"), null);
+  assert.equal(rotatableProviderFor("OpenRouter"), null);
   assert.equal(rotatableProviderFor("DeepSeek"), null);
   assert.equal(rotatableProviderFor(""), null);
 });
@@ -28,6 +29,7 @@ test("isRotatableProviderId accepts only the ids the clipboard-capture flow also
   assert.ok(isRotatableProviderId("github"));
   assert.ok(isRotatableProviderId("openai"));
   assert.ok(isRotatableProviderId("stripe"));
+  assert.equal(isRotatableProviderId("openrouter"), false);
   assert.equal(isRotatableProviderId("deepseek"), false);
 });
 

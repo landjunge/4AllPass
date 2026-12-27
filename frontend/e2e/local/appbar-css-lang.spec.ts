@@ -76,10 +76,18 @@ test("appbar CSS is applied and <html lang> follows DE/EN without vault clipping
     await expect(hero).toBeVisible();
     const header = page.locator(".app > header");
     await expect(header).toHaveCSS("min-height", "64px");
-    const products = await header.locator(".np-appbar").boundingBox();
+    // The shared five-product bar and the KirOS button form one centered group.
+    await expect(header.locator(".family-icons button")).toHaveCount(6);
+    const products = await header.locator(".family-icons").boundingBox();
+    if (process.env.UI_EVIDENCE) {
+      await page.screenshot({ path: `${process.env.UI_EVIDENCE}/web-${width}.png` });
+    }
     expect(products).not.toBeNull();
     expect(Math.abs(products!.x + products!.width / 2 - width / 2)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    const tabs = page.locator(".vault-desk .vault-showbox-tabs button:first-child");
+    await expect(tabs).toHaveCount(2);
+    expect((await tabs.last().boundingBox())!.height).toEqual((await tabs.first().boundingBox())!.height);
     const box = await hero.boundingBox();
     expect(box, `vault-hero box at ${width}`).not.toBeNull();
     // Right edge stays inside the viewport; no clipping to zero height.
@@ -96,4 +104,36 @@ test("appbar CSS is applied and <html lang> follows DE/EN without vault clipping
   expect(search?.width).toBeGreaterThan(700);
   expect(add!.y - (search!.y + search!.height)).toBeLessThanOrEqual(12);
   await page.screenshot({ path: test.info().outputPath("appbar-800.png") });
+  for (const width of [800, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    const header = page.locator(".app > header");
+    const brand = (await header.locator(".brand").boundingBox())!;
+    const session = (await header.locator(".header-utilities").boundingBox())!;
+    expect(brand.x + brand.width).toBeLessThanOrEqual(session.x);
+    const icons = (await header.locator(".family-icons").boundingBox())!;
+    expect(Math.abs(icons.x + icons.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    expect(await header.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    if (process.env.UI_EVIDENCE) await page.screenshot({ path: `${process.env.UI_EVIDENCE}/web-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1360, height: 780 });
+  for (const [section, destination] of [
+    ["browser", "browser-area"], ["access", "access-security-status"],
+    ["settings", "tab-security"], ["security", "settings-security"], ["trash", "settings-trash"],
+    ["entries", "new-entry"],
+  ]) {
+    const control = page.getByTestId("tab-" + section);
+    if (section === "security" || section === "entries") await control.press("Enter");
+    else await control.click();
+    await expect(page.getByTestId(destination)).toBeVisible();
+    if (section === "security") {
+      await expect(page.getByTestId("key-check-empty")).toBeVisible();
+      await expect(page.getByTestId("settings-tollgate")).toBeVisible();
+    }
+    if (section === "security" && process.env.UI_EVIDENCE) {
+      await page.screenshot({ path: `${process.env.UI_EVIDENCE}/security.png` });
+      await page.getByTestId("settings-key-check").scrollIntoViewIfNeeded();
+      await page.getByTestId("settings-tollgate").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${process.env.UI_EVIDENCE}/key-check.png` });
+    }
+  }
 });

@@ -10,17 +10,14 @@
 import type { Translate } from "../types/vault.ts";
 import type { ProviderKeyExpiry } from "./key-expiry.ts";
 
-/** Exactly the providers `packages/providers` already lists with an "api"
- * credential kind in this codebase, and that have one documented, free,
- * read-only endpoint this module can tell "valid" from "not valid" for
- * without guessing. Cloudflare has that credential kind too but two
- * incompatible key shapes (scoped Token vs. legacy Global Key + email) and
- * no single endpoint that works for both — left out on purpose, not an
- * oversight. Adding a provider here always means adding its adapter in
- * `provider_key_check.rs` first. */
+/** Check-only providers have a documented, read-only status endpoint.
+ * This list is independent of creation, clipboard capture and autofill.
+ * Cloudflare has two incompatible key shapes with no common endpoint.
+ * Add a native adapter in `provider_key_check.rs` before listing a provider. */
 export const CHECKABLE_PROVIDERS = [
   { id: "github", name: "GitHub" },
   { id: "openai", name: "OpenAI" },
+  { id: "openrouter", name: "OpenRouter" },
   { id: "stripe", name: "Stripe" },
 ] as const;
 
@@ -136,4 +133,15 @@ export function statusHint(status: ProviderKeyCheckStatus, t: Translate): string
     default:
       return "";
   }
+}
+
+/** Public, versioned account selector. This never authenticates a caller or contains key material. */
+export async function openRouterAccountRef(
+  vaultId: string, revision: number, entryId: string, status: ProviderKeyCheckStatus, provider: string,
+): Promise<string | undefined> {
+  if (status !== "valid" || provider !== "openrouter" || !vaultId || !entryId ||
+      !Number.isSafeInteger(revision) || revision < 1) return undefined;
+  const bytes = new TextEncoder().encode(JSON.stringify(["openrouter-v1", vaultId, revision, entryId]));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "4allpass:" + Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

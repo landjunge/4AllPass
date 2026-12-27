@@ -1,3 +1,5 @@
+#[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
+mod family_owner;
 use std::{sync::Mutex, time::Duration};
 
 use tauri::{Manager, RunEvent, WindowEvent};
@@ -6,13 +8,29 @@ mod browser_passwords;
 mod browsers;
 mod core_bind;
 mod family_switch;
+#[cfg(target_os = "macos")]
 mod magnet;
+#[cfg(not(target_os = "macos"))]
+mod magnet {
+    // Keep the command contract stable without touching the macOS shared frame.
+    #[tauri::command]
+    pub fn magnet_state() -> Result<bool, String> {
+        Err("magnet_unavailable".into())
+    }
+
+    #[tauri::command]
+    pub fn magnet_toggle() -> Result<bool, String> {
+        Err("magnet_unavailable".into())
+    }
+}
 mod firefox_logins;
 mod loopback;
 mod process;
 mod process_inspect;
 mod prompts;
 mod provider_key_check;
+mod opencode_import;
+mod kiros_broker;
 mod provider_key_create;
 mod secret_fs;
 mod sidecar_http;
@@ -20,6 +38,11 @@ mod sidecar_target;
 mod sleep;
 mod tollgate_link;
 mod tray;
+#[cfg(all(
+    target_os = "macos",
+    not(any(feature = "native-acl-probe", feature = "native-normal-journey-probe"))
+))]
+mod work_downloads;
 
 use loopback::{prepare_loopback_core, wait_our_core};
 use process::{kill_core, spawn_core, CoreProcess};
@@ -81,6 +104,18 @@ pub fn run() {
 pub fn run() {
     #[cfg(feature = "native-normal-journey-probe")]
     native_normal_journey_probe::assert_initialized();
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    #[cfg(all(target_os = "macos", not(feature = "native-normal-journey-probe")))]
+    if let Some(window) = context
+        .config_mut()
+        .app
+        .windows
+        .iter_mut()
+        .find(|window| window.label == "main")
+    {
+        window.create = false;
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
@@ -91,6 +126,14 @@ pub fn run() {
         .manage(PromptState(Mutex::new(None)))
         .invoke_handler(app_command_handler())
         .setup(|app| {
+            #[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
+            let owner = {
+                let folder = app.path().data_dir()?.join("KiraBridge Family/4AllPass");
+                let Some(owner) = family_owner::claim(&folder)? else {
+                    std::process::exit(0);
+                };
+                owner
+            };
             if start_hidden() {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
@@ -111,6 +154,8 @@ pub fn run() {
                 kill_core(&app.handle());
                 std::process::exit(1);
             }
+            #[cfg(all(target_os = "macos", not(feature = "native-normal-journey-probe")))]
+            work_downloads::create_main(app, start_hidden())?;
             if !start_hidden() {
                 #[cfg(feature = "native-normal-journey-probe")]
                 native_normal_journey_probe::attach(app, child_pid)?;
@@ -120,19 +165,28 @@ pub fn run() {
             // to the sidecar origin — that would grant Tauri IPC to whoever
             // holds port 8788.
             tray::install(app)?;
+            #[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
+            {
+                let handle = app.handle().clone();
+                owner.listen(move || show_main(&handle))?;
+            }
             watch_desktop_lock(app.handle().clone());
             // Magnet mode: shared family window frame (work plan 7bb627e45ec3, design d08b73529010).
-            let magnet = magnet::host::manage(
-                app.handle(),
-                magnet::Store::standard(&app.path().home_dir().map_err(|err| err.to_string())?),
-                "4AllPass",
-            );
-            if let Some(window) = app.get_webview_window("main") {
-                magnet.start(window);
+            #[cfg(target_os = "macos")]
+            {
+                let magnet = magnet::host::manage(
+                    app.handle(),
+                    magnet::Store::standard(&app.path().home_dir().map_err(|err| err.to_string())?),
+                    "4AllPass",
+                );
+                if let Some(window) = app.get_webview_window("main") {
+                    magnet.start(window);
+                }
             }
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
             if let WindowEvent::Moved(_) | WindowEvent::Resized(_) = event {
                 if window.label() == "main" {
                     if let Some(magnet) = window.app_handle().try_state::<std::sync::Arc<magnet::host::Magnet>>() {
@@ -148,7 +202,7 @@ pub fn run() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building 4AllPass");
 
     app.run(|app, event| match event {

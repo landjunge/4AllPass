@@ -82,6 +82,8 @@ und halten die zuletzt geprüften Medien bei einer unterbrochenen Aktualisierung
 - **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)
 - **Speicher selbst wählen.** Der Tresor kann lokal bleiben. Verschlüsselte Synchronisierung ist optional und setzt eine eigene Einrichtung voraus. Ein gehosteter Dienst wird derzeit nicht angeboten.
 
+Unter macOS speichert die Desktop-App verschlüsselte Backups und Freigabedateien in `~/Documents/KiraBridge Family/4AllPass/`. Das Recovery-Kit nutzt weiterhin den normalen Downloadweg.
+
 ## Downloads
 
 **Private Testpakete:** Installierte Entwicklungsstände können aktueller sein als die öffentlichen Downloads. Private Pakete sind keine öffentlichen Releases.
@@ -110,6 +112,12 @@ Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Gerätee
 - [Autofill](docs/autofill-extension.md) · [Wiederherstellung](docs/recovery.md) · [Optionale Synchronisierung](docs/browser-sync.md)
 - [Technischer Einstieg](docs/README.md) · [Sicherheitsprobleme melden](SECURITY.md) · [Fehler melden](https://github.com/landjunge/4AllPass/issues)
 - [Technische Details und Projektverlauf](docs/README-REFERENCE-20261130.md#für-entwickler)
+
+### Fenstersteuerung für macOS in diesem Quellstand
+
+In der Kopfzeile wechseln Symbol und Name zur jeweiligen App. Auf dem Mac öffnet Launch Services die installierte App. Wenn der Wechsel fehlschlägt, zeigt 4AllPass einen Hinweis und wiederholt den Versuch nicht automatisch. Mit dem Magneten in der Titelleiste bewegst du die Familienfenster gemeinsam oder einzeln. Die beiden Showboxen lassen sich auch bei gesperrtem Tresor einblenden. Sie zeigen ausschließlich öffentliche Inhalte.
+
+Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Für den verlinkten Intel-Download (`0.1.2-rc.3`) sind die Bedienelemente nicht bestätigt.
 
 4AllPass gehört zur Netzwerkpunkt-Werkzeugfamilie. Sprachsteuerung über KiraBridge ändert die Sicherheitsgrenzen des Tresors nicht. [Produktseite](https://4allpass.netzwerkpunkt.de/)
 

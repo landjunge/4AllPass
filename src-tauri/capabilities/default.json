@@ -7,6 +7,8 @@
   ],
   "permissions": [
     "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
     "notification:default",
     "core:event:default",
     "autostart:allow-enable",
@@ -25,6 +27,9 @@
     "allow-open-autofill-demo",
     "allow-import-browser-logins",
     "allow-check-provider-keys",
+    "allow-import-opencode-openrouter",
+    "allow-kiros-offer",
+    "allow-kiros-finish",
     "allow-open-provider-key-page",
     "allow-open-tollgate-dashboard"
   ]

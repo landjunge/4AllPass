@@ -6,26 +6,28 @@ const SECRET = "desk-secret-must-not-appear";
 test("vault desk: empty CTA, add login, row has no password, star favorites", async ({ page }) => {
   await page.goto("/");
   await reachUnlockedLocalApp(page);
+  // A fresh browser opens the paired Story. Select the list as a user would.
+  await page.locator("#vault-showbox-links-normal-tab").click();
 
   const empty = page.getByTestId("vault-empty");
   if (await empty.isVisible().catch(() => false)) {
     await expect(empty).toBeVisible();
   }
   await page.getByTestId("new-entry").click();
-  await clickAndType(page, page.getByTestId("entry-title"), "desk.example");
+  await clickAndType(page, page.getByTestId("entry-title"), "favorite.example");
   await clickAndType(page, page.getByTestId("entry-username"), "ada");
   await clickAndType(page, page.getByTestId("entry-password"), SECRET);
   await page.getByTestId("save-entry").click();
 
-  const row = page.getByRole("button", { name: /desk\.example/ });
+  const row = page.getByRole("button", { name: /favorite\.example/ });
   await expect(row).toBeVisible();
-  await expect(page.getByTestId("entry-title")).toHaveValue("desk.example");
+  await expect(page.getByTestId("entry-title")).toHaveValue("favorite.example");
   await expect(page.getByTestId("entry-username")).toHaveValue("ada");
   await expect(row.locator("..")).toHaveClass(/\bactive\b/);
   await expect(row).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("body")).not.toContainText(SECRET);
 
-  const star = page.getByRole("button", { name: /Favorit|Favorite/ }).first();
+  const star = row.locator("..").getByRole("button", { name: /^(Favorit|Favorite)$/ });
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: /Favoriten|Favorites/ })).toBeVisible();
@@ -42,6 +44,8 @@ test("vault desk: empty CTA, add login, row has no password, star favorites", as
 test("cleanup preview survives language changes and refreshes after a synthetic edit", async ({ page }) => {
   await page.goto("/");
   await reachUnlockedLocalApp(page);
+  // A fresh browser opens the paired Story. Select the list as a user would.
+  await page.locator("#vault-showbox-links-normal-tab").click();
   for (const title of ["Cleanup fixture north", "Cleanup fixture south"]) {
     await page.getByTestId("new-entry").click();
     await page.getByTestId("entry-title").fill(title);

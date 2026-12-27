@@ -653,6 +653,19 @@ machine requests are denied before a credential request can enter the queue
 
 ---
 
+### Desktop OpenRouter key check
+
+The native batch checker refuses a mismatch between the OpenRouter prefix
+and the selected provider before any network call. It never switches providers
+automatically. A prefix alone does not establish validity.
+
+After an explicit check in the unlocked desktop vault, the native client sends
+the selected key as a Bearer header to the [OpenRouter key endpoint](https://openrouter.ai/docs/api_reference/limits)
+using `GET https://openrouter.ai/api/v1/key`. Redirects are disabled. The check
+uses the HTTP status only and discards the body. A 200 confirms acceptance at
+that moment. It establishes no remaining credits, expiry, model access or
+budget authorization. The check does not create an agent grant.
+
 ## 7. Machine access: fail closed
 
 In this source, both the Python sidecar and Node development relay deny
@@ -762,3 +775,40 @@ Desktop storage remains persistent. This change does not erase historical copies
 ### Device revocation after restart
 
 Only after an acknowledged rotation does the client record the target device ID and pending phase. A digest partitions the local record by storage origin, account, vault and current device. It is not proof of identity. Recovery requires user interaction and a matching current server device record with no device envelope before any outstanding DELETE. Already revoked devices require readback only. No passwords, keys, or session data are journaled. Loss of local storage, a crash before the receipt is recorded, or an unconfirmed rotation requires separate reconciliation. Revocation does not erase existing copies.
+
+A successful owner-initiated OpenRouter check offers a TollGate account selector derived only from provider, vault ID, revision and entry ID. Its scope ends with the revision. It conveys no access, key material, budget or authority to call a model.
+
+### OpenCode 2 on macOS
+The owner can explicitly import the unique active OpenRouter key from the private local OpenCode database in Security settings. Only the main desktop window can invoke this fixed-source reader. The native check contacts OpenRouter directly and checks for rotation before returning the value to the local vault view. The ordinary encrypted save checks the original unlocked snapshot. Existing entries including trash are preserved. No clipboard or export file is involved. A successful status check alone does not grant model access.
+
+### Dedicated KirOS catalog review in macOS source
+The old HTTP broker and its pairing token still never release credentials. This separate
+main-window integration uses two native commands and private child pipes. Only the owner
+can select a validated OpenRouter entry from the unlocked snapshot. A native offer sends
+its public versioned reference to the embedded supervisor. The Debian KirOS process uses
+its own verified KiraBridge session on the configured SSH host. Its task is bound to the
+Berlin date, stable task ID, model and one of two fixed prompts about price differences.
+No arbitrary text, tools, URLs or provider selection come from the remote worker.
+
+The main webview checks the same unlocked object, selection and revision again before
+supplying the key to native code. An offer expires after 12 seconds and is consumed once.
+The embedded supervisor reserves 500 micro-USD in the existing TollGate workflow, verifies
+the project journal, and writes the dispatch request only from inside the real dispatch
+callback. Native code independently reconstructs the exact allowed request. Only native
+4AllPass contacts OpenRouter, with redirects disabled, no provider fallback, 128 completion
+tokens and fixed price ceilings. The reservation is an application control, not a provider
+billing guarantee. A dispatch already authorized can finish after lock or pause.
+
+Only selected answer, generation, model, token and cost fields return over the private
+pipe. Generation ID, model and cost must match the independent generation lookup.
+The journal rounds up to whole micro-USD. A missing receipt never authorizes replay.
+Inspect the local order directory and the original TollGate attempt after a failure.
+A missing final cost holds the reservation. Preserve the journal and reconcile manually.
+The remote worker receives the short answer and evidence only after settlement.
+The desktop stores neither a plaintext vault key nor an API credential in its job files.
+
+The owner controls the Mac runtime, Python environment, SSH configuration, TollGate
+source and journal. These are trusted local components. This does not isolate a malicious
+process with the same OS identity or debugging privileges. Only use a trusted owner host.
+No API keys in the gate configuration. See protected_executor/KIROS.md for prerequisites.
+An installed release without both native commands cannot use this connection.

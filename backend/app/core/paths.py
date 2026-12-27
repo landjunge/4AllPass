@@ -16,7 +16,12 @@ def default_data_dir() -> Path:
     if override:
         return Path(override).expanduser()
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "4AllPass"
+        support = Path.home() / "Library" / "Application Support"
+        legacy = support / "4AllPass"
+        # Keep an existing profile intact, including its database and local identity.
+        if os.path.lexists(legacy):
+            return legacy
+        return support / "KiraBridge Family" / "4AllPass"
     if sys.platform == "win32":
         base = os.environ.get("APPDATA")
         root = Path(base) if base else Path.home() / "AppData" / "Roaming"

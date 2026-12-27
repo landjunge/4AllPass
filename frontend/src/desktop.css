@@ -11,8 +11,65 @@ html, body { overflow: auto; }
 }
 .app > header .brand { width: 108px; justify-content: center; overflow: hidden; }
 .app > header .brand img { flex: none; }
+.family-window-bar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 36px;
+  background: var(--bg);
+}
+.family-window-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.family-window-title > .family-magnet-toggle { min-height: 28px; }
+@media (min-width: 761px) {
+  .app > .family-topbar {
+    display: block;
+    box-sizing: border-box;
+    min-height: 100px;
+    padding: 12px 16px 0;
+  }
+  .app > .family-topbar .brand {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    width: auto;
+    transform: translateY(-50%);
+  }
+  .family-topbar .brand img { height: 28px; }
+  .family-topbar .family-header-block { gap: 12px; }
+  .family-topbar .family-notice {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    max-width: calc(50% - 170px);
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+}
+.family-topbar .family-name-row button {
+  min-height: 25px;
+  overflow: hidden;
+  border-color: var(--np-control-border);
+  border-radius: 5px;
+  background: var(--np-hover);
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.family-topbar .family-name-row button[aria-current="page"] { border-color: var(--tool-accent); }
+.family-topbar .family-name-row button:hover { background: var(--np-control-border); }
 .header-utilities,
-.header-actions {
+.header-actions,
+.workspace-toolbar,
+.workspace-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -20,7 +77,19 @@ html, body { overflow: auto; }
   gap: var(--np-space-2);
   min-width: 0;
 }
-.header-account { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Blue from the dark 4AllPass wordmark, used only while moving through header controls. */
+.family-product-header { --np-focus: #6be4f2; }
+.header-utilities button:focus-visible {
+  outline-color: #6be4f2;
+  outline-color: color-mix(in srgb, #6be4f2 70%, var(--np-focus));
+}
+.workspace-toolbar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.header-account, .workspace-account { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock-indicator { display: inline-flex; align-items: center; gap: var(--np-space-2); color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
 .lock-indicator::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .lock-indicator[data-open="true"]::before { background: var(--ok); }
@@ -99,31 +168,159 @@ h2, h3 { font-size: var(--text-lg); }
 }
 @media (max-width: 430px) {
   .app > header { grid-template-columns: minmax(0, 1fr); }
-  .header-actions { justify-content: flex-start; }
+  .header-actions, .workspace-actions { justify-content: flex-start; }
 }
 @media (pointer: coarse) {
   button, input, select, textarea, .chip, .row-main { min-height: var(--control-touch); }
 }
 
-.app > header.family-topbar { padding-top: 36px; }
-.app > .family-topbar .brand { width: auto; justify-self: start; max-width: 100%; }
-@media (min-width: 761px) and (max-width: 1080px) {
-  .app > header.family-topbar { grid-template-columns: minmax(0, 1fr) auto; }
-  .family-topbar .family-header-block { grid-column: 1 / -1; grid-row: 2; }
+/* FamilyLayout, CompactActionButton and the two independent public players. */
+.family-mac .family-topbar { position: relative; height: 100px; }
+.family-mac .family-topbar .brand { top: 34px; }
+.family-mac .family-icons { height: 44px; }
+.family-mac .family-name-row { width: 680px; }
+.family-mac .family-topbar .family-notice { top: 34px; white-space: normal; font-size: 12px; }
+.family-mac :is(.family-name-row, .family-panel-buttons, .workspace-toolbar, .vault-showbox-tabs, .vault-primary-nav) button,
+.family-mac .family-magnet-toggle {
+  border-radius: 5px;
+  border: 1px solid #808996;
+  background: #25282e;
+  color: #edf0f4;
+  min-height: 28px;
+  line-height: 16px;
+  padding: 3px 8px;
+  font: 500 12px/16px -apple-system, system-ui, sans-serif;
+}
+.family-mac .family-magnet-toggle { padding: 0; }
+.family-mac .family-name-row button { min-height: 25px; padding: 0 3px; }
+.family-mac .family-name-row button[aria-current="page"] { border-color: var(--tool-accent); }
+.family-mac :is(.family-name-row, .family-panel-buttons, .workspace-toolbar, .vault-showbox-tabs, .vault-primary-nav) button:enabled:hover,
+.family-mac .family-magnet-toggle:hover { background: #353940; }
+.family-mac :is(.family-panel-buttons [aria-expanded=true], .vault-showbox-tabs [aria-pressed=true],
+  .lang-switch .is-current, .vault-primary-nav [aria-current=page]) { border-color: #62d6d3; }
+.family-mac .family-magnet-toggle[aria-pressed=true] { border-color: #4fe08e; color: #4fe08e; }
+.family-mac .lang-switch { padding: 0; gap: 4px; border: 0; }
+.family-split { flex: 1; display: flex; min-height: 0; }
+.family-side { flex: 0 0 293px; min-width: 0; padding: 12px 16px; overflow: auto; background: var(--bg-panel); }
+#family-links { border-right: 1px solid var(--line); }
+#family-rechts { border-left: 1px solid var(--line); }
+.family-side .vault-showbox-tabs { gap: 4px; }
+.family-side .vault-showbox-tabs button { flex: 1; }
+.family-side .vault-showbox-media { width: 100%; }
+.family-side .vault-showbox-preferences :is(input, select) { min-width: 0; }
+.family-side .showbox-button { min-height: 26px; }
+.family-center { display: flex; flex-direction: column; min-width: 0; flex: 1; container-type: inline-size; }
+.family-panel-buttons { display: flex; justify-content: space-between; padding: 12px 16px 0; }
+.family-panel-buttons button { display: inline-flex; gap: 6px; align-items: center; }
+.family-center main { padding: 12px 16px 16px; }
+.family-center .workspace-toolbar { padding-bottom: 12px; margin-bottom: 12px; }
+.family-center .centered { min-height: min(320px, 85%); }
+@container (max-width: 1079px) {
+  .vault-workspace { grid-template-columns: minmax(0, 1fr); }
+  .vault-workspace .vault-primary-nav {
+    flex-direction: row; flex-wrap: wrap; border-right: 0; position: static; gap: 4px; padding: 0;
+  }
+}
+@container (max-width: 820px) {
+  .vault-workspace .vault-desk { grid-template-columns: minmax(0, 1fr); }
+  .vault-workspace .vault-desk > .detail { border-left: 0; padding-left: 0; }
+}
+.family-mac .family-topbar .family-name-row button[aria-current="page"],
+.family-mac .family-panel-buttons button[aria-expanded="true"],
+.family-mac .vault-showbox-tabs button[aria-pressed="true"],
+.family-mac .vault-primary-nav button[aria-current="page"] {
+  border-color: #62d6d3;
+  color: #bafaf7;
+  background: #183f41;
+  font-weight: 600;
 }
 
-.family-topbar .brand { flex-direction: column; align-items: flex-start; gap: 1px; }
-.family-product-version { font: 400 11px/14px system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
-.family-topbar .brand strong {
+.family-mac .brand strong {
   font: 700 28px/1.1 -apple-system, system-ui, sans-serif;
   letter-spacing: -0.02em;
   color: #edf0f4;
 }
-.family-topbar .brand strong span { color: #62d6d3; }
-.family-topbar .family-magnet-toggle { min-height: 28px; border-radius: 5px; }
-@media (min-width: 1081px) {
-  .app > header.family-topbar { grid-template-columns: minmax(0, 1fr) 680px minmax(0, 1fr); align-items: start; padding-top: 48px; }
-  .family-topbar .family-header-block { gap: 12px; }
-  .family-topbar .family-name-row button { min-height: 25px; border-radius: 5px; }
+.family-mac .brand strong span { color: #62d6d3; }
+.family-mac .showbox-icon { width: 12px; height: 12px; }
+.family-mac .showbox-toolbar { padding-block-start: 4px; gap: 4px; }
+.family-mac .showbox-button { background: #25282e; border: 1px solid #808996; border-radius: 5px; }
+.family-mac .showbox-button:enabled:hover { background: #353940; }
+.family-mac .auth :is(input:not([type=checkbox],[type=radio]), select) {
+  min-height: 28px;
+  padding-block: 4px;
+  border-radius: 5px;
 }
+.family-mac .auth button:is(.primary, .secondary, .link) {
+  min-height: 28px;
+  padding-block: 4px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+.family-mac .auth .primary { background: #62d6d3; border-color: #62d6d3; color: #121316; }
+.family-mac .auth .primary:hover:enabled { background: #99eee9; border-color: #99eee9; }
+
+/* Keep panel controls together on the right, independent of the centered magnet. */
+.family-panel-host { position: absolute; inset: 0 12px 0 82px; display: grid; align-items: center; }
+.family-window-title { position: absolute; left: 0; transform: translateX(calc(50vw - 50%)); }
+.family-panel-host .family-panel-buttons { padding: 0; justify-content: flex-end; gap: 8px; }
+.family-mac .family-center main { padding: 6px 16px 12px; }
+.family-center .workspace-toolbar { gap: 6px; margin-bottom: 8px; padding-bottom: 6px; }
+.family-center .workspace-actions { gap: 6px; }
+.family-center .workspace-account { max-width: 24ch; }
+.family-mac .family-center :is(.vault-workspace, .settings-stack, .vault-desk, .auth) { gap: 8px; }
+.family-mac .family-center .card { padding: 10px 12px; }
+.family-mac .family-center .vault-desk > .card { padding-block: 0; }
+.family-mac .family-center .vault-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-bottom: 6px; }
+.family-mac .vault-hero :is(h2,p) { margin: 0; }
+.family-mac .vault-hero h2 { font-size: 17px; }
+.family-mac .family-center :is(button.primary,button.secondary,button.link,.tabs button,.vault-primary-nav button) {
+  min-height: 28px; padding: 4px 9px; border: 1px solid #808996; border-radius: 5px;
+  background: #25282e; color: #edf0f4; font: 500 12px/16px -apple-system,system-ui,sans-serif;
+}
+.family-mac .family-center button.primary:not(.danger) { background: #62d6d3; border-color: #62d6d3; color: #121316; }
+.family-mac .family-center button.danger { color: #ffaaa6; border-color: currentColor; }
+.family-mac .family-center :is(.tabs button.active,.vault-primary-nav button[aria-current=page]) { color:#bafaf7; border-color:#62d6d3; background:#183f41; }
+.family-mac .family-center button:enabled:hover { filter: brightness(1.16); }
+.vault-choices { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-block: 8px; }
+.vault-choices .vault-choice, .vault-badge {
+  display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--vault-color);
+  border-left-width: 4px; background: #1a1c20; border-radius: 5px; padding: 5px 9px;
+  font: 500 12px/16px system-ui; color: #edf0f4;
+}
+.vault-choices .vault-choice[aria-pressed=true], .vault-badge {
+  background: color-mix(in srgb, var(--vault-color) 16%, #121316);
+  color: var(--vault-color);
+}
+.vault-choice small { font-size: 11px; color: #dce1e8; }
+.vault-transfer summary { cursor: pointer; font-weight: 600; }
+.vault-transfer form { display: grid; gap: 8px; margin-top: 10px; }
+.vault-transfer label { display: grid; gap: 4px; }
+.vault-transfer p { margin: 0; }
+.vault-transfer button { justify-self: start; }
+.family-mac .vault-desk :is(.import-file,.add-more summary,.kind-filters button.chip) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 28px;
+  padding: 4px 8px; border-radius: 5px; background: #25282e; color: #edf0f4;
+  border: 1px solid #808996; font: 500 12px/16px -apple-system,system-ui,sans-serif;
+}
+.family-mac .vault-desk .kind-filters button.chip.active {
+  border-color: #62d6d3; color: #bafaf7; background: #183f41;
+}
+.family-mac .vault-desk .import-file:focus-within { outline: 2px solid #62d6d3; }
+.family-mac .vault-desk .list-header { gap: 5px; margin-bottom: 6px; }
+.family-mac .vault-desk .search-field input { border-radius: 5px; min-height: 28px; padding-block: 4px; }
+.family-mac .vault-desk .row-main { padding: 4px 6px; gap: 4px 8px; }
+
+.family-topbar .brand { flex-direction: column; align-items: flex-start; gap: 1px; }
+.family-product-version { font: 400 11px/14px system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
 .family-magnet-toggle svg { transform: scaleY(-1); }
+
+/* Reserve the wordmark width even when the session controls wrap. */
+@media (max-width: 930px) {
+  .app > header:not(.family-topbar) { grid-template-columns: 108px minmax(0, 1fr); }
+  .app > header:not(.family-topbar) .family-header-block { grid-column: 1 / -1; grid-row: 2; }
+  .app > header .header-utilities { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+}
+@media (max-width: 660px) {
+  .app > header:not(.family-topbar) .family-name-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app > header:not(.family-topbar) .family-name-row button { height: auto; min-height: 32px; overflow-wrap: anywhere; }
+}

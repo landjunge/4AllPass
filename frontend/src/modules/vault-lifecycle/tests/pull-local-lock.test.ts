@@ -55,7 +55,7 @@ test("pull-local: lock while decrypting never commits imported plaintext and sta
   const dependencies: PullLocalDependencies = {
     localStatus: async () => status,
     adoptLocalVault: async () => { events.push("adopt-local"); return { vaultId: "synthetic-source-vault", entries: 1 }; },
-    listVaults: async () => { events.push("list"); return []; },
+    listVaults: async () => { events.push("list"); return [{vaultId:"synthetic-source-vault", activeRevision:1, activeVaultKeyVersion:1, createdAt:"2026-01-01", cryptoProtocolVersion:1}]; },
     decryptEntries: () => { events.push("decrypt"); return decryption.promise; },
     commitEntries: async () => { events.push("commit"); return vaultFixture(); },
     lock: (next) => { events.push("zeroize"); lockVault(next); },
@@ -65,7 +65,7 @@ test("pull-local: lock while decrypting never commits imported plaintext and sta
   let epoch = 0;
   const liveness = captureVaultLiveness(vault, () => epoch, () => current);
   const operation = pullLocalEntries(
-    { current: vault, masterPassword: "synthetic-master", liveness },
+    { current: vault, sourceId: "synthetic-source-vault", masterPassword: "synthetic-master", liveness },
     dependencies,
   ).then((next) => {
     events.push("adopt");
@@ -96,7 +96,7 @@ test("pull-local: a commit that resolves after lock is zeroized, not adopted", a
   const dependencies: PullLocalDependencies = {
     localStatus: async () => status,
     adoptLocalVault: async () => ({ vaultId: "synthetic-source-vault", entries: 1 }),
-    listVaults: async () => [],
+    listVaults: async () => [{vaultId:"synthetic-source-vault", activeRevision:1, activeVaultKeyVersion:1, createdAt:"2026-01-01", cryptoProtocolVersion:1}],
     decryptEntries: async () => [entryFixture()],
     commitEntries: () => { events.push("commit"); return commit.promise; },
     lock: (value) => { events.push("zeroize"); lockVault(value); },
@@ -106,7 +106,7 @@ test("pull-local: a commit that resolves after lock is zeroized, not adopted", a
   let epoch = 0;
   const liveness = captureVaultLiveness(vault, () => epoch, () => current);
   const operation = pullLocalEntries(
-    { current: vault, masterPassword: "synthetic-master", liveness },
+    { current: vault, sourceId: "synthetic-source-vault", masterPassword: "synthetic-master", liveness },
     dependencies,
   ).then((value) => {
     events.push("adopt");
@@ -125,4 +125,40 @@ test("pull-local: a commit that resolves after lock is zeroized, not adopted", a
   assert.ok(!events.includes("adopt"));
   assert.ok(events.includes("zeroize"));
   assert.ok(next.vaultKey.every((byte) => byte === 0));
+});
+
+test("missing selected source never falls back to another vault", async () => {
+  const vault = vaultFixture();
+  const events: string[] = [];
+  await assert.rejects(pullLocalEntries({
+    current: vault, sourceId: "removed", masterPassword: "synthetic",
+    liveness: captureVaultLiveness(vault, () => 0, () => vault),
+  }, {
+    localStatus: async () => status,
+    adoptLocalVault: async () => { events.push("adopt"); throw Error(); },
+    listVaults: async () => [{vaultId:"synthetic-source-vault", activeRevision:1, activeVaultKeyVersion:1, createdAt:"2026-01-01", cryptoProtocolVersion:1}],
+    decryptEntries: async () => { events.push("decrypt"); return []; },
+    commitEntries: async () => { events.push("commit"); return vault; },
+    lock: lockVault,
+  }));
+  assert.deepEqual(events, []);
+});
+
+test("adopted source is selectable even if its password was wrong", async () => {
+  const vault = vaultFixture();
+  const events: string[] = [];
+  const sourceId = "synthetic-source-vault";
+  await assert.rejects(pullLocalEntries({
+    current: vault, sourceId, masterPassword: "synthetic",
+    liveness: captureVaultLiveness(vault, () => 0, () => vault),
+    onAdopted: list => events.push(list[0]!.vaultId),
+  }, {
+    localStatus: async () => ({ ...status, hasLocalVault: true }),
+    adoptLocalVault: async () => ({ vaultId:sourceId, entries:1 }),
+    listVaults: async () => [{vaultId:sourceId, activeRevision:1, activeVaultKeyVersion:1, createdAt:"2026-01-01", cryptoProtocolVersion:1}],
+    decryptEntries: async () => { throw Error("wrong password"); },
+    commitEntries: async () => { events.push("commit"); return vault; },
+    lock: lockVault,
+  }), /wrong password/);
+  assert.deepEqual(events, [sourceId]);
 });

@@ -93,6 +93,8 @@ verified media available during an interrupted update.
 - **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. [Recovery](docs/recovery.md)
 - **Choose where data lives.** The vault can stay local. Encrypted sync is optional and needs a separate setup. There is currently no hosted service.
 
+On macOS, the desktop app saves encrypted backups and share files under `~/Documents/KiraBridge Family/4AllPass/`. The recovery kit still uses the normal download flow.
+
 ## Downloads
 
 **Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
@@ -121,6 +123,12 @@ After a confirmed rotation, the client can resume the remaining device revocatio
 - [Autofill](docs/autofill-extension.md) · [Recovery](docs/recovery.md) · [Optional sync](docs/browser-sync.md)
 - [Technical documentation](docs/README.md) · [Security reporting](SECURITY.md) · [Report a bug](https://github.com/landjunge/4AllPass/issues)
 - [Technical details and project history](docs/README-REFERENCE-20261130.md#für-entwickler)
+
+### macOS window controls in this source branch
+
+Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
+
+These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel download (`0.1.2-rc.3`) has not been verified to include them.
 
 4AllPass is part of the Netzwerkpunkt tool family. Voice workflows through KiraBridge keep the vault’s existing security boundaries. [Product page](https://4allpass.netzwerkpunkt.de/)
 

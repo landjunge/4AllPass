@@ -18,14 +18,32 @@
   const fill = (id, value) => fillField(byId(id),value);
   const click = async id => { const el=byId(id); if (!el || el.disabled) throw new Error("unavailable-action"); el.click(); await sleep(100); };
   const unlocked = () => byId("lock-state")?.textContent === "UNLOCKED";
+  const namedVaultStatus = open => {
+    const expected = document.documentElement.lang === "de"
+      ? (open ? "Tresor geöffnet" : "Gesperrt")
+      : (open ? "Vault open" : "Locked");
+    const statuses = [...document.querySelectorAll('header #fourallpass-vault-lock-status[role="status"]')];
+    return statuses.length === 1 && statuses[0].getAttribute("aria-label") === `4AllPass · ${expected}`
+      && statuses[0].textContent.trim() === expected;
+  };
   // Synthetic fixture values stay inside this driver, never in receipts/logs.
   const vaultPassword = "Native journey fixture password 2026!";
   const importedPassword = "Synthetic file fixture only 2026!";
   const unlock = async () => {
+    await wait("named-open-vault-status",()=>namedVaultStatus(true));
+    const lockButton = byId("lock");
+    const lockName = document.documentElement.lang === "de" ? "4AllPass · Sperren" : "4AllPass · Lock";
+    if (lockButton?.id !== "fourallpass-vault-lock-action" || lockButton.getAttribute("aria-label") !== lockName) {
+      throw new Error("named-lock-action-missing");
+    }
     await click("lock");
     await wait("locked",()=>byId("master-password") && !unlocked()); check("manual-lock");
+    await wait("named-locked-vault-status",()=>namedVaultStatus(false) && !byId("lock"));
+    check("named-locked-vault-status");
     fill("master-password",vaultPassword); await sleep(100); await click("unlock-submit");
     await wait("master-unlock",unlocked); check("master-unlock");
+    await wait("named-open-vault-status",()=>namedVaultStatus(true) && byId("lock"));
+    check("named-open-vault-status");
   };
   (async()=>{
     // Separate engine compatibility only: the product KDF remains JS Argon2id.
@@ -61,6 +79,14 @@
     await wait("onboarding",()=>byId("onboarding-done"));
     await sleep(500); await click("onboarding-done");
     await wait("empty-desk",()=>byId("import-file") && unlocked());
+    const isGerman = document.documentElement.lang === "de";
+    const activePrefix = isGerman ? "4AllPass · Aktiver Bereich · " : "4AllPass · Active section · ";
+    const section = name => document.getElementById("fourallpass-active-section")?.getAttribute("aria-label") === activePrefix + name;
+    await click("tab-settings");
+    await wait("settings-selected", () => section(isGerman ? "Einstellungen" : "Settings"));
+    await click("tab-entries");
+    await wait("vault-selected", () => section(isGerman ? "Tresor" : "Vault"));
+    check("named-section-navigation");
     await unlock();
     const input=byId("import-file"), transfer=new DataTransfer();
     const csv=`name,url,username,password\nNative fixture alpha,https://alpha.example.invalid,synthetic-alpha,${importedPassword}\nNative fixture beta,https://beta.example.invalid,synthetic-beta,${importedPassword}\n`;

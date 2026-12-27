@@ -51,3 +51,16 @@
   align-items: center;
   gap: var(--np-space-2);
 }
+
+/* A tall entry list must not stretch the opposite grid's tabs and settings. */
+.vault-desk .detail:has(> .vault-showbox-tabs) {
+  align-content: start;
+}
+
+.vault-showbox-toggle input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  accent-color: #62d6d3;
+}

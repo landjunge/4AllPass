@@ -154,12 +154,14 @@ einzelnen Provider-Key.
 
 Handy: Spalten unter 820 px untereinander.
 
-**V4.8 Showboxen.** Zwei optionale Register in der bestehenden Liste und im
-Detailbereich zeigen die getrennten 4AllPass-Kampagnen. Beide Spalten öffnen
-zuerst ihre vertraute Arbeitsansicht. Wer einen Eintrag wählt oder neu anlegt,
+**V4.8 Showboxen im Browser.** Zwei optionale Register in der bestehenden Liste und im
+Detailbereich zeigen die getrennten 4AllPass-Kampagnen. Beim ersten Öffnen kann die gekoppelte Story starten. Über „Einträge“ und „Details“ geht es zur Arbeitsansicht. Wer einen Eintrag wählt oder neu anlegt,
 sieht rechts wieder die Details, auch wenn dort die Showbox offen war. Die Einstellungen der jeweiligen
 Showbox speichern Anzeige und Kampagnenwahl lokal. Beim Sperren verschwindet
 der Tresor mit beiden Showboxen.
+
+**V4.8 Showboxen auf dem Mac.** Hier bleiben die beiden Seitenleisten auch bei gesperrtem Tresor verfügbar. Links und rechts lassen sich einzeln einblenden. „Showbox“ bietet Story, Programm, Filme, Hilfe, News und Extras, „Anzeige“ enthält Auswahl, ZIP-Import und den Schalter für die jeweilige Seite. Der Player erhält keine Tresordaten.
+
 
 > Wireframe: [v4-desk.html](screenshots/v4-desk.html) · [v4-desk-empty.html](screenshots/v4-desk-empty.html) · [v4-desk-phone.html](screenshots/v4-desk-phone.html)  
 > Foto optional: `docs/screenshots/v4-desk.png`
@@ -296,6 +298,13 @@ Tresorschlüssel oder ein Passwort an TollGate. Die
 `connect-src`-Beschränkung aus `docs/desktop-network-boundary.md` bleibt
 unverändert — dieser Weg braucht keine neue CSP-Erlaubnis, weil er keine
 Verbindung aus dem 4AllPass-Prozess oder der Webview herstellt.
+
+**V7.8 Freigabe im Mac-Quellstand.** Unter Sicherheit kann der Besitzer einen OpenRouter-Eintrag prüfen.
+Erst nach gültiger Prüfung erscheint die ausklappbare TollGate-Referenz. Die Tagesprüfung erfordert
+eine eigene Freigabe und ein vorhandenes Budget. „Weitere Aufträge pausieren“ stoppt künftige Aufträge.
+Sperren oder Tresorwechsel beendet die Auswahl. [Verbindungsbedingungen](../protected_executor/KIROS.md).
+
+[Prüfprotokoll und Bildschirmbilder vom 27.12.2026](ui/1227/README.md)
 
 > Wireframe: [v7-settings.html](screenshots/v7-settings.html)
 

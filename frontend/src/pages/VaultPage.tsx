@@ -1,4 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { personalPreview, type CleanupScope } from "../utils/vault/family-cleanup.ts";
+import type { CleanupRun } from "../utils/vault/cleanup.ts";
+import { api } from "../lib/api.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ReviewHost } from "../components/vault/KirOSReview.tsx";
 import { useApp } from "../state/app-state.tsx";
 import { useCopy } from "../state/copy-mode.tsx";
@@ -34,6 +37,22 @@ export function VaultPage(): ReactNode {
   const [detailReveal, setDetailReveal] = useState(0);
   const revealDetail = () => setDetailReveal((count) => count + 1);
 
+  const [familyRun, setFamilyRun] = useState<CleanupRun | null>(null);
+  useEffect(() => {
+    setFamilyRun(null);
+    const opened = app.vault;
+    if (!opened || app.lockState !== "UNLOCKED" || !("__TAURI_INTERNALS__" in window)) return;
+    let valid = true;
+    const current = () => valid && app.currentVault() === opened;
+    void personalPreview(opened, vault.entries, current, async () => {
+      const { invoke } = await import("@tauri-apps/api/core");
+      return invoke<CleanupScope | null>("family_cleanup_scope");
+    }, async () => (await api.me()).id).then(run => {
+      if (current()) setFamilyRun(run);
+    }).catch(() => { /* Normal manual cleanup stays available offline. */ });
+    return () => { valid = false; };
+  }, [app.vault, app.lockState, app.currentVault, vault.entries]);
+
   if (!vault.vault) return null;
 
   const startNew: typeof vault.startNew = (kind) => {
@@ -65,6 +84,7 @@ export function VaultPage(): ReactNode {
              aria-label={`4AllPass · ${t({ de: "Aktiver Bereich", en: "Active section" })} · ${t(vaultTabLabel(vault.tab))}`}>
           {vault.tab === "settings" ? (
             <VaultSettings
+              familyRun={app.lockState === "UNLOCKED" && familyRun?.entries === vault.entries ? familyRun : null}
               pane={vault.settingsPane}
               onPaneChange={vault.setSettingsPane}
               revision={vault.vault.revision}

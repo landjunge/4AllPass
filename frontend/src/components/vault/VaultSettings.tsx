@@ -17,6 +17,7 @@ import type { EntryHealth } from "../../utils/vault/health.ts";
 import type { LeakCheckStatus } from "../../hooks/vault/useVaultHealth.ts";
 
 export function VaultSettings({
+  familyRun,
   pane,
   onPaneChange,
   revision,
@@ -33,6 +34,7 @@ export function VaultSettings({
   onApplyCleanup,
   onEditEntry,
 }: {
+  familyRun?: CleanupRun | null;
   pane: SettingsPane;
   onPaneChange: (pane: SettingsPane) => void;
   revision: number;
@@ -131,6 +133,10 @@ export function VaultSettings({
           leakCheckStatus={leakCheckStatus}
           onEdit={onEditEntry}
         />
+        {familyRun && familyRun.entries === entries && <p role="status">{t({
+          de: "Hausmeister · Lokale Prüfung abgeschlossen. Ähnliche Gruppen und ältere Einträge",
+          en: "Housekeeper · Local check complete. Similar groups and older entries",
+        })} · {familyRun.preview.summary.similarGroups} / {familyRun.preview.summary.stale}</p>}
         <VaultCleanupPanel entries={entries} onApply={onApplyCleanup} />
         <OpenCodeImport key={revision} />
         <VaultKeyCheckPanel entries={entries} />

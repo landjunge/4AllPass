@@ -812,3 +812,7 @@ source and journal. These are trusted local components. This does not isolate a 
 process with the same OS identity or debugging privileges. Only use a trusted owner host.
 No API keys in the gate configuration. See protected_executor/KIROS.md for prerequisites.
 An installed release without both native commands cannot use this connection.
+
+### Family cleanup in the macOS pilot
+
+The main window may request the fixed Family cleanup scope from the local native broker. It supplies no account, entry, password, URL or process ID. The native client validates the local user and peer executable, then compares the authorized account and device with a fresh identity response. An identity alone cannot unlock a vault. The opened vault ID and the existing authenticated owner must match the preselected cleanup destination before local analysis. Without that mapping the automated preview is omitted. No entries, findings or counts are returned to KiraBridge or a model. Only the local client computes the read-only preview. Applying a change remains a user action.

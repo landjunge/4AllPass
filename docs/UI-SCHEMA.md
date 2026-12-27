@@ -98,3 +98,7 @@ button enables one catalog review per Berlin calendar day for the current unlock
 The status above the workspace pauses future orders from any vault tab. It distinguishes
 waiting, confirmed settlement with reply, and unconfirmed or unavailable execution.
 Lock, vault changes and app restart cancel the selection. Already dispatched work can incur costs.
+
+### V7.4 · Family housekeeper
+
+An unlocked desktop session can show a read-only count of similar groups and older entries beside the existing cleanup preview. The check is optional and appears only after confirmation by the registered KiraBridge instance and matching local owner and vault. Locking or switching the vault discards the result. The ordinary review and apply controls remain separate.

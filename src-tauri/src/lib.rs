@@ -8,6 +8,7 @@ mod browser_passwords;
 mod browsers;
 mod core_bind;
 mod family_switch;
+mod family_account;
 #[cfg(target_os = "macos")]
 mod magnet;
 #[cfg(not(target_os = "macos"))]
@@ -186,6 +187,10 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if let WindowEvent::Focused(active) = event {
+                if window.label() == "main" { family_account::focus(*active); }
+            }
             #[cfg(target_os = "macos")]
             if let WindowEvent::Moved(_) | WindowEvent::Resized(_) = event {
                 if window.label() == "main" {

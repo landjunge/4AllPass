@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-family-cleanup-scope"
+description = "Enables the family_cleanup_scope command without any pre-configured scope."
+commands.allow = ["family_cleanup_scope"]
+
+[[permission]]
+identifier = "deny-family-cleanup-scope"
+description = "Denies the family_cleanup_scope command without any pre-configured scope."
+commands.deny = ["family_cleanup_scope"]

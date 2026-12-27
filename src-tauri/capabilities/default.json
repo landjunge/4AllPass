@@ -17,6 +17,7 @@
     "allow-access-prompt",
     "allow-access-dismiss",
     "allow-family-switch",
+    "allow-family-cleanup-scope",
     "allow-story-chapter",
     "allow-magnet-state",
     "allow-magnet-toggle",

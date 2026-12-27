@@ -31,6 +31,7 @@ mod prompts;
 mod provider_key_check;
 mod opencode_import;
 mod kiros_broker;
+mod kiros_cli_broker;
 mod provider_key_create;
 mod secret_fs;
 mod sidecar_http;

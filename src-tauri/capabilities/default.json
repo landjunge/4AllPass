@@ -30,6 +30,9 @@
     "allow-import-opencode-openrouter",
     "allow-kiros-offer",
     "allow-kiros-finish",
+    "allow-kiros-cli-offer",
+    "allow-kiros-cli-finish",
+    "allow-kiros-cli-cancel",
     "allow-open-provider-key-page",
     "allow-open-tollgate-dashboard"
   ]

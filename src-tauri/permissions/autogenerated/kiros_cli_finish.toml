@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-kiros-cli-finish"
+description = "Enables the kiros_cli_finish command without any pre-configured scope."
+commands.allow = ["kiros_cli_finish"]
+
+[[permission]]
+identifier = "deny-kiros-cli-finish"
+description = "Denies the kiros_cli_finish command without any pre-configured scope."
+commands.deny = ["kiros_cli_finish"]

@@ -243,3 +243,23 @@ export async function brokerReview(account: string, current: () => string | unde
   if (!key) throw new Error("locked");
   return invoke<string>("kiros_finish", { account, id: offer, key });
 }
+
+export type KirOSCLIOffer = {
+  offer: string;
+  request: {id: string; version: string; model: string; prompt: string};
+};
+
+export async function brokerCLIReview(account: string, requestId: string): Promise<KirOSCLIOffer> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<KirOSCLIOffer>("kiros_cli_offer", {account, requestId});
+}
+
+export async function brokerCLIFinish(account: string, id: string, key: string): Promise<string> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string>("kiros_cli_finish", {account, id, key});
+}
+
+export async function brokerCLICancel(account: string, id: string): Promise<void> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke<void>("kiros_cli_cancel", {account, id});
+}

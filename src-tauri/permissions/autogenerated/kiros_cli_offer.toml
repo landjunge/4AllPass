@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-kiros-cli-offer"
+description = "Enables the kiros_cli_offer command without any pre-configured scope."
+commands.allow = ["kiros_cli_offer"]
+
+[[permission]]
+identifier = "deny-kiros-cli-offer"
+description = "Denies the kiros_cli_offer command without any pre-configured scope."
+commands.deny = ["kiros_cli_offer"]

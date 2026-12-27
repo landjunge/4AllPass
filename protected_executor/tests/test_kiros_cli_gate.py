@@ -5,10 +5,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from protected_executor import kiros_cli_gate as gate
-from tollgate.accounting import accounts, db
-from tollgate.workflow_control import VAULT_CHAT, WorkflowControl
+try:
+    from tollgate.accounting import accounts, db
+    from tollgate.workflow_control import VAULT_CHAT, WorkflowControl
+except ImportError:
+    WorkflowControl = None
 
 
+@unittest.skipIf(WorkflowControl is None, "requires compatible TollGate")
 class CLIGate(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()

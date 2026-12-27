@@ -1,3 +1,4 @@
+import { ReviewControl } from "./KirOSReview.tsx";
 import { useState, type ReactNode } from "react";
 import { checkProviderKeys } from "../../modules/desktop-adapter/index.ts";
 import { describeExpiry } from "../../lib/key-expiry.ts";
@@ -189,6 +190,7 @@ function RevisionChecks({ entries, vaultId, revision }: {
                 <details>
                   <summary>{t({ de: "TollGate-Kontoreferenz", en: "TollGate account reference" })}</summary>
                   <code style={{ overflowWrap: "anywhere" }}>{results[entry.id]?.accountRef}</code>
+                  <ReviewControl entry={entry.id} account={results[entry.id]!.accountRef!} />
                   <p>{t({ de: "Nur zur Zuordnung. Kein Zugriff und keine Zahlungsfreigabe.",
                     en: "For matching only. Grants no access or spending permission." })}</p>
                 </details>

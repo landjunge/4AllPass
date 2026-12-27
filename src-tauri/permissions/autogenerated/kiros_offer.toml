@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-kiros-offer"
+description = "Enables the kiros_offer command without any pre-configured scope."
+commands.allow = ["kiros_offer"]
+
+[[permission]]
+identifier = "deny-kiros-offer"
+description = "Denies the kiros_offer command without any pre-configured scope."
+commands.deny = ["kiros_offer"]

@@ -227,3 +227,14 @@ export async function readActiveOpenCodeRouter(): Promise<string> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<string>("import_opencode_openrouter");
 }
+
+// No credential is read until the native gate has a matching, pending KirOS turn.
+export async function brokerReview(account: string, current: () => string | undefined) {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const offer = await invoke<string>("kiros_offer", { account });
+  if (offer === "idle" || offer === "done") return offer;
+  if (!/^[1-9][0-9]{0,19}$/.test(offer)) throw new Error("unavailable");
+  const key = current();
+  if (!key) throw new Error("locked");
+  return invoke<string>("kiros_finish", { account, id: offer, key });
+}

@@ -1,3 +1,4 @@
+import { ReviewHost } from "../components/vault/KirOSReview.tsx";
 import { useRef, type ReactNode } from "react";
 import { useApp } from "../state/app-state.tsx";
 import { RecoveryMasterDialog } from "../components/RecoveryMasterDialog.tsx";
@@ -35,7 +36,7 @@ export function VaultPage(): ReactNode {
   };
 
   return (
-    <div className="vault">
+    <ReviewHost><div className="vault">
       {app.recoveryMasterOffer?.vaultId === vault.vault.vaultId ? <RecoveryMasterDialog
         offer={app.recoveryMasterOffer} error={app.error} passwordsCollide={app.passwordsCollide}
         complete={app.completeRecoveryMasterOffer} dismiss={app.dismissRecoveryMasterOffer}
@@ -218,6 +219,6 @@ export function VaultPage(): ReactNode {
           onCancel={() => vault.setShareImport(null)}
         />
       ) : null}
-    </div>
+    </div></ReviewHost>
   );
 }

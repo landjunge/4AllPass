@@ -46,6 +46,7 @@ interface AppState {
   activeVaultId: string | null;
   lockState: LockState;
   vault: UnlockedVault | null;
+  currentVault(): UnlockedVault | null;
   devices: DeviceSummary[];
   revokeProgress: RevokeProgress | null;
   deviceUnlockAvailable: boolean;
@@ -334,6 +335,7 @@ export function AppProvider({ children }: { children: ReactNode }): ReactNode {
       activeVaultId: vaultLifecycle.activeVaultId,
       lockState: vaultLifecycle.lockState,
       vault: vaultLifecycle.vault,
+      currentVault: vaultLifecycle.currentVault,
       devices: deviceManagement.devices,
       revokeProgress: deviceManagement.revokeProgress,
       deviceUnlockAvailable: vaultLifecycle.deviceUnlockAvailable,

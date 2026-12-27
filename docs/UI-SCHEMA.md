@@ -71,3 +71,10 @@ After restart the existing device banner identifies the pending target. No autom
 After a valid OpenRouter check the owner can expand the TollGate account reference. Changing the vault or revision discards the check panel state.
 
 On macOS the unlocked Security settings provide an explicit OpenCode 2 import for OpenRouter. It adds one API entry after validation and leaves duplicates untouched.
+
+### KirOS daily catalog review (desktop source)
+Security → check an OpenRouter entry → expand the TollGate reference. On macOS an explicit
+button enables one catalog review per Berlin calendar day for the current unlocked snapshot.
+The status above the workspace pauses future orders from any vault tab. It distinguishes
+waiting, confirmed settlement with reply, and unconfirmed or unavailable execution.
+Lock, vault changes and app restart cancel the selection. Already dispatched work can incur costs.

@@ -15,9 +15,11 @@ The production `connect-src` is:
 
 The exact loopback origin retains the optional local HTTP broker path. There is
 no production frontend WebSocket implementation; arbitrary loopback ports and
-all `ws:` destinations are removed. IPC schemes are explicit. Other CSP
-directives, including the existing WASM token, automatic Tauri asset CSP
-modifications and macOS entitlements remain unchanged.
+all `ws:` destinations are removed. IPC schemes are explicit. The optional
+Showbox reads public campaign bytes through this same loopback origin. The
+image and media policies allow the bundled player to display validated blob
+URLs. The WASM token, automatic Tauri asset CSP modifications and macOS
+entitlements follow the existing desktop profile.
 
 Default desktop API calls use the existing main-only `sidecar_http` command,
 not browser fetch. The human UI stays on bundled assets. Rust HTTP is outside

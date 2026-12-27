@@ -179,6 +179,10 @@ fn finish(id: u64, account: String, key: Zeroizing<String>) -> Option<String> {
         .build();
     let auth = Zeroizing::new(format!("Bearer {}", key.as_str()));
     let expected = payload(&offer.request)?;
+    // Never submit the selected vault key if it appears inside the requested prompt.
+    if offer.request["prompt"].as_str()?.contains(key.as_str()) {
+        return None;
+    }
     let model = offer.request["model"].as_str()?.to_string();
     let request_id = offer.request["id"].as_str()?.to_string();
     offer.send(json!({"confirm":offer.binding}))?;

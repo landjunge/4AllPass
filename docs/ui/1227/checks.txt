@@ -1,0 +1,75 @@
+4AllPass · 2026-12-27 CET · Auszüge aus lokalen Prüfläufen
+Quellstand 95b692ae, Integration 9cb09bcf. Die Layoutkorrekturen nach den Modultests betreffen CSS und Browserprüfungen.
+
+npm test -w @4allpass/frontend
+✔ 4AllPass selects its actual workspace without calling the broker (0.225209ms)
+✔ only accepted OpenRouter checks get a vault, revision and entry scoped selector (233.916641ms)
+✔ the broker resolves a live credential only for a pending native offer (19.968663ms)
+ℹ tests 553
+ℹ suites 1
+ℹ pass 553
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 310541.969
+
+cargo test --lib --locked --offline -- --test-threads=1
+test kiros_broker::live_owner_offer ... ignored, Explicit owner fixture only. Does not read an API key, confirm or reserve.
+test kiros_broker::tests::no_unknown_values_leave_the_vault ... ok
+test magnet::tests::missing_file_is_default_enabled_without_frame ... ok
+test magnet::tests::publish_follows_the_move_and_toggle_clears_then_restores ... ok
+test opencode_import::tests::only_a_unique_active_openrouter_key_can_be_selected ... ok
+test provider_key_check::tests::openrouter_mismatch_stops_before_selecting_a_network_destination ... ok
+test provider_key_check::tests::openrouter_refuses_redirects_and_never_treats_payment_required_as_invalid ... ok
+test provider_key_check::tests::openrouter_uses_only_the_fixed_current_key_endpoint_and_discards_the_body ... ok
+test result: ok. 120 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 40.82s
+
+pytest -q tests/test_showbox.py tests/test_paths.py
+8 passed, 1 warning in 1.19s
+
+python -m unittest protected_executor.tests.test_kiros_gate
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.334s
+
+OK
+
+node scripts/check-module-boundaries.mjs
+Module boundaries: OK
+
+node scripts/test-family-header-version.mjs
+{
+  width: 1440,
+  center: 720,
+  brand: { x: 16, y: 47.1015625, width: 110.15625, height: 30.796875 },
+  number: { x: 16, y: 78.8984375, width: 55.75, height: 14 },
+  names: { x: 380, y: 104, width: 680, height: 25 }
+}
+{
+  width: 820,
+  center: 410,
+  brand: { x: 16, y: 47.1015625, width: 110.15625, height: 30.796875 },
+  number: { x: 16, y: 78.8984375, width: 55.75, height: 14 },
+  names: { x: 70, y: 104, width: 680, height: 25 }
+}
+{
+  width: 1025,
+  center: 512.5,
+  brand: { x: 16, y: 47.1015625, width: 110.15625, height: 30.796875 },
+  number: { x: 16, y: 78.8984375, width: 55.75, height: 14 },
+  names: { x: 172.5, y: 104, width: 680, height: 25 }
+}
+
+Playwright · Chromium · playwright.local.config.ts
+Running 9 tests using 1 worker
+  ✓  1 [first-run] › e2e/local/appbar-css-lang.spec.ts:14:1 › appbar CSS is applied and <html lang> follows DE/EN without vault clipping (23.2s)
+  ✓  2 [first-run] › e2e/local/vault-desk-cards.spec.ts:3:1 › account vault cards keep unlock and copy scoped to the selected source (10.5s)
+  ✓  3 [first-run] › e2e/local/vault-desk-mac.spec.ts:5:1 › macOS shell offers two independent public players before sign-in (5.9s)
+  ✓  4 [first-run] › e2e/local/vault-desk-showbox.spec.ts:6:1 › the access film says that machine access is blocked (6ms)
+  ✓  5 [first-run] › e2e/local/vault-desk-showbox.spec.ts:12:1 › the unlocked desk shows independent campaigns and clears them on lock (17.7s)
+  ✓  6 [first-run] › e2e/local/vault-desk.spec.ts:6:1 › vault desk: empty CTA, add login, row has no password, star favorites (16.7s)
+  ✓  7 [first-run] › e2e/local/vault-desk.spec.ts:44:1 › cleanup preview survives language changes and refreshes after a synthetic edit (15.2s)
+  ✓  8 [first-run] › e2e/local/wordmark-contrast.spec.ts:74:5 › OS colour scheme: light › header wordmark keeps the dark-surface asset and readable contrast (light) (2.6s)
+  ✓  9 [first-run] › e2e/local/wordmark-contrast.spec.ts:74:5 › OS colour scheme: dark › header wordmark keeps the dark-surface asset and readable contrast (dark) (2.8s)
+  9 passed (2.0m)

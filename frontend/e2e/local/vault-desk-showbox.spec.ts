@@ -53,8 +53,11 @@ test("macOS shell offers two independent public players before sign-in", async (
   const left = await controls.first().boundingBox();
   const right = await controls.last().boundingBox();
   const magnet = await root.locator(".family-magnet-toggle").boundingBox();
-  expect(left!.x).toBeGreaterThanOrEqual(78);
-  expect(left!.x + left!.width).toBeLessThan(magnet!.x);
+  expect(magnet!.x + magnet!.width / 2).toEqual(628);
+  expect(left!.x).toBeGreaterThan(magnet!.x + magnet!.width);
+  expect(left!.x + left!.width).toBeLessThan(right!.x);
+  await expect(root.locator(".brand .family-product-version")).toHaveText("vtest");
+  await expect(root.locator(".family-window-bar .family-product-version")).toHaveCount(0);
   expect(right!.x).toBeGreaterThan(magnet!.x + magnet!.width);
   expect(left!.y + left!.height).toBeLessThanOrEqual(36);
   expect(right!.y).toEqual(left!.y);

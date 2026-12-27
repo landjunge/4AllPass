@@ -43,22 +43,21 @@ export function App(): ReactNode {
   const macTitleBar = desktop && /Mac/.test(navigator.platform);
   const [version, setVersion] = useState<string>();
   useEffect(() => {
-    if (!macTitleBar) return;
+    if (!desktop) return;
     let active = true;
     void getVersion().then(
       (value) => { if (active) setVersion(value); },
       () => undefined,
     );
     return () => { active = false; };
-  }, [macTitleBar]);
+  }, [desktop]);
 
   const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null);
-  const titleBar = macTitleBar ? (
+  const titleBar = desktop ? (
     <div className="family-window-bar" data-tauri-drag-region>
       <div ref={setPanelHost} className="family-panel-host" data-tauri-drag-region />
       <div className="family-window-title" data-tauri-drag-region>
         <MagnetToggle />
-        <span className="family-window-version" data-tauri-drag-region>{version ? `v${version}` : ""}</span>
       </div>
     </div>
   ) : null;
@@ -66,7 +65,6 @@ export function App(): ReactNode {
   const sessionControls = (
     <div className={desktop ? "workspace-toolbar" : "header-utilities"} role={desktop ? "group" : undefined}
       aria-label={desktop ? t({ de: "Arbeitsbereich", en: "Workspace" }) : undefined}>
-      {!macTitleBar ? <MagnetToggle /> : null}
       <LanguageSwitch />
       {vaultOpen ? <VaultBadge /> : null}
       {email ? (
@@ -118,6 +116,7 @@ export function App(): ReactNode {
         <span className="brand">
           {macTitleBar ? <strong>4All<span>Pass</span></strong>
             : <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />}
+          {version && <span className="family-product-version">v{version}</span>}
         </span>
         <FamilyProductHeader />
         {!desktop ? sessionControls : null}

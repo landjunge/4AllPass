@@ -24,12 +24,6 @@ html, body { overflow: auto; }
   align-items: center;
   gap: 6px;
 }
-.family-window-version {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-}
 .family-window-title > .family-magnet-toggle { min-height: 28px; }
 @media (min-width: 761px) {
   .app > .family-topbar {
@@ -182,7 +176,7 @@ h2, h3 { font-size: var(--text-lg); }
 
 /* FamilyLayout, CompactActionButton and the two independent public players. */
 .family-mac .family-topbar { position: relative; height: 100px; }
-.family-mac .family-topbar .brand { top: 50px; }
+.family-mac .family-topbar .brand { top: 34px; }
 .family-mac .family-icons { height: 44px; }
 .family-mac .family-name-row { width: 680px; }
 .family-mac .family-topbar .family-notice { top: 34px; white-space: normal; font-size: 12px; }
@@ -265,10 +259,10 @@ h2, h3 { font-size: var(--text-lg); }
 .family-mac .auth .primary { background: #62d6d3; border-color: #62d6d3; color: #121316; }
 .family-mac .auth .primary:hover:enabled { background: #99eee9; border-color: #99eee9; }
 
-/* Keep the middle of the title bar draggable between the two panel controls. */
+/* Keep panel controls together on the right, independent of the centered magnet. */
 .family-panel-host { position: absolute; inset: 0 12px 0 82px; display: grid; align-items: center; }
-.family-window-title { position: relative; }
-.family-panel-host .family-panel-buttons { padding: 0; }
+.family-window-title { position: absolute; left: 0; transform: translateX(calc(50vw - 50%)); }
+.family-panel-host .family-panel-buttons { padding: 0; justify-content: flex-end; gap: 8px; }
 .family-mac .family-center main { padding: 6px 16px 12px; }
 .family-center .workspace-toolbar { gap: 6px; margin-bottom: 8px; padding-bottom: 6px; }
 .family-center .workspace-actions { gap: 6px; }
@@ -315,3 +309,7 @@ h2, h3 { font-size: var(--text-lg); }
 .family-mac .vault-desk .list-header { gap: 5px; margin-bottom: 6px; }
 .family-mac .vault-desk .search-field input { border-radius: 5px; min-height: 28px; padding-block: 4px; }
 .family-mac .vault-desk .row-main { padding: 4px 6px; gap: 4px 8px; }
+
+.family-topbar .brand { flex-direction: column; align-items: flex-start; gap: 1px; }
+.family-product-version { font: 400 11px/14px system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
+.family-magnet-toggle svg { transform: scaleY(-1); }

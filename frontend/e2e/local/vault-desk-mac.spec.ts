@@ -99,6 +99,9 @@ test("macOS shell offers two independent public players before sign-in", async (
     await expect(tabs.nth(i)).toBeFocused();
   }
   await tabs.nth(3).click();
+  await tabs.nth(3).hover();
+  await expect(tabs.nth(3)).toHaveCSS("color", "rgb(191, 250, 248)");
+  await expect(tabs.nth(3)).toHaveCSS("background-color", "rgb(24, 63, 65)");
   await capture("help");
   for (const selector of [
     '.family-name-row button[aria-current="page"]',

@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+import { isTauriShell } from "./lib/webauthnCapabilities.ts";
+import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./state/app-state.tsx";
 import { useCopy } from "./state/copy-mode.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
@@ -31,6 +33,18 @@ export function App(): ReactNode {
   const { t } = useCopy();
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
+  const desktop = isTauriShell();
+  const [version, setVersion] = useState<string>();
+  useEffect(() => {
+    if (!desktop) return;
+    let active = true;
+    void getVersion().then(
+      (value) => { if (active) setVersion(value); },
+      () => undefined,
+    );
+    return () => { active = false; };
+  }, [desktop]);
+
   if (!ready) {
     return (
       <div className="centered">
@@ -41,11 +55,13 @@ export function App(): ReactNode {
 
   return (
     <div className="app np-ui">
-      <header>
+      <header className={desktop ? "family-topbar" : undefined}>
         <span className="brand">
           {/* The app chrome is always dark (docs/ui-map.md, tokens.css); use the
               wordmark built for that surface, independent of the OS scheme. */}
-          <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />
+          {desktop ? <strong>4All<span>Pass</span></strong>
+            : <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />}
+          {version && <span className="family-product-version">v{version}</span>}
         </span>
         <FamilyProductHeader />
         <div className="header-utilities">

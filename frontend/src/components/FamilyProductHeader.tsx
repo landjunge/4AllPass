@@ -78,7 +78,7 @@ export function FamilyProductHeader(): ReactNode {
       {magnet === null ? null : (
         <button type="button" className="family-magnet-toggle" aria-pressed={magnet} title={magnetLabel}
           aria-label={magnetLabel} onClick={() => void magnetToggle().then((next) => next !== null && setMagnet(next))}>
-          <svg viewBox="0 0 17 17" width="17" height="17" aria-hidden="true">
+          <svg viewBox="-0.5 -0.5 18 18" width="18" height="18" aria-hidden="true">
             <path d="M4 10.5V6.5C4 .5 13 .5 13 6.5V10.5M4 13.1V15M13 13.1V15" fill="none" stroke="currentColor"
               strokeWidth="2" strokeLinecap="round" />
           </svg>

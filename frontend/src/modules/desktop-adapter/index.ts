@@ -221,3 +221,9 @@ export async function openTollgateDashboard(): Promise<boolean> {
     return false;
   }
 }
+
+// Main webview only. No path, URL, provider or shell command comes from the caller.
+export async function readActiveOpenCodeRouter(): Promise<string> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string>("import_opencode_openrouter");
+}

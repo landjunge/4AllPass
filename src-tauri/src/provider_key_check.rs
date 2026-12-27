@@ -349,3 +349,9 @@ pub async fn check_provider_keys(items: Vec<KeyCheckRequest>) -> Vec<KeyCheckOut
 #[cfg(test)]
 #[path = "provider_key_check_tests.rs"]
 mod tests;
+
+#[cfg(target_os = "macos")]
+pub(crate) fn verify_openrouter(key: &str) -> KeyCheckStatus {
+    let provider = CheckedProvider::OpenRouter;
+    check_against(provider, key, provider_default_base(provider)).0
+}

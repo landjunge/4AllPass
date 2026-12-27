@@ -16,6 +16,7 @@ macro_rules! app_commands {
             browsers::open_autofill_demo,
             browser_passwords::import_browser_logins,
             provider_key_check::check_provider_keys,
+            opencode_import::import_opencode_openrouter,
             provider_key_create::open_provider_key_page,
             tollgate_link::open_tollgate_dashboard
         ]
@@ -57,7 +58,7 @@ mod tests {
             .map(|name| format!("allow-{}", name.replace('_', "-")))
             .collect();
         assert_eq!(own_main, expected);
-        assert_eq!(APP_COMMAND_NAMES.len(), 15);
+        assert_eq!(APP_COMMAND_NAMES.len(), 16);
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(

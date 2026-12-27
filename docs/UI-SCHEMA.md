@@ -69,3 +69,5 @@ transport details. A failed logout does not establish server-side revocation.
 After restart the existing device banner identifies the pending target. No automatic request is issued. Confirm the device to check and resume revocation. A confirmed deletion offers refresh only. If the checkpoint cannot be read, the client reports the problem and blocks another rotation for that context.
 
 After a valid OpenRouter check the owner can expand the TollGate account reference. Changing the vault or revision discards the check panel state.
+
+On macOS the unlocked Security settings provide an explicit OpenCode 2 import for OpenRouter. It adds one API entry after validation and leaves duplicates untouched.

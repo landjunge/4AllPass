@@ -24,6 +24,7 @@
     "allow-open-autofill-demo",
     "allow-import-browser-logins",
     "allow-check-provider-keys",
+    "allow-import-opencode-openrouter",
     "allow-open-provider-key-page",
     "allow-open-tollgate-dashboard"
   ]

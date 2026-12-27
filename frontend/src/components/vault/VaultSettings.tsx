@@ -1,3 +1,4 @@
+import { OpenCodeImport } from "./OpenCodeImport.tsx";
 import type { ReactNode } from "react";
 import { DevicesPanel } from "../DevicesPanel.tsx";
 import { SettingsPanel } from "../SettingsPanel.tsx";
@@ -130,6 +131,7 @@ export function VaultSettings({
           onEdit={onEditEntry}
         />
         <VaultCleanupPanel entries={entries} onApply={onApplyCleanup} />
+        <OpenCodeImport key={revision} />
         <VaultKeyCheckPanel entries={entries} />
         <VaultTollgatePanel />
         <VaultBackupPanel />

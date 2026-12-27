@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-import-opencode-openrouter"
+description = "Enables the import_opencode_openrouter command without any pre-configured scope."
+commands.allow = ["import_opencode_openrouter"]
+
+[[permission]]
+identifier = "deny-import-opencode-openrouter"
+description = "Denies the import_opencode_openrouter command without any pre-configured scope."
+commands.deny = ["import_opencode_openrouter"]

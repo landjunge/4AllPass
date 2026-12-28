@@ -324,3 +324,19 @@ h2, h3 { font-size: var(--text-lg); }
   .app > header:not(.family-topbar) .family-name-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .app > header:not(.family-topbar) .family-name-row button { height: auto; min-height: 32px; overflow-wrap: anywhere; }
 }
+
+/* SwiftUI owns these controls only after the native host has registered.
+   Keep the original handlers mounted for the same lock, switch and focus rules. */
+.swift-desktop .family-window-bar,
+.swift-desktop .vault-primary-nav,
+.swift-desktop .family-side .vault-showbox-tabs,
+.swift-desktop #fourallpass-vault-lock-action { display: none !important; }
+.swift-desktop .vault-workspace { grid-template-columns: minmax(0, 1fr); }
+.swift-desktop .family-side { padding-top: 6px; background: #1a1c20; }
+.swift-desktop .family-side:first-child { border-right: 1px solid var(--line); }
+.swift-desktop .family-side:last-child { border-left: 1px solid var(--line); }
+.swift-desktop, .swift-desktop .family-center { background: #1a1c20; }
+.swift-desktop .workspace-toolbar button { border-radius: 7px; border-color: rgb(245 150 196 / 22%); }
+.swift-desktop .workspace-toolbar button[aria-pressed=true] {
+  border-color: rgb(245 150 196 / 50%); color: #f596c4; background: rgb(255 255 255 / 5%);
+}

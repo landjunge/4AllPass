@@ -6,9 +6,10 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 
 | Area | Owner and behavior |
 | --- | --- |
-| Native Desk | Tauri owns the resizable `main` window (1256 × 780 on macOS, 1120 × 780 elsewhere, minimum 820 × 640) and hosts the React UI. The packaged window loads the bundled frontend. The loopback sidecar is a development/backend entry point. [Tauri configuration](../src-tauri/tauri.conf.json) |
-| Family header | The packaged app reads its version using Tauri getVersion and displays it 1 px below the wordmark, left aligned at 11 px. The Magnet icon stays centered independently of this label. On macOS, a draggable title bar centers Magnet alone. The 100 px header contains a 28 px 4AllPass wordmark, six centered 44 px product icons and six 110 × 25 px name buttons with 4 px gaps. Each icon and name opens the same catalog target via native Launch Services. Selecting 4AllPass returns focus to the workspace. A failed or uncertain switch reports a localized message with no retry. The language switch, accessible lock status, Lock action and sign-out stay in the workspace. [App](../frontend/src/App.tsx) · [Family controls](../frontend/src/components/FamilyProductHeader.tsx) |
-| Side panels | [FamilyPanels](../frontend/src/components/FamilyPanels.tsx) owns the two public macOS Showboxes. Each side reserves 292 px plus a divider. Below 1256 px one side fits, below 963 px both fold. Wider layouts restore the user's selection. The center retains 670 px. Selected product, sidebar and tab controls use a #62d6d3 border, tinted surface and heavier type. Each panel separates playback from campaign preferences. Only public channel IDs reach the player, independently of account and lock state. |
+| Native Desk | Tauri owns the resizable main window (1256 × 780 on macOS, 1120 × 780 elsewhere, minimum 820 × 640). On macOS the [SwiftUI workspace](../src-tauri/swift/Desktop.swift) takes the top 180 pt. The same bundled WKWebView keeps the vault, form state, Showbox media and session controls. Auxiliary prompts, browser, Linux and Windows keep their existing surfaces. |
+| Family header | A 36 pt title strip surrounds the centered green magnet with left and right panel toggles. The [100 pt Family header](../src-tauri/swift/FamilyHeader.swift) follows ThreadDesk 4a255db. The 28 pt wordmark sits above the 11 pt bundle version. Each 36 pt icon has a 44 pt hit area and a matching 110 × 25 pt name button. The selected product uses the AP4 accent. Published compatible GitHub release metadata determines orange update indicators. No installer runs. The local light reflects an unauthenticated health check through the existing sidecar command. Refresh checks health without reloading the document. The server light stays unknown without a verified server signal. Neither light indicates vault unlock. |
+| Side panels | [FamilyPanels](../frontend/src/components/FamilyPanels.tsx) owns visibility. Each side reserves 292 px plus a divider. Below 1256 px one side fits, below 963 px both fold. Wider layouts restore the user's selection. The center retains 670 px. The 42 pt SwiftUI action row aligns Showbox and Display above each visible side. Selected controls use a 50% pink stroke. Playback and campaign settings use the existing public channel player. |
+| Input and focus | The [presentation adapter](../frontend/src/lib/swift-desktop.ts) sends only status flags and a fixed section enum to Swift. Native actions map to existing controls by catalog ID. Selecting 4AllPass or changing sections focuses the workspace. Switching uses the existing broker with no automatic retry. Blocking dialogs retain focus and suppress native actions. The native Lock action uses the same lock handler. Language, account, lock status and sign-out stay in the web workspace. |
 | Startup and vault | `App` renders loading, account, create/restore, unlock, or the unlocked vault according to application state. The unlocked workspace opens on Tresor/Vault. Vault, Browser, Access, and Settings are React state in the same document. Browser import and first-run onboarding use the existing vault flow. [App](../frontend/src/App.tsx) · [Vault page](../frontend/src/pages/VaultPage.tsx) · [Vault state](../frontend/src/hooks/vault/useVaultState.ts) |
 | List and detail | The list owns sticky search and filters. The editor shows the current draft or the empty-state actions. From 1080 CSS px of workspace width the list fills the center and the editor sits in a separate right-hand surface. From 821 through 1079 px the list is 360 px and the editor takes the remaining width. At ≤820 px the editor moves below the list and its divider disappears. [Vault page](../frontend/src/pages/VaultPage.tsx) · [Desk styles](../frontend/src/desktop.css) · [Base styles](../frontend/src/styles.css) |
 
@@ -98,3 +99,16 @@ button enables one catalog review per Berlin calendar day for the current unlock
 The status above the workspace pauses future orders from any vault tab. It distinguishes
 waiting, confirmed settlement with reply, and unconfirmed or unavailable execution.
 Lock, vault changes and app restart cancel the selection. Already dispatched work can incur costs.
+
+### Verifying the macOS SwiftUI workspace
+
+With the frontend built and the backend virtual environment prepared, run these from the repository root on macOS.
+
+```sh
+out=$(mktemp -d)
+swiftc -parse-as-library src-tauri/swift/*.swift src-tauri/swift-tests/WorkspaceTests.swift -o "$out/check"
+"$out/check"
+(cd frontend && ../node_modules/.bin/playwright test -c playwright.swift.config.ts)
+```
+
+The Swift test sends mouse events to its own transparent window and checks the requested actions in a nonpersistent WKWebView. It never switches products. The browser test uses a stub presentation port, an isolated local database, and a disposable vault. It verifies both players, navigation and locking. Neither test launches the installed vault.

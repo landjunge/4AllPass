@@ -67,6 +67,35 @@ test("SwiftUI presentation contract with a disposable vault", async ({page, base
   }
   await page.locator(".desk-cancel").click();
   await expect(page.getByTestId("new-entry")).toBeVisible();
+  await page.getByTestId("new-entry").click();
+  await title.fill("Mouse fixture");
+  await page.getByPlaceholder("https://", {exact:true}).fill("https://fixture.example");
+  await page.getByTestId("entry-username").fill("demo");
+  const password = page.getByTestId("entry-password");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByTestId("reveal-password").click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByTestId("reveal-password").click();
+  await page.getByTestId("save-entry").click();
+  await expect(page.getByTestId("share-entry")).toBeVisible();
+  await page.locator(".desk-cancel").click();
+  const row = page.locator(".row-main").filter({hasText:"Mouse fixture"});
+  await expect(row).toBeVisible();
+  const query = page.locator(".search-field input");
+  await query.fill("not a match");
+  await expect(row).toHaveCount(0);
+  await query.fill("Mouse");
+  await page.locator(".fav-star").first().click();
+  await expect(page.locator(".fav-star").first()).toHaveAttribute("aria-pressed","true");
+  await row.click();
+  await page.locator(".detail button.danger").click();
+  await expect(row).toHaveCount(0);
+  await action("tab-settings");
+  await page.getByTestId("tab-trash").click();
+  await page.locator('[data-testid^="trash-restore-"]').click();
+  await expect(page.getByTestId("trash-empty")).toBeVisible();
+  await action("tab-entries");
+  await expect(row).toBeVisible();
   expect(Object.keys(await state()).sort()).toEqual(
     ["busy","english","failed","left","local","magnet","modal","right","tab"]);
   await action("lock");

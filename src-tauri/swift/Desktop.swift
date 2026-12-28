@@ -120,7 +120,7 @@ struct Workspace: View {
                 }.frame(height: 42)
                 Divider()
             }
-        }.disabled(state.modal).background(adaptiveHeader("1a1c20","ffffff")).preferredColorScheme(.dark)
+        }.disabled(state.modal).background(adaptiveHeader("1a1c20","ffffff")).preferredColorScheme(.dark).ignoresSafeArea(.container, edges: .top)
     }
 }
 
@@ -131,6 +131,8 @@ struct Workspace: View {
     let desktop = Desktop()
     desktop.web = web
     let host = NSHostingView(rootView: Workspace(desktop: desktop))
+    // The first row already reserves space for the transparent title bar.
+    if #available(macOS 13.3, *) { host.safeAreaRegions = [] }
     parent.addSubview(host)
     host.translatesAutoresizingMaskIntoConstraints = false
     web.translatesAutoresizingMaskIntoConstraints = false

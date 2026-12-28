@@ -32,7 +32,9 @@ struct Test {
         config.setURLSchemeHandler(Fixture(), forURLScheme: "tauri")
         let frame = NSRect(x:0,y:0,width:1256,height:780)
         let web = WKWebView(frame:frame,configuration:config)
-        let window = NSWindow(contentRect:frame,styleMask:[.borderless],backing:.buffered,defer:false)
+        let window = NSWindow(contentRect:frame,styleMask:[.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],backing:.buffered,defer:false)
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
         let root = window.contentView!
         root.addSubview(web)
         mount(Unmanaged.passUnretained(web).toOpaque())

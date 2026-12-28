@@ -113,7 +113,7 @@ export function mountFamilyShowbox(host, {
     tab.dataset.sfTab = name;
     const panel = node("div", "sf-panel");
     panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-label", words[name]);
+    panel.setAttribute("aria-label", tab.textContent);
     panel.hidden = true;
     tabs[name] = tab;
     panels[name] = panel;

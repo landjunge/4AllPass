@@ -132,7 +132,7 @@ export function App(): ReactNode {
           </button>
         </div>
       ) : null}
-      {notice ? (
+      {notice && (notice.code !== "vault_created" || recoveryKey) ? (
         <div className="banner notice" data-testid="notice-banner">
           <span>{t(notice.userText)}</span>
           <button type="button" className="link" onClick={clearMessages}>

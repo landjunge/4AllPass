@@ -49,6 +49,7 @@ export function BrowserCards({
   onEnsureDemoLogin: () => Promise<void>;
 }): ReactNode {
   const { t } = useCopy();
+  const [scan, setScan] = useState(0);
   const [cards, setCards] = useState<BrowserCard[] | null | "loading">("loading");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [wantExt, setWantExt] = useState<Set<string>>(new Set());
@@ -87,7 +88,7 @@ export function BrowserCards({
         setCards(null);
         setError(err instanceof Error ? err.message : String(err));
       });
-  }, [vaultId]);
+  }, [vaultId, scan]);
 
   const importableCount = useMemo(
     () => [...selected].filter(isImportable).length,
@@ -135,7 +136,10 @@ export function BrowserCards({
     return (
       <section className="card browser-cards" data-testid="browser-cards">
         <h3>{t({ de: "Welche Browser sollen mit 4AllPass arbeiten?", en: "Which browsers should work with 4AllPass?" })}</h3>
-        <p className="muted">{t({ de: "Kein Browser gefunden.", en: "No browsers found." })}</p>
+        <p className="muted">{t({ de: "Kein Browser gefunden. Öffne deinen Browser einmal und prüfe die Profile erneut.", en: "No browsers found. Open your browser once and check for profiles again." })}</p>
+        <button type="button" className="secondary" onClick={() => { setCards("loading"); setScan(n => n + 1); }}>
+          {t({de:"Erneut suchen", en:"Check again"})}
+        </button>
       </section>
     );
   }

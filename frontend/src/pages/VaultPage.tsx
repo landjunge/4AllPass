@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ReviewHost } from "../components/vault/KirOSReview.tsx";
 import { useApp } from "../state/app-state.tsx";
 import { useCopy } from "../state/copy-mode.tsx";
@@ -33,6 +33,18 @@ export function VaultPage(): ReactNode {
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const [detailReveal, setDetailReveal] = useState(0);
   const revealDetail = () => setDetailReveal((count) => count + 1);
+
+  const editing = Boolean(vault.draft);
+  // A 1256 pt window can leave only 670 pt in the center. The editor must
+  // follow the available pane width, independently of the outer viewport.
+  useLayoutEffect(() => {
+    const detail = detailRef.current;
+    if (!editing || !detail?.closest(".swift-desktop")) return;
+    if (detail.querySelector<HTMLElement>(".desk-cancel")?.offsetHeight) {
+      detail.focus({ preventScroll: true });
+      detail.closest("main")?.scrollTo(0, 0);
+    }
+  }, [editing, detailReveal, vault.tab]);
 
   if (!vault.vault) return null;
 
@@ -107,9 +119,9 @@ export function VaultPage(): ReactNode {
                 )
               ) : null}
               {vault.tab === "entries" && !vault.onboarding ? (
-                <div className="columns vault-desk">
+                <div className="columns vault-desk" data-editing={editing}>
                   <section className="card list">
-                    <VaultShowbox side="links">
+                    <VaultShowbox side="links" reveal={vault.entries.length}>
                     <VaultHeader
                       count={vault.entries.length}
                       score={health.score}
@@ -135,7 +147,7 @@ export function VaultPage(): ReactNode {
                         vault.startEdit(entry);
                         revealDetail();
                         detailTrigger.current = null;
-                        if (window.matchMedia("(max-width: 820px)").matches) {
+                        if (control.closest(".swift-desktop") || window.matchMedia("(max-width: 820px)").matches) {
                           detailTrigger.current = control;
                           detailRef.current?.focus();
                         }
@@ -151,6 +163,11 @@ export function VaultPage(): ReactNode {
                     tabIndex={-1}
                     aria-label={vault.t({ de: "Zugangsdetails", en: "Entry details" })}
                   >
+                    {editing && <button className="desk-cancel secondary" type="button" disabled={vault.busy}
+                      onClick={() => {
+                        vault.cancelEdit();
+                        requestAnimationFrame(() => (detailTrigger.current ?? document.querySelector<HTMLElement>('[data-testid="new-entry"]'))?.focus());
+                      }}>{t({de:"← Abbrechen und zur Liste", en:"← Cancel and return to list"})}</button>}
                     <VaultShowbox side="rechts" reveal={detailReveal}>
                     {vault.draft ? (
                       <VaultEntryForm

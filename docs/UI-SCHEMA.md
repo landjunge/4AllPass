@@ -27,9 +27,9 @@ This is the implementation contract for the 4AllPass Desk and its shared React s
 
 ## Family alignment
 
-The KiraBridge family console at `05b86c9` is the implementation reference for the centered 64-point header, neutral palette, and left navigation, center work area and right detail at larger sizes. The originating [Agent Authority reference](https://github.com/landjunge/AgentAuthority/blob/0b27b01df5a6f0da19e5ad4424449a8134b26aac/docs/native-macos-20261012/native-dark.png) and [its native controls](https://github.com/landjunge/AgentAuthority/blob/0b27b01df5a6f0da19e5ad4424449a8134b26aac/native/macos/Sources/AgentAuthorityMac/Theme.swift) record the family direction. ThreadDesk decisions are Big Plan `cd7aae5362cd`, `eb87628ca009` and 4AllPass Arbeiten `5358e53b7174`.
+The original KiraBridge family console at `05b86c9` established the neutral palette and three-pane layout. The current macOS geometry follows ThreadDesk. The originating [Agent Authority reference](https://github.com/landjunge/AgentAuthority/blob/0b27b01df5a6f0da19e5ad4424449a8134b26aac/docs/native-macos-20261012/native-dark.png) and [its native controls](https://github.com/landjunge/AgentAuthority/blob/0b27b01df5a6f0da19e5ad4424449a8134b26aac/native/macos/Sources/AgentAuthorityMac/Theme.swift) record the family direction. ThreadDesk decisions are Big Plan `cd7aae5362cd`, `eb87628ca009` and 4AllPass Arbeiten `5358e53b7174`.
 
-4AllPass uses the standard Tauri title bar and responsive React panes. The side panes change placement at the width thresholds above. Independent pane resizing and collapse controls remain open in the family alignment.
+On macOS the SwiftUI host uses the ThreadDesk 4a255db title strip, header and button geometry. The web content uses matching dark surfaces and two rows of three Showbox controls on each side. If the center is 880 pt wide or narrower, creating or selecting an entry brings the editor into view in place of the list. Cancel returns to the list. Both panes remain mounted so filters and drafts survive resizing. Wider centers show both panes side by side. The editor keeps its action row visible while scrolling.
 
 Vault stays the entry point. Browser import and autofill, vault access, and settings keep their existing product meanings and permission boundaries. Use the same shared role where controls have the same function.
 
@@ -59,7 +59,7 @@ commands of the main window only. Default: on. Tested by Rust tests of the store
 concurrency; native interaction requires separate verification.
 
 ### V0, V3, V4, V7 · Desktop 20 December 2026
-Mac title bar hosts both Showbox controls via a portal on the right, independently of the centered Magnet. V3 offers vault cards with the creation date, short ID, selection mark and stable Family color (UTF-8 vault:<id>, FNV-1a 32, modulo eight). Changing selection remounts Unlock and clears the password. A signed-in account can add a vault here through V2 and the existing recovery kit. Local-only mode retains one vault. V4 repeats the selected badge. Lock before switching. V7 General contains a collapsed transfer form. A local adoption moves all local vaults before password validation. Only the displayed source may be copied. An account with multiple vaults chooses the source explicitly. Closing the form clears the password. No transfer prompt in the global header.
+SwiftUI places the two Showbox controls at opposite ends of the title strip, independently of the centered magnet. V3 offers vault cards with the creation date, short ID, selection mark and stable Family color (UTF-8 vault:<id>, FNV-1a 32, modulo eight). Changing selection remounts Unlock and clears the password. A signed-in account can add a vault here through V2 and the existing recovery kit. Local-only mode retains one vault. V4 repeats the selected badge. Lock before switching. V7 General contains a collapsed transfer form. A local adoption moves all local vaults before password validation. Only the displayed source may be copied. An account with multiple vaults chooses the source explicitly. Closing the form clears the password. No transfer prompt in the global header.
 
 ### V7 · Storage server
 
@@ -76,7 +76,7 @@ After restart the existing device banner identifies the pending target. No autom
 
 On macOS two public side panels can run before unlock. The center never mounts a second
 pair. In the browser the unlocked list and details each have a Showbox tab. Arrow keys,
-Home and End change the outer tabs. On first visit the paired Story may open automatically.
+Home and End change the outer tabs. On the first visit to an empty vault the paired Story may open automatically. Existing and newly imported entries take precedence in the left pane.
 Locking unmounts both embedded players. Media and preferences are stored per side.
 
 

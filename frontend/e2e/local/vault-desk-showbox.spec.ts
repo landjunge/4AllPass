@@ -35,6 +35,13 @@ test("the unlocked desk shows independent campaigns and clears them on lock", as
   await expect(page.getByRole("tab", { name: /Showbox/ })).toHaveCount(0);
   await reachUnlockedLocalApp(page);
   const root = page.locator(".vault-desk");
+  // Earlier import tests may already have populated this local vault.
+  // Entries take priority in that case, but the paired story is still available.
+  const entries = root.locator("#vault-showbox-links-normal-tab");
+  if (await entries.getAttribute("aria-selected") === "true") {
+    await expect(root.locator(".row-main").first()).toBeVisible();
+    await root.locator("#vault-showbox-links-media-tab").click();
+  }
   await expect(root.locator(".fs-story:visible")).toHaveCount(2);
   await page.clock.fastForward(31_000);
   expect(credentials).toEqual([]); // closed Showboxes request nothing

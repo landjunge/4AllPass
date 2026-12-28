@@ -126,6 +126,8 @@ After a confirmed rotation, the client can resume the remaining device revocatio
 
 ### macOS window controls in this source branch
 
+On macOS, the SwiftUI toolbar lets you switch between Vault, Browser, Access and Settings or lock the vault. When space is tight, selecting a login opens its editor in place of the list. Cancel takes you back. The two Showbox buttons control the left and right panels independently. Refresh checks the local service without closing the editor.
+
 Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
 
 These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel download (`0.1.2-rc.3`) has not been verified to include them.

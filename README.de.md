@@ -115,6 +115,8 @@ Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Gerätee
 
 ### Fenstersteuerung für macOS in diesem Quellstand
 
+Auf dem Mac wechselst du über die SwiftUI-Leiste zwischen Tresor, Browser, Zugriff und Einstellungen. Dort kannst du auch den Tresor sperren. Bei wenig Platz öffnet sich der ausgewählte Eintrag anstelle der Liste. Mit „Abbrechen“ kommst du zurück. Die Showboxen links und rechts lassen sich einzeln einblenden. „Aktualisieren“ prüft den lokalen Dienst, ohne das Formular zu schließen.
+
 In der Kopfzeile wechseln Symbol und Name zur jeweiligen App. Auf dem Mac öffnet Launch Services die installierte App. Wenn der Wechsel fehlschlägt, zeigt 4AllPass einen Hinweis und wiederholt den Versuch nicht automatisch. Mit dem Magneten in der Titelleiste bewegst du die Familienfenster gemeinsam oder einzeln. Die beiden Showboxen lassen sich auch bei gesperrtem Tresor einblenden. Sie zeigen ausschließlich öffentliche Inhalte.
 
 Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Für den verlinkten Intel-Download (`0.1.2-rc.3`) sind die Bedienelemente nicht bestätigt.

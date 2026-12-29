@@ -59,7 +59,7 @@ fn verified() -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn import_opencode_openrouter(window: tauri::WebviewWindow) -> Result<String, ()> {
+pub async fn import_opencode_openrouter(window: crate::OwnerWindow) -> Result<String, ()> {
     if window.label() != "main" {
         return Err(());
     }

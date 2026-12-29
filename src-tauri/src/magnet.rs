@@ -260,7 +260,11 @@ pub mod host {
         thread,
         time::{Duration, Instant},
     };
-    use tauri::{Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow};
+    use tauri::{Emitter, LogicalPosition, LogicalSize, Manager};
+    #[cfg(ap4_native)]
+    use tauri::Window as MainWindow;
+    #[cfg(not(ap4_native))]
+    use tauri::WebviewWindow as MainWindow;
 
     const TICK: Duration = Duration::from_millis(50);
     const SETTLE: Duration = Duration::from_millis(33);
@@ -289,20 +293,20 @@ pub mod host {
             .any(|name| text.contains(&format!("/{name}.app/")))
     }
 
-    fn primary_height(window: &WebviewWindow) -> Option<f64> {
+    fn primary_height(window: &MainWindow) -> Option<f64> {
         let monitor = window.primary_monitor().ok()??;
         Some(monitor.size().height as f64 / monitor.scale_factor())
     }
 
     /// The window's outer frame in AppKit desktop points.
-    pub fn frame_of(window: &WebviewWindow) -> Option<Frame> {
+    pub fn frame_of(window: &MainWindow) -> Option<Frame> {
         let scale = window.scale_factor().ok()?;
         let position = window.outer_position().ok()?.to_logical::<f64>(scale);
         let size = window.outer_size().ok()?.to_logical::<f64>(scale);
         Some(Frame::from_top_left(position.x, position.y, size.width, size.height, primary_height(window)?))
     }
 
-    fn usable(window: &WebviewWindow) -> bool {
+    fn usable(window: &MainWindow) -> bool {
         window.is_visible().unwrap_or(false)
             && !window.is_minimized().unwrap_or(true)
             && !window.is_fullscreen().unwrap_or(true)
@@ -330,7 +334,7 @@ pub mod host {
             }
         }
 
-        pub fn toggle(&self, window: &WebviewWindow) -> Result<State, String> {
+        pub fn toggle(&self, window: &MainWindow) -> Result<State, String> {
             let frame = frame_of(window).ok_or("window frame unavailable")?;
             let state = self.store.toggle(frame).map_err(|error| error.to_string())?;
             self.set(state.clone());
@@ -347,7 +351,7 @@ pub mod host {
             }
         }
 
-        fn apply(&self, window: &WebviewWindow) {
+        fn apply(&self, window: &MainWindow) {
             let state = self.snapshot();
             let (true, Some(shared)) = (state.enabled, state.frame) else { return };
             if !usable(window) || frame_of(window) == Some(shared) {
@@ -379,7 +383,7 @@ pub mod host {
             self.applying.store(false, Ordering::Release);
         }
 
-        fn publish_if_settled(&self, window: &WebviewWindow) {
+        fn publish_if_settled(&self, window: &MainWindow) {
             let at = self.dirty_at.load(Ordering::Acquire);
             if at == 0 || self.started.elapsed().as_millis() as u64 + 1 < at + SETTLE.as_millis() as u64 {
                 return;
@@ -396,7 +400,7 @@ pub mod host {
         }
 
         /// Join the shared frame, then keep following it and publishing moves until the app ends.
-        pub fn start(self: &Arc<Self>, window: WebviewWindow) {
+        pub fn start(self: &Arc<Self>, window: MainWindow) {
             if let Some(frame) = frame_of(&window) {
                 if let Ok(state) = self.store.join(frame, has_peers(self.own)) {
                     self.set(state);
@@ -435,6 +439,7 @@ pub mod host {
 }
 
 /// Magnet mode state for the header toggle. The UI is the bundled frontend of the main window only.
+#[cfg(not(ap4_native))]
 #[tauri::command]
 pub fn magnet_state(
     window: tauri::WebviewWindow,
@@ -446,6 +451,7 @@ pub fn magnet_state(
     Ok(magnet.snapshot().enabled)
 }
 
+#[cfg(not(ap4_native))]
 #[tauri::command]
 pub fn magnet_toggle(
     window: tauri::WebviewWindow,

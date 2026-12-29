@@ -4,6 +4,12 @@ use std::{sync::Mutex, time::Duration};
 
 use tauri::{Manager, RunEvent, WindowEvent};
 
+#[cfg(ap4_native)]
+mod native_desk;
+#[cfg(ap4_native)]
+type OwnerWindow=tauri::Window;
+#[cfg(not(ap4_native))]
+type OwnerWindow=tauri::WebviewWindow;
 mod browser_passwords;
 mod browsers;
 mod core_bind;
@@ -27,6 +33,7 @@ mod firefox_logins;
 mod loopback;
 mod process;
 mod process_inspect;
+#[cfg(not(ap4_native))]
 mod prompts;
 mod provider_key_check;
 mod opencode_import;
@@ -36,6 +43,7 @@ mod provider_key_create;
 mod secret_fs;
 mod sidecar_http;
 mod sidecar_target;
+#[cfg(not(ap4_native))]
 mod sleep;
 mod tollgate_link;
 mod tray;
@@ -43,22 +51,27 @@ mod tray;
     target_os = "macos",
     not(any(feature = "native-acl-probe", feature = "native-normal-journey-probe"))
 ))]
+#[cfg(not(ap4_native))]
 mod work_downloads;
 
 use loopback::{prepare_loopback_core, wait_our_core};
 use process::{kill_core, spawn_core, CoreProcess};
+#[cfg(not(ap4_native))]
 use prompts::{deny_closed_prompt, PromptState};
+#[cfg(not(ap4_native))]
 use sleep::watch_desktop_lock;
 use tray::show_main;
 
 include!("command_contract.rs");
 
+#[cfg(not(ap4_native))]
 macro_rules! command_handler {
     ($($module:ident::$command:ident),* $(,)?) => {
         tauri::generate_handler![$($module::$command),*]
     };
 }
 
+#[cfg(not(ap4_native))]
 fn app_command_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     #[cfg(not(feature = "native-normal-journey-probe"))]
     return app_commands!(command_handler);
@@ -105,6 +118,9 @@ pub fn run() {
 pub fn run() {
     #[cfg(feature = "native-normal-journey-probe")]
     native_normal_journey_probe::assert_initialized();
+    #[cfg(ap4_native)]
+    let mut context = tauri::generate_context!(assets = native_desk::NoWebAssets);
+    #[cfg(not(ap4_native))]
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
     #[cfg(all(target_os = "macos", not(feature = "native-normal-journey-probe")))]
@@ -123,9 +139,10 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
         ))
-        .manage(CoreProcess(Mutex::new(None)))
-        .manage(PromptState(Mutex::new(None)))
-        .invoke_handler(app_command_handler())
+        .manage(CoreProcess(Mutex::new(None)));
+    #[cfg(not(ap4_native))]
+    let app = app.manage(PromptState(Mutex::new(None))).invoke_handler(app_command_handler());
+    let app = app
         .setup(|app| {
             #[cfg(all(any(target_os = "macos", target_os = "linux"), not(any(feature = "native-normal-journey-probe", feature = "native-acl-probe"))))]
             let owner = {
@@ -156,7 +173,10 @@ pub fn run() {
                 std::process::exit(1);
             }
             #[cfg(all(target_os = "macos", not(feature = "native-normal-journey-probe")))]
+            #[cfg(not(ap4_native))]
             work_downloads::create_main(app, start_hidden())?;
+            #[cfg(ap4_native)]
+            native_desk::create(app,start_hidden())?;
             if !start_hidden() {
                 #[cfg(feature = "native-normal-journey-probe")]
                 native_normal_journey_probe::attach(app, child_pid)?;
@@ -171,6 +191,7 @@ pub fn run() {
                 let handle = app.handle().clone();
                 owner.listen(move || show_main(&handle))?;
             }
+            #[cfg(not(ap4_native))]
             watch_desktop_lock(app.handle().clone());
             // Magnet mode: shared family window frame (work plan 7bb627e45ec3, design d08b73529010).
             #[cfg(target_os = "macos")]
@@ -180,7 +201,11 @@ pub fn run() {
                     magnet::Store::standard(&app.path().home_dir().map_err(|err| err.to_string())?),
                     "4AllPass",
                 );
-                if let Some(window) = app.get_webview_window("main") {
+                #[cfg(ap4_native)]
+                let main = app.get_window("main");
+                #[cfg(not(ap4_native))]
+                let main = app.get_webview_window("main");
+                if let Some(window) = main {
                     magnet.start(window);
                 }
             }
@@ -198,6 +223,7 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
+                #[cfg(not(ap4_native))]
                 if window.label() == "access-prompt" {
                     deny_closed_prompt(window.app_handle());
                 }

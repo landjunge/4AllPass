@@ -2,6 +2,16 @@
 
 This is the implementation contract for the 4AllPass Desk and its shared React surface. The [UI map](ui-map.md) describes the vault journeys and wireframes. The [security boundary](security-boundary.md) defines what the product actually enforces.
 
+## Native macOS development path
+
+The [native desk](native-desk.md) is selected separately with `native-desk`. V0 uses the shared SwiftUI header. V1–V3 are SwiftUI account, vault selection, setup and unlock forms. V4 switches between entries, review and editor with pinned action buttons. V5 lists browser profiles, V6 shows the machine-access boundary and V7 holds General, Devices, Security and Trash. Native confirmation dialogs and file choosers cover V8. The two native Showbox players start closed with playback off. The candidate uses the 171 pt KiraBridge layout and turquoise controls described in the native desk notes. The table below describes the release path until the separate native acceptance has passed.
+
+The native OpenRouter entry offers a five-minute wait for one newly signed KiraBridge request. It stops on cancellation, ambiguity or leaving the editor. The owner reviews the model, task and prompt before a separate confirmation. Waiting does not send an API request or grant daily access. The status identifies the source, model and request, plus the native task for a worker.
+
+The two header lights report service reachability. The storage label shows where account and vault calls go. Refresh checks the selected service, the signed-in vault list and the open revision. When a remote origin is selected, the local check sends no credentials. With local storage, an optional owner-only `Native/status-port` file enables a separate loopback health probe. It contains only the port of a private tunnel. It never selects a storage origin, transfers account state or starts a sync. A revision mismatch requires review before saving.
+
+The native title bar places the language globe and settings gear before the two sidebar controls. The globe switches between German and English even while locked. The gear opens settings only from the unlocked home view. The center toolbar contains Vault, Browser, Access and Lock. The white 0.85 pt contour follows only the turquoise “Pass” glyphs.
+
 ## Current shell and routes
 
 | Area | Owner and behavior |
@@ -92,6 +102,26 @@ Campaigns are requested only while Program is on screen or the campaign settings
 After a valid OpenRouter check the owner can expand the TollGate account reference. Changing the vault or revision discards the check panel state.
 
 On macOS the unlocked Security settings provide an explicit OpenCode 2 import for OpenRouter. It adds one API entry after validation and leaves duplicates untouched.
+
+### KirOS CLI and signed KiraBridge jobs in the native Mac client
+
+Check an OpenRouter entry in the unlocked vault, then expand **KirOS · CLI / KiraBridge**.
+Select the source, enter the request ID and review the exact model and text.
+Signed jobs also show their principal, agent and task ID. A signed job expires
+with the issuer decision. A declined or expired signed offer cannot be replayed.
+KirOS CLI also accepts DeepSeek V4.1 Flash with a displayed maximum of
+USD 0.0005 per request. A paid KirOS offer cannot be used as a signed job.
+The current KiraBridge issuer permits free models only. The CLI project has
+its own TollGate ledger and does not inherit the daily grant.
+
+### KirOS single request and spending
+
+Under Security, check the selected OpenRouter entry, expand its TollGate
+account reference and load the KirOS request ID. Review the model, prompt
+and maximum cost before confirming. The free request must settle at USD 0
+even in a funded project. DeepSeek V4.1 Flash requires available credit and
+project capacity for USD 0.0005. There is no automatic top-up, retry or
+model substitution. This approval has no effect on daily catalog reviews.
 
 ### KirOS daily catalog review (desktop source)
 Security → check an OpenRouter entry → expand the TollGate reference. On macOS an explicit

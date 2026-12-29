@@ -13,6 +13,7 @@ name = "fourallpass_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
+native-desk = ["tauri/unstable"]
 custom-protocol = ["tauri/custom-protocol"]
 # Opt-in separate binary: never enters normal sidecar/tray setup.
 native-acl-probe = []
@@ -43,7 +44,7 @@ tauri = { version = "=2.11.5", features = ["tray-icon"] }
 tauri-plugin-notification = "=2.3.3"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
-libc = "=0.2.189"
+libc = "=0.2.192"
 tauri-plugin-autostart = "=2.5.1"
 rusqlite = { version = "=0.41.1", features = ["bundled"] }
 aes = "=0.8.4"

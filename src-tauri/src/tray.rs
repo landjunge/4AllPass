@@ -7,7 +7,11 @@ use tauri::{
 use crate::process::kill_core;
 
 pub fn show_main(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
+    #[cfg(ap4_native)]
+    let main = app.get_window("main");
+    #[cfg(not(ap4_native))]
+    let main = app.get_webview_window("main");
+    if let Some(window) = main {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();

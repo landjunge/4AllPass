@@ -18,6 +18,7 @@ struct Offer {
     account: String,
     id: u64,
     started: Instant,
+    deadline: Option<u64>,
     request: Value,
     binding: String,
 }
@@ -39,18 +40,31 @@ fn request_id_ok(s: &str) -> bool {
     s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 fn payload(request: &Value) -> Option<Value> {
-    if request.as_object()?.len() != 4 || request["version"] != "kiros-cli-owner-v1"
+    let paid = request["model"] == "deepseek/deepseek-v4.1-flash";
+    let version = if paid { "kiros-cli-flash-v2" } else { "kiros-cli-owner-v1" };
+    if request.as_object()?.len() != 4 || request["version"] != version
         || !request_id_ok(request["id"].as_str()?) { return None; }
     let model = request["model"].as_str()?;
-    if !matches!(model, "nvidia/nemotron-3-ultra-550b-a55b:free" | "particle-ai/particle-1:free") { return None; }
+    if !paid && !matches!(model, "nvidia/nemotron-3-ultra-550b-a55b:free" | "particle-ai/particle-1:free") { return None; }
     let prompt = request["prompt"].as_str()?;
     if prompt.trim().is_empty() || prompt.len() > 4096
         || prompt.chars().any(|c| c < ' ' && c != '\n' && c != '\t') { return None; }
+    if paid {
+        return Some(json!({"model":model,"messages":[{"role":"user","content":prompt}],
+            "max_tokens":128,"reasoning":{"enabled":false},"provider":{"allow_fallbacks":false,
+            "max_price":{"prompt":0.05,"completion":0.24,"request":0}}}));
+    }
     Some(json!({"model":model,"messages":[{"role":"user","content":prompt}],
         "max_tokens":128,"provider":{"allow_fallbacks":false,
         "max_price":{"prompt":0,"completion":0,"request":0}}}))
 }
 impl Offer {
+    fn expired(&self) -> bool {
+        self.started.elapsed() >= TTL || self.deadline.is_some_and(|t| {
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                .map_or(true, |v| v.as_secs() >= t)
+        })
+    }
     fn send(&mut self, v: Value) -> Option<()> {
         let dst = self.child.stdin.as_mut()?;
         writeln!(dst, "{v}").ok()?;
@@ -65,7 +79,7 @@ impl Offer {
         serde_json::from_str(&s).ok()
     }
 }
-fn start(account: String, request_id: String) -> Option<Value> {
+fn start(account: String, request_id: String, worker: bool) -> Option<Value> {
     if !cfg!(target_os = "macos") || !account_ok(&account) || !request_id_ok(&request_id) {
         return None;
     }
@@ -82,12 +96,20 @@ fn start(account: String, request_id: String) -> Option<Value> {
             return None;
         }
     }
-    let mut child = Command::new(root.join("venv/bin/python"))
+    let mut command = if worker {
+        let mut cmd = Command::new(crate::process::bundled_core()?);
+        cmd.arg("--kirabridge-worker-review");
+        cmd
+    } else {
+        let mut cmd = Command::new(root.join("venv/bin/python"));
+        cmd.args(["-I", "-B", "-c", GATE]);
+        cmd
+    };
+    let mut child = command
         .env_clear()
         .env("HOME", &home)
         .env("PATH", "/usr/bin:/bin")
         .current_dir(&root)
-        .args(["-I", "-B", "-c", GATE])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -100,12 +122,19 @@ fn start(account: String, request_id: String) -> Option<Value> {
         account,
         id,
         started: Instant::now(),
+        deadline: None,
         request: Value::Null,
         binding: String::new(),
     };
     offer.send(json!({"account":offer.account, "request_id":request_id}))?;
     let reply = offer.recv()?;
     if reply["state"] != "ready" { return None; }
+    if worker {
+        offer.deadline = Some(reply["worker"]["expires"].as_u64()?);
+        if offer.expired() { return None; }
+    } else if !reply["worker"].is_null() {
+        return None;
+    }
     let request = reply["request"].clone();
     if request["id"] != request_id || payload(&request).is_none() {
         return None;
@@ -130,7 +159,9 @@ fn start(account: String, request_id: String) -> Option<Value> {
             }
         }
     });
-    Some(json!({"offer":id.to_string(),"request":request}))
+    let mut result = json!({"offer":id.to_string(),"request":request});
+    if worker { result["worker"] = reply["worker"].clone(); }
+    Some(result)
 }
 fn reply(r: &Value, g: &Value, key: &str, model: &str) -> Option<Value> {
     let id = r["id"].as_str()?;
@@ -154,11 +185,42 @@ fn valid_id(id: &str) -> bool {
         && (5..=100).contains(&id.len())
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
+// Key limits and account credits are independent. Never interpret a missing
+// balance as spendable money. Free calls require neither a paid cap nor credit.
+fn funded(credits: &Value, key: &Value) -> bool {
+    const RESERVATION_USD: f64 = 0.0005;
+    let Some(total) = credits["total_credits"].as_f64() else { return false; };
+    let Some(used) = credits["total_usage"].as_f64() else { return false; };
+    if !total.is_finite() || !used.is_finite() || used < 0.0 || total - used < RESERVATION_USD {
+        return false;
+    }
+    match (key.get("limit"), key.get("limit_remaining")) {
+        (Some(Value::Null), Some(Value::Null)) => true,
+        (Some(limit), Some(remaining)) => {
+            limit.as_f64().is_some_and(|v| v.is_finite() && v >= RESERVATION_USD)
+                && remaining.as_f64().is_some_and(|v| v.is_finite() && v >= RESERVATION_USD)
+        }
+        _ => false,
+    }
+}
+
+fn balance_check(agent: &ureq::Agent, auth: &str) -> Option<()> {
+    let get = |endpoint: &str| -> Option<Value> {
+        let response = agent.get(endpoint).set("Authorization", auth).call().ok()?;
+        if response.status() != 200 { return None; }
+        let mut reply: Value = serde_json::from_reader(response.into_reader().take(65536)).ok()?;
+        Some(reply.get_mut("data")?.take())
+    };
+    let key = get("https://openrouter.ai/api/v1/key")?;
+    let credits = get("https://openrouter.ai/api/v1/credits")?;
+    funded(&credits, &key).then_some(())
+}
+
 fn finish(id: u64, account: String, key: Zeroizing<String>) -> Option<String> {
     let mut offer = {
         let mut slot = WAIT.lock().ok()?;
         let o = slot.as_ref()?;
-        if o.id != id || o.account != account || o.started.elapsed() >= TTL {
+        if o.id != id || o.account != account || o.expired() {
             return None;
         }
         slot.take()?
@@ -185,8 +247,12 @@ fn finish(id: u64, account: String, key: Zeroizing<String>) -> Option<String> {
     }
     let model = offer.request["model"].as_str()?.to_string();
     let request_id = offer.request["id"].as_str()?.to_string();
+    if model == "deepseek/deepseek-v4.1-flash" {
+        balance_check(&agent, &auth)?;
+        if offer.expired() { return None; }
+    }
     offer.send(json!({"confirm":offer.binding}))?;
-    if offer.recv()? != json!({"dispatch":expected}) || offer.started.elapsed() >= TTL {
+    if offer.recv()? != json!({"dispatch":expected}) || offer.expired() {
         return None;
     }
     let response = agent
@@ -225,19 +291,25 @@ fn finish(id: u64, account: String, key: Zeroizing<String>) -> Option<String> {
     }
     None
 }
+// This entry point exists only on the native, in-process path.
+#[cfg(ap4_native)]
+pub(crate) fn worker_offer(account: String, request_id: String) -> Option<Value> {
+    start(account, request_id, true)
+}
+
 #[tauri::command]
-pub async fn kiros_cli_offer(window: tauri::WebviewWindow, account: String, request_id: String) -> Result<Value, ()> {
+pub async fn kiros_cli_offer(window: crate::OwnerWindow, account: String, request_id: String) -> Result<Value, ()> {
     if window.label() != "main" {
         return Err(());
     }
-    tauri::async_runtime::spawn_blocking(move || start(account, request_id))
+    tauri::async_runtime::spawn_blocking(move || start(account, request_id, false))
         .await
         .map_err(|_| ())?
         .ok_or(())
 }
 #[tauri::command]
 pub async fn kiros_cli_finish(
-    window: tauri::WebviewWindow,
+    window: crate::OwnerWindow,
     id: String,
     account: String,
     key: String,
@@ -254,7 +326,7 @@ pub async fn kiros_cli_finish(
 
 #[tauri::command]
 pub async fn kiros_cli_cancel(
-    window: tauri::WebviewWindow,
+    window: crate::OwnerWindow,
     account: String,
     id: String,
 ) -> Result<(), ()> {
@@ -275,6 +347,19 @@ pub async fn kiros_cli_cancel(
 mod tests {
     use super::*;
     #[test]
+    fn paid_requires_both_account_credit_and_key_capacity() {
+        let credits = json!({"total_credits": 2, "total_usage": 1.99});
+        let unlimited = json!({"limit":null,"limit_remaining":null});
+        assert!(funded(&credits, &unlimited));
+        assert!(funded(&credits, &json!({"limit":1,"limit_remaining":0.0005})));
+        assert!(!funded(&credits, &json!({"limit":1,"limit_remaining":0.0001})));
+        assert!(!funded(&credits, &json!({})));
+        assert!(!funded(&json!({"total_credits":2,"total_usage":2}), &unlimited));
+        assert!(!funded(&json!({"total_credits":2,"total_usage":-1}), &unlimited));
+        assert!(!funded(&json!({}), &unlimited));
+    }
+
+    #[test]
     fn protected_request_and_response_are_exact() {
         let model = "particle-ai/particle-1:free";
         let request = json!({"id":"a".repeat(32),"version":"kiros-cli-owner-v1",
@@ -288,6 +373,11 @@ mod tests {
         let mut other = request.clone();
         other["model"] = json!("deepseek/deepseek-v4.1-flash");
         assert!(payload(&other).is_none());
+        other["version"] = json!("kiros-cli-flash-v2");
+        let flash = payload(&other).unwrap();
+        assert_eq!(flash["provider"]["max_price"]["completion"], 0.24);
+        assert_eq!(flash["provider"]["allow_fallbacks"], false);
+        assert_eq!(flash["reasoning"]["enabled"], false);
         let mut provider = json!({"id":"gen-test","model":model,
             "choices":[{"message":{"content":"OK"}}],"usage":{"cost":0.0}});
         let gen = json!({"id":"gen-test","model":model,"total_cost":0.0});

@@ -1,6 +1,7 @@
 include!("src/command_contract.rs");
 
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(ap4_native)");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_desktop();
     }
@@ -38,7 +39,32 @@ fn build_desktop() {
         .output()
         .unwrap();
     let sdk = String::from_utf8(sdk.stdout).unwrap();
-    let status = Command::new(path.trim())
+    let mut compiler = Command::new(path.trim());
+    if cfg!(feature = "native-desk") {
+        assert!(!cfg!(any(
+            feature = "native-normal-journey-probe",
+            feature = "native-acl-probe"
+        )));
+        println!("cargo:rustc-cfg=ap4_native");
+        println!("cargo:rerun-if-changed=native");
+        println!("cargo:rerun-if-changed=../frontend/src");
+        println!("cargo:rerun-if-changed=../frontend/public/showbox");
+        println!("cargo:rerun-if-changed=../packages");
+        assert!(Command::new("bash")
+            .args(["native/prepare.sh", &out])
+            .status()
+            .unwrap()
+            .success());
+        compiler.arg(format!("{out}/Embedded.swift"));
+        compiler.args(["-D", "NATIVE_DESK", "-whole-module-optimization"]);
+        for entry in std::fs::read_dir("native").unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|s| s == "swift") {
+                compiler.arg(path);
+            }
+        }
+    }
+    let status = compiler
         .args([
             "-sdk",
             sdk.trim(),

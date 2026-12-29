@@ -606,16 +606,22 @@ mod tests {
     use std::fs;
 
     fn scratch() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "4ap-browsers-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir_all(&dir).unwrap();
-        dir
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        // Parallel tests can see the same wall clock tick. Never share a
+        // directory with another test or reuse one left by a previous run.
+        loop {
+            let dir = std::env::temp_dir().join(format!(
+                "4ap-browsers-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&dir) {
+                Ok(()) => return dir,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("cannot create browser fixture: {e}"),
+            }
+        }
     }
 
     #[test]

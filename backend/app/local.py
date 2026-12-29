@@ -131,6 +131,12 @@ def open_app_window(origin: str) -> None:
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="4AllPass local app (one origin, SQLite)")
+    worker = parser.add_mutually_exclusive_group()
+    worker.add_argument("--kirabridge-worker-submit", action="store_true")
+    worker.add_argument("--kirabridge-worker-review", action="store_true")
+    worker.add_argument("--kirabridge-worker-status", action="store_true")
+    parser.add_argument("--kirabridge-issuer-status", action="store_true",
+                        help="report the public installation pin without starting the vault or server")
     parser.add_argument("--open", action="store_true", help="open a window after bind")
     parser.add_argument("--data-dir", type=Path, default=None)
     parser.add_argument("--ui-dist", type=Path, default=None)
@@ -165,6 +171,23 @@ def _watch_tauri_parent() -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
+    if args.kirabridge_worker_status:
+        from protected_executor.worker_handoff import run
+        run(False, status_only=True)
+        return
+    if args.kirabridge_worker_submit or args.kirabridge_worker_review:
+        from protected_executor.worker_handoff import run
+        if args.kirabridge_worker_submit and args.kirabridge_worker_review:
+            raise SystemExit(2)
+        run(args.kirabridge_worker_submit)
+        return
+    if args.kirabridge_issuer_status:
+        import json
+
+        from protected_executor.installed_issuer import installation_status
+
+        print(json.dumps(installation_status()))
+        return
     runtime = prepare_local_runtime(data_dir=args.data_dir, ui_dist=args.ui_dist, port=args.port)
     _watch_tauri_parent()
     if port_held(runtime.host, runtime.port):

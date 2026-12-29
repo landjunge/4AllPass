@@ -169,7 +169,16 @@ export function setSnapshotCacheForTests(next: SnapshotCache | null): void {
   if (next === null) memoryFallback = memorySnapshotCache();
 }
 
+let desktopCache: SnapshotCache | undefined;
+
+// Installed once by the native desktop engine. Regular browser storage stays unchanged.
+export function installDesktopCache(cache: SnapshotCache): void {
+  if (desktopCache || typeof indexedDB !== "undefined") throw new Error("storage already selected");
+  desktopCache = cache;
+}
+
 export function snapshotCache(): SnapshotCache {
+  if (desktopCache) return desktopCache;
   if (override) return override;
   if (typeof indexedDB === "undefined") return memoryFallback;
   return indexedDbSnapshotCache();

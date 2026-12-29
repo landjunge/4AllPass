@@ -1,17 +1,22 @@
 import SwiftUI
+#if !NATIVE_DESK
 import WebKit
+#endif
 
-let accent = Color(red: 0.96, green: 0.59, blue: 0.77)
+let accent = adaptiveHeader("6be4f2", "006874")
 struct Outline: ButtonStyle {
     var selected = false
+    var toolbar = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.system(size: 12, weight: .medium))
             .foregroundStyle(selected ? accent : Color.primary)
             .padding(.horizontal, 10).frame(minHeight: 27)
-            .background(.primary.opacity(configuration.isPressed ? 0.13 : selected ? 0.05 : 0.015))
-            .clipShape(RoundedRectangle(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(accent.opacity(selected ? 0.5 : 0.22)))
+            .frame(width: toolbar ? 118 : nil)
+            .background(configuration.isPressed ? adaptiveHeader("353940", "c3cad4")
+                        : adaptiveHeader("25282e", "dce1e8"))
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(selected ? accent.opacity(0.5) : adaptiveHeader("808996","687381")))
             .opacity(enabled ? 1 : 0.45).contentShape(Rectangle())
     }
 }
@@ -24,6 +29,13 @@ struct Panel: Decodable, Equatable {
 }
 enum Section: String, CaseIterable, Decodable {
     case entries, browser, access, settings
+    static var toolbarItems: [Section] {
+#if NATIVE_DESK
+        return [.entries, .browser, .access]
+#else
+        return allCases
+#endif
+    }
     func name(_ en: Bool) -> String {
         switch self {
         case .entries: return en ? "Vault" : "Tresor"
@@ -35,9 +47,10 @@ enum Section: String, CaseIterable, Decodable {
 }
 struct Presentation: Decodable, Equatable {
     var english = false, busy = false, modal = false, failed = false
-    var local: Bool?, magnet: Bool?, tab: Section?
+    var local: Bool?, server: Bool?, magnet: Bool?, tab: Section?
     var left = Panel.off, right = Panel.off
 }
+#if !NATIVE_DESK
 @MainActor
 final class Desktop: NSObject, ObservableObject, WKScriptMessageHandler {
     @Published var state = Presentation()
@@ -57,6 +70,7 @@ final class Desktop: NSObject, ObservableObject, WKScriptMessageHandler {
     }
 }
 
+#endif
 struct Workspace: View {
     @ObservedObject var desktop: Desktop
     var state: Presentation { desktop.state }
@@ -64,9 +78,23 @@ struct Workspace: View {
     func switcher(_ left: Bool, width: CGFloat) -> some View {
         let title = left ? (en ? "Left Showbox" : "Showbox links") : (en ? "Right Showbox" : "Showbox rechts")
         return Button { desktop.send(left ? "links" : "rechts") } label: {
+#if NATIVE_DESK
+            Image(systemName: left ? "sidebar.left" : "sidebar.right")
+                .font(.system(size: 18)).frame(width: 32, height: 30).contentShape(Rectangle())
+                .foregroundColor((left ? state.left.visible : state.right.visible) ? accent : .secondary)
+                .accessibilityLabel(title)
+#else
             Label(title, systemImage: left ? "sidebar.left" : "sidebar.right")
-        }.buttonStyle(Outline(selected: left ? state.left.visible : state.right.visible))
+#endif
+        }
+#if NATIVE_DESK
+        .buttonStyle(.plain).disabled(width < (desktop.info.open ? 1090 : 963)).help(title)
+        .accessibilityIdentifier(left ? "fourallpass-showbox-left" : "fourallpass-showbox-right")
+        .accessibilityValue((left ? state.left.visible : state.right.visible) ? "On" : "Off")
+#else
+        .buttonStyle(Outline(selected: left ? state.left.visible : state.right.visible))
             .disabled(width < 963).help(title)
+#endif
     }
     func panel(_ side: String, _ panel: Panel) -> some View {
         HStack(spacing: 5) {
@@ -80,11 +108,37 @@ struct Workspace: View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 ZStack {
+#if NATIVE_DESK
+                    HStack(spacing: 5) {
+                        Spacer()
+                        Button { desktop.state.english.toggle() } label: {
+                            Image(systemName: "globe").font(.system(size: 17))
+                                .frame(width: 32, height: 30).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).foregroundColor(.secondary)
+                        .accessibilityIdentifier("fourallpass-language-toggle")
+                        .accessibilityLabel(en ? "Auf Deutsch umstellen" : "Switch to English")
+                        .help(en ? "Auf Deutsch umstellen" : "Switch to English")
+                        Button { desktop.send("tab-settings") } label: {
+                            Image(systemName: "gearshape").font(.system(size: 18))
+                                .frame(width: 32, height: 30).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).foregroundColor(state.tab == .settings ? accent : .secondary)
+                        .accessibilityIdentifier("fourallpass-section-settings")
+                        .accessibilityLabel(en ? "4AllPass · Settings" : "4AllPass · Einstellungen")
+                        .accessibilityAddTraits(state.tab == .settings ? .isSelected : [])
+                        .help(Section.settings.name(en))
+                        .disabled(desktop.page != .home || state.busy || !desktop.info.open)
+                        switcher(true, width: geo.size.width)
+                        switcher(false, width: geo.size.width)
+                    }.padding(.trailing, 8)
+#else
                     HStack {
                         switcher(true, width: geo.size.width)
                         Spacer()
                         switcher(false, width: geo.size.width)
                     }.padding(.horizontal, 84)
+#endif
                     Button { desktop.send("magnet") } label: {
                         Image(nsImage: FamilyWindowMagnet.icon).font(.system(size: 16, weight: .semibold))
                             .foregroundColor(state.magnet == true ? Color(red: 0.48,green: 0.85,blue: 0.65) : .secondary)
@@ -93,37 +147,71 @@ struct Workspace: View {
                         .accessibilityLabel(en ? "Window magnet" : "Fenstermagnet")
                         .accessibilityValue(state.magnet == true ? "On" : "Off")
                         .help(en ? "Move Family windows together" : "Family-Fenster gemeinsam bewegen")
-                }.frame(height: 36)
+                }
+#if NATIVE_DESK
+                .frame(height: 38).background(adaptiveHeader("151515", "ffffff"))
+#else
+                .frame(height: 36)
+#endif
                 FamilyHeader(open: { desktop.send("app-" + $0.rawValue) }, english: en, local: state.local,
-                             server: nil, busy: state.busy,
+                             server: state.server, busy: state.busy,
                              notice: state.failed ? (en ? "Check app window" : "App-Fenster prüfen") : "",
                              reload: { desktop.send("refresh") })
                 Divider()
                 HStack(spacing: 0) {
+#if !NATIVE_DESK
                     if state.left.visible { panel("links", state.left) }
+#endif
                     HStack(spacing: 5) {
                         if let tab = state.tab {
-                            ForEach(Section.allCases, id: \.self) { item in
+                            ForEach(Section.toolbarItems, id: \.self) { item in
                                 Button(item.name(en)) { desktop.send("tab-" + item.rawValue) }
+#if NATIVE_DESK
+                                    .buttonStyle(Outline(selected: tab == item, toolbar: true))
+                                    .accessibilityIdentifier("fourallpass-section-" + item.rawValue)
+                                    .accessibilityLabel("4AllPass · " + item.name(en))
+                                    .disabled(desktop.page != .home || state.busy || !desktop.info.open)
+#else
                                     .buttonStyle(Outline(selected: tab == item))
+#endif
                                     .accessibilityAddTraits(tab == item ? .isSelected : [])
                             }
                             Button { desktop.send("lock") } label: {
                                 Label(en ? "Lock" : "Sperren", systemImage: "lock")
-                            }.buttonStyle(Outline())
+                            }
+#if NATIVE_DESK
+                            .buttonStyle(Outline(toolbar: true))
+                            .accessibilityIdentifier("fourallpass-vault-lock-action")
+                            .accessibilityLabel(en ? "4AllPass · Lock" : "4AllPass · Sperren")
+#else
+                            .buttonStyle(Outline())
+#endif
                         } else {
                             Label(en ? "Vault locked" : "Tresor gesperrt", systemImage: "lock.fill")
                                 .font(.system(size: 12,weight: .medium)).foregroundStyle(.secondary)
                         }
                     }.frame(maxWidth: .infinity)
+#if NATIVE_DESK
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("fourallpass-vault-lock-status")
+                    .accessibilityLabel(desktop.lockLabel)
+#endif
+#if !NATIVE_DESK
                     if state.right.visible { panel("rechts", state.right) }
-                }.frame(height: 42)
+#endif
+                }
+#if NATIVE_DESK
+                .frame(height: 31)
+#else
+                .frame(height: 42)
+#endif
                 Divider()
             }
         }.disabled(state.modal).background(adaptiveHeader("1a1c20","ffffff")).preferredColorScheme(.dark).ignoresSafeArea(.container, edges: .top)
     }
 }
 
+#if !NATIVE_DESK
 @_cdecl("ap4_mount")
 @MainActor func mount(_ ptr: UnsafeMutableRawPointer) {
     let web = Unmanaged<WKWebView>.fromOpaque(ptr).takeUnretainedValue()
@@ -150,6 +238,7 @@ struct Workspace: View {
     web.evaluateJavaScript("window.dispatchEvent(new Event('ap4-mounted'))")
 }
 
+#endif
 // Artwork only. The existing Rust magnet remains the single frame owner.
 enum FamilyWindowMagnet {
     static let bundleIDs: [String: String] = [

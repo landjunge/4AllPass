@@ -169,7 +169,11 @@ jobs:
               unset "$v"
             fi
           done
-          npx tauri build --bundles ${{ matrix.bundle }}
+          if [ "$RUNNER_OS" = macOS ]; then
+            npx tauri build --features native-desk --bundles "${{ matrix.bundle }}"
+          else
+            npx tauri build --bundles "${{ matrix.bundle }}"
+          fi
       - name: macOS DMG
         if: runner.os == 'macOS'
         run: bash scripts/make-dmg.sh

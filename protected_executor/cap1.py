@@ -32,6 +32,8 @@ class CapabilityClaims:
 
     def signing_bytes(self) -> bytes:
         data = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
+        if self.v == "4AP-KB-1":
+            return b"4AllPass installed KiraBridge decision v1\x00" + data.encode("ascii")
         return b"4AP-CAP-1 local fixture\x00" + data.encode("ascii")
 
 
@@ -53,6 +55,7 @@ class LocalCapabilityVerifier:
     issuer_ref: str
     verify_signature: Callable[[bytes, bytes], bool]
     consume_nonce: Callable[[str, int], bool]
+    expected_version: str = "4AP-CAP-1"
 
     def claim(
         self, request: UseRequest, proof: SignedCapability, now: float
@@ -74,7 +77,9 @@ class LocalCapabilityVerifier:
             raise Rejected("capability_audience_mismatch")
         if (
             type(claims.v) is not str
-            or claims.v != "4AP-CAP-1"
+            or self.expected_version not in {"4AP-CAP-1", "4AP-KB-1"}
+            or claims.v != self.expected_version
+            or (claims.v == "4AP-KB-1" and claims.capability_id != self.issuer_ref)
             or type(claims.capability_id) is not str
             or not _ID.fullmatch(claims.capability_id)
             or type(proof.signature) is not bytes

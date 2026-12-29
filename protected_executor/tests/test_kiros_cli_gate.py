@@ -63,8 +63,51 @@ class CLIGate(unittest.TestCase):
             gate.reviewed_request(self.request, self.approval, "acct", "4allpass:" + "b" * 64)
         self.assertEqual(self.calls, 0)
 
+    def test_zero_project_blocks_flash_before_dispatch(self):
+        request = dict(self.request, version=gate.FLASH_VERSION, model=gate.FLASH)
+        approval = gate.digest({"request": request, "account": self.ref})
+        identity, quote, body = gate.reviewed_request(request, approval, "acct", self.ref)
+        ctrl = WorkflowControl(
+            root=self.root, admission=lambda *_: True,
+            registered_quotes={VAULT_CHAT: quote},
+        )
+        with self.assertRaises(ValueError):
+            gate.transact(ctrl, identity, quote, self.journal, body, self.exchange)
+        self.assertEqual(self.calls, 0)
+        self.assertEqual(ctrl.status(identity.scope)["attempts"], [])
+        self.assertEqual(ctrl.project_status(gate.PROJECT)["reserved"], 0)
+        self.assertEqual(self.run_once()["cost_microusd"], 0)
+        self.assertEqual(self.calls, 1)
+
+    def test_exhausted_project_still_accepts_free_request(self):
+        self.ctrl.configure_project_budget(gate.PROJECT, gate.FLASH_CAP, authorize_increase=True)
+        self.ctrl.configure_budget(
+            self.identity.scope, gate.ACTOR, gate.CONSUMER, gate.FLASH_CAP,
+            authorize_increase=True,
+        )
+        request = dict(self.request, version=gate.FLASH_VERSION, id="2" * 32, model=gate.FLASH)
+        approval = gate.digest({"request": request, "account": self.ref})
+        identity, quote, body = gate.reviewed_request(request, approval, "acct", self.ref)
+        paid = WorkflowControl(
+            root=self.root, admission=lambda *_: True,
+            registered_quotes={VAULT_CHAT: quote},
+        )
+        self.assertEqual(paid.reserve(identity, quote)["state"], "RESERVED")
+        paid.dispatch(identity, lambda: None)
+        paid.settle(identity, gate.FLASH_CAP, "gen-paid", "openrouter.gen-paid")
+        self.assertEqual(self.run_once()["cost_microusd"], 0)
+        self.assertEqual(paid.project_status(gate.PROJECT)["spent"], gate.FLASH_CAP)
+        self.assertEqual(self.calls, 1)
+
     def test_settle_once(self):
         self.assertEqual(self.run_once()["answer"], "Hi")
+        with self.assertRaises(ValueError):
+            self.run_once()
+        self.assertEqual(self.calls, 1)
+
+    def test_blank_answer_never_confirms_or_replays(self):
+        with self.assertRaises(ValueError):
+            self.run_once(lambda body: dict(self.exchange(body), answer="  "))
         with self.assertRaises(ValueError):
             self.run_once()
         self.assertEqual(self.calls, 1)

@@ -318,9 +318,19 @@ struct FamilyHeader: View {
         let update = state.update(.fourAllPass)
         return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 1) {
-                (Text("4All").foregroundColor(adaptiveHeader("ffffff", "17191f")) +
-                 Text("Pass").foregroundColor(adaptiveHeader("6be4f2", "006874")))
-                    .font(.system(size: 28, weight: .bold)).fixedSize()
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text("4All").foregroundColor(adaptiveHeader("ffffff", "17191f"))
+                    Text("Pass").foregroundColor(adaptiveHeader("6be4f2", "006874"))
+                        .background {
+                            ForEach(0..<8, id: \.self) { index in
+                                let angle = Double(index) * .pi / 4
+                                Text("Pass").foregroundColor(.white)
+                                    .offset(x: cos(angle) * 0.85, y: sin(angle) * 0.85)
+                            }.accessibilityHidden(true)
+                        }
+                }
+                .font(.system(size: 28, weight: .bold)).fixedSize()
+                .accessibilityElement(children: .ignore).accessibilityLabel("4AllPass")
                 Text(version.isEmpty || version.hasPrefix("v") ? version : "v" + version)
                     .font(.system(size: 11)).foregroundColor(update == nil ? .secondary : .orange)
                     .help(update.map { (english ? "Update available · " : "Update verfügbar · ") + $0 } ?? version)

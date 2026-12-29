@@ -89,6 +89,7 @@ class RemovedVault(Base):
     __tablename__ = "removed_vaults"
 
     vault_id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True)
+    ticket: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False)
     owner_user_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
 
 

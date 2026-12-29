@@ -72,15 +72,16 @@ async def list_trash(user: Owner, db: DB):
 
 @router.get("/restrictions")
 async def restrictions(user: Owner, db: DB):
-    blocked = list(await db.scalars(select(RemovedVault.vault_id).where(RemovedVault.owner_user_id == user.id)))
-    erased = [str(vid) for vid in blocked]
+    erased = list(await db.scalars(select(RemovedVault).where(RemovedVault.owner_user_id == user.id)))
+    blocked = [row.vault_id for row in erased]
     blocked.extend(await db.scalars(select(VaultTrash.vault_id).join(Vault, Vault.id == VaultTrash.vault_id)
                                     .where(Vault.owner_user_id == user.id)))
     entries = await db.execute(select(RemovedEntry.vault_id, RemovedEntry.entry_id)
                                .join(Vault, Vault.id == RemovedEntry.vault_id).where(Vault.owner_user_id == user.id))
     pending = await db.execute(select(PendingEntry.vault_id, PendingEntry.entry_id)
                                .join(Vault, Vault.id == PendingEntry.vault_id).where(Vault.owner_user_id == user.id))
-    return {"vaults": [str(vid) for vid in blocked], "removedVaults": erased,
+    return {"vaults": [str(vid) for vid in blocked],
+            "removedVaults": [{"vaultId": str(row.vault_id), "ticket": str(row.ticket)} for row in erased],
             "entries": [{"vaultId": str(vid), "id": entry} for vid, entry in [*entries, *pending]]}
 
 
@@ -100,11 +101,11 @@ async def move(form: Move, request: Request, user: Owner, db: DB,
     return describe(item)
 
 
-async def erase(db: AsyncSession, vault_id: UUID):
+async def erase(db: AsyncSession, vault_id: UUID, ticket: UUID):
     # The caller holds the vault lock and rechecked the ticket. All child
     # tables cascade, including credentials, write receipts and old snapshots.
     owner = await db.scalar(select(Vault.owner_user_id).where(Vault.id == vault_id))
-    db.add(RemovedVault(vault_id=vault_id, owner_user_id=owner))
+    db.add(RemovedVault(vault_id=vault_id, owner_user_id=owner, ticket=ticket))
     await db.execute(update(Vault).where(Vault.id == vault_id).values(active_snapshot_id=None))
     await db.execute(delete(Vault).where(Vault.id == vault_id))
 
@@ -156,7 +157,7 @@ async def apply_decision(db, user, device_id, vault_id, ticket, action):
             raise HTTPException(410, "retention expired")
         await db.delete(item)
         return
-    await erase(db, vault_id)
+    await erase(db, vault_id, item.ticket)
 
 
 async def sweep(db: AsyncSession) -> int:
@@ -170,7 +171,7 @@ async def sweep(db: AsyncSession) -> int:
     for vault_id in ids:
         item = await db.get(VaultTrash, vault_id, populate_existing=True)
         if item and item.expires_at <= now_ms():
-            await erase(db, vault_id)
+            await erase(db, vault_id, item.ticket)
             count += 1
     return count
 

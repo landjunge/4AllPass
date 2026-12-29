@@ -81,7 +81,12 @@ async def test_trash_scope_stale_ticket_deadline_and_history(client, monkeypatch
             VaultSnapshot.vault_id == UUID(sibling))))) == 2
 
 
-async def test_entry_purge_preserves_other_versions_and_rejects_stale_requests(client):
+@pytest.mark.parametrize("automatic", [False, True])
+async def test_entry_purge_preserves_other_versions_and_rejects_stale_requests(client, automatic, monkeypatch):
+    from app.services import snapshots
+    clock = 1_800_000_000_000
+    monkeypatch.setattr(snapshots, "now_ms", lambda: clock)
+    monkeypatch.setattr(trash, "now_ms", lambda: clock)
     _, owner = await _signup(client)
     _, other = await _signup(client)
     vid = await _vault(client, owner)
@@ -106,6 +111,9 @@ async def test_entry_purge_preserves_other_versions_and_rejects_stale_requests(c
         assert (await client.post(url, headers=auth, json=form | change)).status_code == 409
         assert (await client.get(vault + "/snapshot", headers=auth)).json() == history[-1]
     assert (await client.post(url, headers=auth, json=form | {"automatic": True})).status_code == 409
+    if automatic:
+        clock += 14 * 86400000
+        form["automatic"] = True
     result = await client.post(url, headers=auth, json=form)
     assert result.status_code == 200, result.text
     for index, previous in enumerate(history, start=1):
@@ -139,6 +147,7 @@ async def test_empty_validates_entire_selection_and_retains_owner_only_blocks(cl
     assert response.status_code == 200 and not response.json()["externalCopiesVerified"]
     assert [v["vaultId"] for v in (await client.get(root, headers=auth)).json()] == [rows[2]["vaultId"]]
     result = (await client.get(root + "/restrictions", headers=auth)).json()
+    assert sorted(result["removedVaults"], key=lambda row: row["vaultId"]) == rows[:2]
     assert sorted(result["vaults"]) == [r["vaultId"] for r in rows]
     assert (await client.get(root + "/restrictions", headers=_auth(stranger))).json() == {"vaults": [], "removedVaults": [], "entries": []}
 

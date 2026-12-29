@@ -24,6 +24,7 @@ def upgrade():
     op.create_table(
         "removed_vaults",
         sa.Column("vault_id", sa.Uuid(), primary_key=True),
+        sa.Column("ticket", sa.Uuid(), nullable=False),
         sa.Column("owner_user_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
     )
     op.create_table(

@@ -201,7 +201,7 @@ async function run(op:string, p:Record<string,string>) {
     case "sweep":{
       if(!localAccount)throw Error()
       const next=items.retainPending(entries)
-      return next.length===entries.length?present():commit(next,"")
+      return next.length===entries.length?present({noChange:true}):commit(next,"")
     }
     case "demo":{
       const next=items.withAutofillDemoEntry(entries)

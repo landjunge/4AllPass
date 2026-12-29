@@ -13,7 +13,7 @@ import type {
 } from "@4allpass/crypto";
 
 import { deviceId } from "./device-identity.ts";
-import { OfflineTransportError, type SidecarOfflineCode } from "./snapshot-cache.ts";
+import { OfflineTransportError, type SidecarOfflineCode, snapshotCache, reconcileTrash, rememberTrashReceipt, forgetTrashReceipt } from "./snapshot-cache.ts";
 import { readStorageOrigin } from "./storage-origin.ts";
 
 const SIDECAR_API = "http://127.0.0.1:8788/api/v1";
@@ -318,7 +318,7 @@ export const api = {
     return request("GET", "/vault-trash");
   },
 
-  restrictions(): Promise<{vaults: string[]; removedVaults?: string[]; entries: {vaultId: string; id: string}[]}> {
+  restrictions(): Promise<{vaults: string[]; removedVaults?: {vaultId:string;ticket:string}[]; entries: {vaultId: string; id: string}[]}> {
     return request("GET", "/vault-trash/restrictions");
   },
 
@@ -335,23 +335,36 @@ export const api = {
   },
 
   async trashVault(id: string, revision: number, accountPassword: string): Promise<TrashedVault> {
+    const route = target();
     const row = await request<TrashedVault>("POST", `/vault-trash/${encodeURIComponent(id)}/move`, { revision, accountPassword });
     if (row?.vaultId !== id || !row.ticket || !Number.isSafeInteger(row.expiresAt)) throw new Error("Unconfirmed move");
+    rememberTrashReceipt(route.scope, row);
     return row;
   },
 
   async decideVault(id: string, ticket: string, action: "restore" | "purge", accountPassword: string):
     Promise<{ state: "database_removed" | "restored" }> {
+    const route = target();
     const result = await request<{ state: "database_removed" | "restored"; externalCopiesVerified?: false;
       vaultId: string; ticket: string }>("POST", `/vault-trash/${encodeURIComponent(id)}/decide`, { ticket, action, accountPassword });
     if (result?.vaultId !== id || result.ticket !== ticket || (action === "purge"
       ? result.state !== "database_removed" || result.externalCopiesVerified !== false
       : result.state !== "restored")) throw new Error("Unconfirmed action");
+    if (action === "restore") forgetTrashReceipt(route.scope, id, ticket);
     return result;
   },
 
-  listVaults(): Promise<VaultSummary[]> {
-    return request("GET", "/vaults");
+  async listVaults(): Promise<VaultSummary[]> {
+    const route = target();
+    const epoch = generation;
+    const rows = await request<VaultSummary[]>("GET", "/vaults", undefined, route);
+    if (generation !== epoch || target().scope !== route.scope) throw new Error("Session changed");
+    await reconcileTrash(route.scope, rows.map(row => row.vaultId), async () => {
+      const ledger = await api.restrictions();
+      if (generation !== epoch || target().scope !== route.scope) throw new Error("Session changed");
+      return ledger.removedVaults ?? [];
+    }, snapshotCache());
+    return rows;
   },
 
   createVault(): Promise<VaultSummary> {

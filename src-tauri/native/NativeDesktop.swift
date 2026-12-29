@@ -18,6 +18,7 @@ struct BinVault: Codable {
   let expiresAt: Double
 }
 struct Reply: Decodable {
+  var noChange: Bool?
   var bin: [BinVault]?
   var localAccount: Bool?
   var authenticated = false, open = false
@@ -324,6 +325,7 @@ final class Desktop: ObservableObject {
         case .success(var next):
           if op == "lock" { self.awaitingLock = next.open }
           if op == "sweep" {
+            if next.noChange == true { return }
             self.info.rows = next.rows
             self.info.revision = next.revision
             self.info.past = nil

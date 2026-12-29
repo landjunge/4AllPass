@@ -202,3 +202,49 @@ export class OfflineTransportError extends Error {
 export function isOfflineError(error: unknown): boolean {
   return error instanceof OfflineTransportError || error instanceof TypeError;
 }
+
+
+type TrashReceipt = { vaultId: string; ticket: string; expiresAt: number };
+
+function receiptKey(scope: string): string {
+  return "4allpass.cache.trash." + encodeURIComponent(scope);
+}
+
+function receipts(scope: string): TrashReceipt[] {
+  return JSON.parse(localStorage.getItem(receiptKey(scope)) ?? "[]") as TrashReceipt[];
+}
+
+export function forgetTrashReceipt(scope: string, vaultId: string, ticket?: string): void {
+  const key = receiptKey(scope);
+  const remaining = receipts(scope).filter(r => r.vaultId !== vaultId || (ticket && ticket !== r.ticket));
+  if (remaining.length) localStorage.setItem(key, JSON.stringify(remaining));
+  else localStorage.removeItem(key);
+}
+
+export function rememberTrashReceipt(scope: string, row: TrashReceipt, now = Date.now()): void {
+  const keep = receipts(scope).filter(r => r.vaultId !== row.vaultId);
+  // A server cannot shorten the local retention period by returning an old timestamp.
+  const expiresAt = Math.max(row.expiresAt, now + 14 * 86400000);
+  localStorage.setItem(receiptKey(scope), JSON.stringify([...keep, {vaultId:row.vaultId, ticket:row.ticket, expiresAt}]));
+}
+
+/** A remote list alone must never authorize local eviction. Match the user's
+ * earlier move in this client and origin, the deadline and the server ticket. */
+export async function reconcileTrash(
+  scope: string, active: string[], load: () => Promise<{vaultId:string; ticket:string}[]>,
+  cache: SnapshotCache, now = Date.now(),
+): Promise<void> {
+  const due = receipts(scope).filter(r => r.expiresAt <= now && !active.includes(r.vaultId));
+  if (!due.length) return;
+  const removed = await load();
+  for (const row of due) {
+    const matches = (item: {vaultId:string; ticket:string}) =>
+      item.vaultId === row.vaultId && item.ticket === row.ticket;
+    if (!removed.some(matches) || !receipts(scope).some(matches)) continue;
+    await cache.remove(row.vaultId);
+    if (await cache.load(row.vaultId) || await cache.loadLegacyBackup(row.vaultId)) {
+      throw new Error("local cleanup unconfirmed");
+    }
+    forgetTrashReceipt(scope, row.vaultId, row.ticket);
+  }
+}

@@ -157,13 +157,17 @@ describe("enableDeviceUnlock", () => {
     assert.equal(base64ToBytes(record.wrappingKey!).length, 32);
   });
 
-  it("falls back to the UV-gated local store when neither is available", async () => {
-    const fixture = await enable({ supportsPrf: false, supportsLargeBlob: false });
+  it("requires explicit opt-in to the UV-gated local store", async () => {
+    const fixture = await enable({ supportsPrf: false, supportsLargeBlob: false }, ["uv_gated_local"]);
     assert.equal(fixture.mechanism, "uv_gated_local");
     const record = await fixture.store.load(VAULT_ID, DEVICE_ID);
     assert.ok(record);
     assert.ok(record.deviceKeyEnvelope, "rank 3 keeps the envelope locally");
     assert.ok(record.wrappingKey, "rank 3 keeps the wrapping key locally");
+  });
+
+  it("refuses an automatic local wrapping-key fallback", async () => {
+    await assert.rejects(() => enable({ supportsPrf: false, supportsLargeBlob: false }), DeviceUnlockUnavailableError);
   });
 
   it("honours a deployment that forbids the weakest rank", async () => {
@@ -205,7 +209,7 @@ describe("unlockWithDevice", () => {
     },
   ] as const) {
     it(`recovers the Vault Key over ${scenario.name}`, async () => {
-      const fixture = await enable(scenario.options);
+      const fixture = await enable(scenario.options, scenario.expected === "uv_gated_local" ? ["uv_gated_local"] : undefined);
       assert.equal(fixture.mechanism, scenario.expected);
       const result = await unlockWithDevice({
         client: fixture.client,
@@ -223,7 +227,7 @@ describe("unlockWithDevice", () => {
     it(`refuses a snapshot from another Vault-Key generation over ${scenario.name}`, async () => {
       // A rotation the server did not tell this device about, or an old
       // snapshot replayed at it: the envelope is well-formed either way.
-      const fixture = await enable(scenario.options);
+      const fixture = await enable(scenario.options, scenario.expected === "uv_gated_local" ? ["uv_gated_local"] : undefined);
       await assert.rejects(
         () =>
           unlockWithDevice({
@@ -358,7 +362,7 @@ describe("unlockWithDevice", () => {
   });
 
   it("does not release local key material without the UV flag", async () => {
-    const fixture = await enable({ supportsPrf: false, supportsLargeBlob: false });
+    const fixture = await enable({ supportsPrf: false, supportsLargeBlob: false }, ["uv_gated_local"]);
     const record = await fixture.store.load(VAULT_ID, DEVICE_ID);
     assert.ok(record);
     const noUv = new FakeAuthenticator({ skipUserVerification: true });
@@ -466,7 +470,7 @@ describe("registration → assertion identity substitution", () => {
 
 describe("stored records", () => {
   it("never contains the Vault Key or the Device Key", async () => {
-    const fixture = await enable({ supportsPrf: false, supportsLargeBlob: false });
+    const fixture = await enable({ supportsPrf: false, supportsLargeBlob: false }, ["uv_gated_local"]);
     const record = await fixture.store.load(VAULT_ID, DEVICE_ID);
     assert.ok(record);
     const serialized = JSON.stringify(record);

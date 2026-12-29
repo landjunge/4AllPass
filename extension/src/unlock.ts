@@ -46,7 +46,7 @@ function decodeItem(id: string, plaintext: Uint8Array): VaultItem {
     password: parsed.password ?? "",
     url: parsed.url ?? "",
     notes: parsed.notes ?? "",
-    kind: typeof parsed.kind === "string" ? parsed.kind : "web",
+    kind: typeof parsed.kind === "string" ? parsed.kind : "",
     providerId: typeof parsed.providerId === "string" ? parsed.providerId : "",
     totpSecret: typeof parsed.totpSecret === "string" ? parsed.totpSecret : "",
     deletedAt: typeof parsed.deletedAt === "string" ? parsed.deletedAt : null,
@@ -165,17 +165,7 @@ export function decryptUnlockedSnapshot(
     envelopes = verified.envelopes;
     nextPin = revisionFromManifest(verified);
   } else {
-    if (pin?.manifestDigest) {
-      throw new IntegrityError(
-        `revision ${pin.revision} was pinned with a verified manifest; incoming state has none`,
-      );
-    }
-    nextPin = {
-      vaultId: snapshot.vaultId,
-      revision: snapshot.revision,
-      vaultKeyVersion: snapshot.vaultKeyVersion,
-      cryptoProtocolVersion: snapshot.cryptoProtocolVersion,
-    };
+    throw new IntegrityError("autofill requires a verified snapshot manifest");
   }
   const master = envelopes.find((envelope) => envelope.type === "master");
   const items = verifySnapshot({

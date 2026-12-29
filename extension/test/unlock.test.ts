@@ -232,3 +232,10 @@ test("decryptUnlockedSnapshot picks up a newer revision with the same vault key"
   assert.equal(live.entries.length, 2);
   assert.equal(live.entries.some((entry) => entry.password === "two"), true);
 });
+
+test("autofill requires a sealed manifest even on first use", () => {
+  const vaultId = "vault_ext_first_01HZX4ALLPASS000000001";
+  const { wire } = sealedSnapshot(vaultId, 1);
+  const { sealedManifest: _manifest, ...legacy } = wire;
+  assert.throws(() => openUnlockedSnapshot(legacy, { vaultId, vaultPassword: PASSWORD }), IntegrityError);
+});

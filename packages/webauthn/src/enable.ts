@@ -32,7 +32,6 @@ import type {
 export const DEFAULT_MECHANISMS: readonly DeviceUnlockMechanism[] = [
   "prf",
   "large_blob",
-  "uv_gated_local",
 ];
 
 export interface EnableDeviceUnlockOptions {

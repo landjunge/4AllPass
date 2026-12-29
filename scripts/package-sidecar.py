@@ -69,7 +69,7 @@ def main() -> int:
     triple = host_triple()
     out = root / "src-tauri" / "binaries" / sidecar_name(triple)
     out.parent.mkdir(parents=True, exist_ok=True)
-    issuer_inputs = [Path(__file__), root / "backend/app/local.py",
+    issuer_inputs = [Path(__file__), *(root / "backend/app").rglob("*.py"),
                      *(root / "protected_executor").glob("*.py")]
     if out.is_file() and max(p.stat().st_mtime for p in [dist_index, *issuer_inputs]) <= out.stat().st_mtime:
         print(f"sidecar already present: {out}")

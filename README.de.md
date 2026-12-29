@@ -130,3 +130,7 @@ Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Für den ve
 Private, nicht geschäftliche Nutzung ist kostenlos erlaubt, einschließlich Installation, eigener privater Anpassungen und privatem Self-Hosting. Interner Firmeneinsatz, berufliche Nutzung, Weiterverkauf und kostenpflichtige Dienste benötigen eine vorherige schriftliche Erlaubnis beziehungsweise gesonderte Lizenz des Rechteinhabers. Es gibt keine allgemeine Weiterverteilungserlaubnis. Bereits erteilte Rechte historischer Fassungen bleiben erhalten.
 
 Maßgeblich ist die [vollständige Lizenz auf Deutsch mit englischer Übersetzung](LICENSE). Dies ist keine Open-Source-Standardlizenz. Eine anwaltliche Prüfung wurde nicht durchgeführt. Vorhandene Downloads und ältere Releases können noch unter ihren damaligen Bedingungen stehen; diese Änderung schreibt ihre Lizenz nicht rückwirkend um.
+
+### Bestehende 4AllPass-Installationen
+
+Vor dem Update auf dem Mac 4AllPass schließen. Der Terminal-Installer benötigt Python 3 und Schreibzugriff auf /Applications. Er prüft das Paket und sichert die bisherige App privat. Nur /Applications/4AllPass.app starten. Bei zwei Datenbanken in den unterstützten Verzeichnissen stoppt die App zur Klärung. Vor Serverupdates die [Hinweise zu Installation und Rückweg](deploy/LAYOUT.md) beachten.

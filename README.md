@@ -141,3 +141,7 @@ These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel d
 Private, non-business use is free, including installation, private modifications and private self-hosting. Internal business or professional use, resale and paid services require prior written permission or a separate license from the rightsholder. No general redistribution permission is granted. Historical license grants remain intact.
 
 See the [full German license and English translation](LICENSE); the German text governs. This is not a standard open-source license and has not undergone legal review. Existing downloads and older releases may retain their original terms; this change does not retroactively relicense them.
+
+### Existing 4AllPass installations
+
+On macOS, close 4AllPass before updating. The terminal installer requires Python 3 and write access to /Applications. It validates the bundle and keeps a private rollback copy. Start only /Applications/4AllPass.app. The app preserves an existing local database and stops if both supported locations contain databases. See [deployment and recovery](deploy/LAYOUT.md) before updating an existing server.

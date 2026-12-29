@@ -116,6 +116,17 @@ pub fn run() {
 #[cfg(not(feature = "native-acl-probe"))]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Refuse to claim the instance or open data from a mounted DMG or backup.
+    #[cfg(all(target_os = "macos", not(debug_assertions), not(feature = "native-normal-journey-probe")))]
+    {
+        let expected = std::path::Path::new("/Applications/4AllPass.app/Contents/MacOS/fourallpass");
+        if std::env::current_exe().ok().as_deref() != Some(expected)
+            || expected.canonicalize().ok().as_deref() != Some(expected)
+        {
+            eprintln!("Start the installed /Applications/4AllPass.app");
+            std::process::exit(1);
+        }
+    }
     #[cfg(feature = "native-normal-journey-probe")]
     native_normal_journey_probe::assert_initialized();
     #[cfg(ap4_native)]

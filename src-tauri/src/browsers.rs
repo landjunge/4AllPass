@@ -502,7 +502,18 @@ fn repo_bundle(flavor: &str) -> PathBuf {
 #[tauri::command]
 pub fn extension_install(browser_id: String) -> Result<ExtensionInstall, String> {
     let flavor = flavor_for(&browser_id).to_string();
-    let bundle = if flavor == "safari" {
+    let bundle = if cfg!(all(target_os = "macos", not(debug_assertions))) {
+        if !matches!(flavor.as_str(), "chromium" | "firefox") {
+            return Err("No bundled extension for this browser".into());
+        }
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let contents = exe.parent().and_then(|p| p.parent()).ok_or("Invalid bundle")?;
+        let dir = contents.join("Resources/_up_/extension/dist").join(&flavor);
+        if dir.canonicalize().ok().as_ref() != Some(&dir) || !dir.join("manifest.json").is_file() {
+            return Err("Bundled extension unavailable".into());
+        }
+        dir
+    } else if flavor == "safari" {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("repo")

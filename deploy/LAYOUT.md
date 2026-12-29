@@ -1,4 +1,32 @@
-# VPS layout — tools do not share a tree
+# Existing installations
+
+For the existing Debian installation, keep /opt/4allpass/docker-compose.yml,
+project 4allpass and the volume 4allpass_fourallpass-postgres-data mounted at
+/var/lib/postgresql/data. Run python3 /opt/4allpass/bin/verify-existing-stack.py
+before and after each maintenance window. A missing or mismatched resource
+blocks the update. Never create a replacement database to clear the error.
+Confirm the active database and account mapping separately. An empty database
+does not identify a user or authorize import.
+
+Record the existing image IDs and configuration. Before any schema change,
+stop writes, verify an isolated restore of the database and roles, and retain
+the matching images. Limit service changes to the intended service. The proxy
+may serve other applications. Never remove volumes during update or rollback.
+On failure freeze writes and revert the image and compatible database together.
+
+On macOS keep the existing Application Support/4AllPass database when present.
+For a new profile use Application Support/KiraBridge Family/4AllPass.
+The instance lock does not identify a database. Keep the matching Native profile
+under Application Support/de.netzwerkpunkt.fourallpass and preserve the private
+Family root. Before data changes, verify a consistent backup and restore with
+the app closed. Application rollback copies alone are not data backups.
+
+## New, independent installations only
+
+The following example uses a different Compose project and volume. Never
+apply it to the existing stack above.
+
+## VPS layout — tools do not share a tree
 
 **Host:** one machine. **Rule:** one product = one directory = one compose project = one or more origins. No shared Postgres, no shared Redis, no shared document root.
 
@@ -54,3 +82,9 @@ sudo bash deploy/init-tree.sh
 ```
 
 Then copy landing HTML into `/srv/netzwerkpunkt/4allpass/landing`, copy this `deploy/` dir into `/srv/netzwerkpunkt/4allpass/vault`, add DNS `vault.4allpass` A/AAAA to the VPS, Certbot, `docker compose --project-name 4allpass-vault up -d`.
+
+For this existing installation, deploy existing-volume.override.yml as
+/opt/4allpass/docker-compose.override.yml. Compose must load both files.
+Use the default file discovery in /opt/4allpass or specify both files in order.
+Do not pass only -f docker-compose.yml. The external volume declaration
+prevents Compose from creating an empty replacement if the volume is missing.

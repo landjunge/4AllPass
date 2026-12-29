@@ -69,15 +69,24 @@ def prepare_local_runtime(
         raise ValueError("local profile binds loopback only")
     host = LOCAL_HOST
     data = (data_dir or default_data_dir()).expanduser()
-    data.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "darwin":
+        from app.core.paths import _mac_profile
+
+        if not data.is_absolute():
+            raise ValueError("4AllPass data directory must be absolute")
+        _mac_profile(data, preparing=data_dir is not None)
+    data.mkdir(mode=0o700, parents=True, exist_ok=True)
     if hasattr(os, "chmod"):
         try:
             os.chmod(data, 0o700)
         except OSError:
-            pass
+            if sys.platform == "darwin":
+                raise
     session_secret = _read_or_create_secret(data / SECRET_FILE)
     env_token = os.environ.get("FOURALLPASS_BROKER_TOKEN", "").strip()
-    broker_token = env_token or _read_or_create_secret(data / BROKER_FILE, hex_token=True)
+    broker_token = env_token or _read_or_create_secret(
+        data / BROKER_FILE, hex_token=True
+    )
     database_path = data / DB_FILE
     origin = f"http://{host}:{port}"
     return LocalRuntime(
@@ -130,13 +139,18 @@ def open_app_window(origin: str) -> None:
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="4AllPass local app (one origin, SQLite)")
+    parser = argparse.ArgumentParser(
+        description="4AllPass local app (one origin, SQLite)"
+    )
     worker = parser.add_mutually_exclusive_group()
     worker.add_argument("--kirabridge-worker-submit", action="store_true")
     worker.add_argument("--kirabridge-worker-review", action="store_true")
     worker.add_argument("--kirabridge-worker-status", action="store_true")
-    parser.add_argument("--kirabridge-issuer-status", action="store_true",
-                        help="report the public installation pin without starting the vault or server")
+    parser.add_argument(
+        "--kirabridge-issuer-status",
+        action="store_true",
+        help="report the public installation pin without starting the vault or server",
+    )
     parser.add_argument("--open", action="store_true", help="open a window after bind")
     parser.add_argument("--data-dir", type=Path, default=None)
     parser.add_argument("--ui-dist", type=Path, default=None)
@@ -173,10 +187,12 @@ def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     if args.kirabridge_worker_status:
         from protected_executor.worker_handoff import run
+
         run(False, status_only=True)
         return
     if args.kirabridge_worker_submit or args.kirabridge_worker_review:
         from protected_executor.worker_handoff import run
+
         if args.kirabridge_worker_submit and args.kirabridge_worker_review:
             raise SystemExit(2)
         run(args.kirabridge_worker_submit)
@@ -188,7 +204,11 @@ def main(argv: list[str] | None = None) -> None:
 
         print(json.dumps(installation_status()))
         return
-    runtime = prepare_local_runtime(data_dir=args.data_dir, ui_dist=args.ui_dist, port=args.port)
+    if sys.platform == "darwin":
+        os.umask(0o077)
+    runtime = prepare_local_runtime(
+        data_dir=args.data_dir, ui_dist=args.ui_dist, port=args.port
+    )
     _watch_tauri_parent()
     if port_held(runtime.host, runtime.port):
         print(
@@ -210,7 +230,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.open:
         open_app_window(runtime.origin)
     print(f"4AllPass local {runtime.origin}", flush=True)
-    print("Access broker on this origin: POST /v1/access/request (pairing token in data dir)", flush=True)
+    print(
+        "Access broker on this origin: POST /v1/access/request (pairing token in data dir)",
+        flush=True,
+    )
     uvicorn.run(app, host=runtime.host, port=runtime.port, log_level="info")
 
 

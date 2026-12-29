@@ -40,15 +40,15 @@ import SQLite3
     }
     try statement("PRAGMA journal_mode=WAL")
     try statement("CREATE TABLE ItemTable (key TEXT UNIQUE, value BLOB)")
-    let key = "4allpass.pin.fixture"
+    let fixtureRowName = "4allpass.pin.fixture"
     let pin = #"{"vaultId":"fixture","revision":2,"vaultKeyVersion":1}"#
     for (k, v) in [
-      (key, pin), ("4allpass.deviceId", "dev_0123456789abcdef01234567"), ("4allpass.session:sidecar", "disabled"),
+      (fixtureRowName, pin), ("4allpass.deviceId", "dev_0123456789abcdef01234567"), ("4allpass.session:sidecar", "disabled"),
     ] {
       let hex = v.utf16.map { String(format: "%04x", $0.byteSwapped) }.joined()
       try statement("INSERT INTO ItemTable VALUES ('\(k)',x'\(hex)')")
     }
-    for invalid in [[key: pin], ["4allpass.deviceId": "dev_bad"],
+    for invalid in [[fixtureRowName: pin], ["4allpass.deviceId": "dev_bad"],
                     ["4allpass.storage-origin": "http://example.org"]] {
       do {
         try Profile.validateIdentity(invalid)
@@ -72,10 +72,10 @@ import SQLite3
     }
     let next = try encode(3)
     let old = try encode(2)
-    precondition(profile.store(key, next) != nil)
-    precondition(profile.store(key, old) == nil)
+    precondition(profile.store(fixtureRowName, next) != nil)
+    precondition(profile.store(fixtureRowName, old) == nil)
     let second = try Profile(home: home)
-    precondition(second.store(key, "") == next)
+    precondition(second.store(fixtureRowName, "") == next)
     let after = try Data(contentsOf: URL(fileURLWithPath: path))
     precondition(original == after && !fm.fileExists(atPath: path + "-shm"))
     print("PASS live WAL and closed WebKit database without shared memory")

@@ -160,3 +160,5 @@ V7 · Tresore verwalten / Manage vaults
 Gesperrte Tresorauswahl → Papierkorb laden → vollständige Tresor-ID und Ablaufzeit prüfen.
 Einzelaktion oder Leeren aller angezeigten Tresore nach Bestätigung. Der Papierkorb für
 Einträge bleibt im geöffneten Tresor. Fehlende Freigabe und unbekanntes Ergebnis bleiben sichtbar.
+
+Lokale Bereinigung unbestätigt / Local cleanup unconfirmed — offene Belege je Konto und Ziel werden beim erneuten Laden der Tresorliste geprüft.

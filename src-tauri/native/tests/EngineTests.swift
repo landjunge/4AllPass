@@ -73,7 +73,12 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
           return response
         }
       ) { key, val in
-        if !val.isEmpty { memory[key] = val }
+        if key == "4allpass.cache.trash-keys" {
+          guard val.isEmpty else { return nil }
+          let keys = memory.keys.filter { $0.hasPrefix("4allpass.cache.trash.") }
+          return (try? JSONEncoder().encode(keys)).map { String(decoding: $0, as: UTF8.self) }
+        }
+        if !val.isEmpty { memory[key] = val == "{}" ? nil : val }
         return memory[key] ?? "{}"
       }
       typealias Dict = [String: Any]
@@ -288,13 +293,18 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let moved = try run("moveVault", ["id":local])["bin"] as! [Dict]
       try rejected("unlock", credentials)
       let ticket = moved[0]["ticket"] as! String
-      try run("restoreVault", ["id":local,"ticket":ticket])
+      precondition(memory.keys.filter { $0.hasPrefix("4allpass.cache.trash.") }.count == 1)
+      let restored = try run("restoreVault", ["id":local,"ticket":ticket])
+      precondition(restored["cleanupPending"] as? Bool == false)
+      precondition(!memory.keys.contains { $0.hasPrefix("4allpass.cache.trash.") })
       try run("unlock", credentials)
       try run("lock")
       let reTrashed = try run("moveVault", ["id":local])["bin"] as! [Dict]
       try rejected("purgeVault", ["id":local,"ticket":ticket])
       let empty = try run("purgeVault", ["id":local,"ticket":reTrashed[0]["ticket"] as! String])
       precondition((empty["bin"] as! [Dict]).isEmpty)
+      precondition(empty["cleanupPending"] as? Bool == false)
+      precondition(!memory.keys.contains { $0.hasPrefix("4allpass.cache.trash.") })
       try run("logout")
       precondition(!memory.values.contains { $0.contains("fixture-only") })
       print("PASS native engine roundtrip")

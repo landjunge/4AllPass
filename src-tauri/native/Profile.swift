@@ -163,6 +163,11 @@ final class Profile {
   }
   var endpoint: String { values["4allpass.storage-origin"] ?? "" }
   func store(_ key: String, _ raw: String) -> String? {
+    if key == "4allpass.cache.trash-keys" {
+      guard raw.isEmpty else { return nil }
+      let keys = values.keys.filter { $0.hasPrefix("4allpass.cache.trash.") }
+      return (try? JSONEncoder().encode(keys)).map { String(decoding: $0, as: UTF8.self) }
+    }
     guard
       ["4allpass.deviceId", "4allpass.active-vault", "4allpass.storage-origin"].contains(key)
         || key.hasPrefix("4allpass.pin.") || key.hasPrefix("4allpass.cache.")

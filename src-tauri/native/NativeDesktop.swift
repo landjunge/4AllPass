@@ -21,6 +21,7 @@ struct Reply: Decodable {
   var noChange: Bool?
   var bin: [BinVault]?
   var localAccount: Bool?
+  var cleanupPending: Bool?
   var authenticated = false, open = false
   var ids: [String] = [], rows: [Row] = []
   var selected, kit, generated, file, shareKey: String?

@@ -11,7 +11,7 @@ import {decodeVaultSnapshot} from "@4allpass/crypto"
 declare function rememberAccount(password: string): void
 declare function sameAccount(password: string): boolean
 import {totpFromBase32,totpRemaining} from "../../../frontend/src/lib/totp"
-import {snapshotCache,installDesktopCache} from "../../../frontend/src/lib/snapshot-cache"
+import {installDesktopCache} from "../../../frontend/src/lib/snapshot-cache"
 import type {WireVaultSnapshot} from "@4allpass/crypto"
 const cacheKey=(id:string,legacy=false)=>"4allpass.cache."+(legacy?"legacy.":"live.")+id
 function read(id:string,legacy=false){
@@ -66,7 +66,7 @@ function row(e:VaultEntry) {
   return {id:e.id,title:e.title,kind:e.kind,favorite:e.favorite,deleted:!!e.deletedAt,expiresAt:e.purgeAfter?Date.parse(e.purgeAfter):undefined}
 }
 function present(extra:object={}) {
-  return {authenticated,ids,localAccount,selected:vault?.vaultId??readActiveVaultId(),open:!!vault&&!kit,
+  return {authenticated,ids,localAccount,cleanupPending:api.cleanupUnconfirmed(),selected:vault?.vaultId??readActiveVaultId(),open:!!vault&&!kit,
     revision:vault?.revision,rows:!kit&&vault?vault.entries.map(row):[],...extra}
 }
 async function run(op:string, p:Record<string,string>) {
@@ -117,17 +117,14 @@ async function run(op:string, p:Record<string,string>) {
       const current=await api.getVault(p.id)
       if(!current.activeRevision||current.vaultId!==p.id)throw Error()
       await api.trashVault(p.id,current.activeRevision,password)
-      await snapshotCache().remove(p.id,true)
     }
     if(op==="emptyVaults"){
       const rows=JSON.parse(p.rows)
       await api.emptyVaultTrash(rows,password)
-      for(const row of rows)await snapshotCache().remove(row.vaultId)
     }
     if(op==="restoreVault"||op==="purgeVault"){
       if(!p.id||!p.ticket)throw Error()
       await api.decideVault(p.id,p.ticket,op==="restoreVault"?"restore":"purge",password)
-      if(op==="purgeVault")await snapshotCache().remove(p.id)
     }
     ids=(await api.listVaults()).map(x=>x.vaultId)
     return present({bin:await api.listTrashedVaults(),localAccount})

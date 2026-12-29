@@ -4,6 +4,8 @@
  * (vault-revision.md §3). IndexedDB so a full snapshot fits; XSS on this
  * origin can read it the same way it can read a live GET.
  */
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@4allpass/crypto";
 import type { WireVaultSnapshot } from "@4allpass/crypto";
 
 export interface SnapshotCache {
@@ -206,45 +208,71 @@ export function isOfflineError(error: unknown): boolean {
 
 type TrashReceipt = { vaultId: string; ticket: string; expiresAt: number };
 
-function receiptKey(scope: string): string {
-  return "4allpass.cache.trash." + encodeURIComponent(scope);
+// Store a local time under a one-way lookup key. No vault ID, ticket, URL or
+// content is persisted here. The server must supply the original ticket.
+function digest(value: string): string {
+  return bytesToHex(sha256(new TextEncoder().encode(value)));
 }
 
-function receipts(scope: string): TrashReceipt[] {
-  return JSON.parse(localStorage.getItem(receiptKey(scope)) ?? "[]") as TrashReceipt[];
+function receiptPrefix(scope: string): string {
+  return "4allpass.cache.trash." + digest(scope) + ".";
 }
 
-export function forgetTrashReceipt(scope: string, vaultId: string, ticket?: string): void {
-  const key = receiptKey(scope);
-  const remaining = receipts(scope).filter(r => r.vaultId !== vaultId || (ticket && ticket !== r.ticket));
-  if (remaining.length) localStorage.setItem(key, JSON.stringify(remaining));
-  else localStorage.removeItem(key);
+function receiptKey(scope: string, vaultId: string, ticket: string): string {
+  return receiptPrefix(scope) + digest(JSON.stringify([scope, vaultId, ticket]));
+}
+
+function dueKeys(scope: string, now: number): Set<string> {
+  const prefix = receiptPrefix(scope);
+  const storage = localStorage as Storage & { trashKeys?: () => string[] };
+  const keys = storage.trashKeys?.() ?? Array.from({length: storage.length}, (_, i) => storage.key(i));
+  const result = new Set<string>();
+  for (const key of keys) {
+    if (!key?.startsWith(prefix)) continue;
+    const due = Number(storage.getItem(key));
+    if (Number.isSafeInteger(due) && due > 0 && due <= now) result.add(key);
+  }
+  return result;
+}
+
+export function forgetTrashReceipt(scope: string, vaultId: string, ticket: string): void {
+  localStorage.removeItem(receiptKey(scope, vaultId, ticket));
 }
 
 export function rememberTrashReceipt(scope: string, row: TrashReceipt, now = Date.now()): void {
-  const keep = receipts(scope).filter(r => r.vaultId !== row.vaultId);
-  // A server cannot shorten the local retention period by returning an old timestamp.
-  const expiresAt = Math.max(row.expiresAt, now + 14 * 86400000);
-  localStorage.setItem(receiptKey(scope), JSON.stringify([...keep, {vaultId:row.vaultId, ticket:row.ticket, expiresAt}]));
+  const due = Math.max(row.expiresAt, now + 14 * 86400000);
+  if (!Number.isSafeInteger(due)) throw new Error("Unconfirmed deadline");
+  localStorage.setItem(receiptKey(scope, row.vaultId, row.ticket), String(due));
+}
+
+export async function finishVaultRemoval(
+  scope: string, row: Pick<TrashReceipt, "vaultId" | "ticket">, cache: SnapshotCache,
+): Promise<void> {
+  await cache.remove(row.vaultId);
+  if (await cache.load(row.vaultId) || await cache.loadLegacyBackup(row.vaultId)) {
+    throw new Error("local cleanup unconfirmed");
+  }
+  forgetTrashReceipt(scope, row.vaultId, row.ticket);
 }
 
 /** A remote list alone must never authorize local eviction. Match the user's
- * earlier move in this client and origin, the deadline and the server ticket. */
+ * earlier move in this account and origin, the deadline and the server ticket. */
 export async function reconcileTrash(
   scope: string, active: string[], load: () => Promise<{vaultId:string; ticket:string}[]>,
-  cache: SnapshotCache, now = Date.now(),
-): Promise<void> {
-  const due = receipts(scope).filter(r => r.expiresAt <= now && !active.includes(r.vaultId));
-  if (!due.length) return;
+  cache: SnapshotCache, now = Date.now(), checkSession = () => {},
+): Promise<boolean> {
+  const due = dueKeys(scope, now);
+  if (!due.size) return true;
   const removed = await load();
-  for (const row of due) {
-    const matches = (item: {vaultId:string; ticket:string}) =>
-      item.vaultId === row.vaultId && item.ticket === row.ticket;
-    if (!removed.some(matches) || !receipts(scope).some(matches)) continue;
-    await cache.remove(row.vaultId);
-    if (await cache.load(row.vaultId) || await cache.loadLegacyBackup(row.vaultId)) {
-      throw new Error("local cleanup unconfirmed");
-    }
-    forgetTrashReceipt(scope, row.vaultId, row.ticket);
+  const live = new Set(active);
+  for (const row of removed) {
+    checkSession();
+    const key = receiptKey(scope, row.vaultId, row.ticket);
+    if (!due.has(key) || live.has(row.vaultId)) continue;
+    const current = Number(localStorage.getItem(key));
+    if (!Number.isSafeInteger(current) || current <= 0 || current > now) continue;
+    await finishVaultRemoval(scope, row, cache);
+    due.delete(key);
   }
+  return due.size === 0;
 }

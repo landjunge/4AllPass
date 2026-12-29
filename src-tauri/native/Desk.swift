@@ -253,6 +253,10 @@ struct VaultBinActions: View {
   var body: some View {
     VStack(alignment: .leading) {
       Button(m.t("Tresor-Papierkorb laden", "Load vault trash")) { m.call("vaultBin") }
+      if m.info.cleanupPending == true {
+        Text(m.t("Lokale Bereinigung unbestätigt. Beim erneuten Laden wird sie wieder geprüft.",
+                 "Local cleanup unconfirmed. It will be checked again when reloading."))
+      }
       if let rows = m.info.bin {
         Text(m.t("14 Tage wiederherstellbar. Danach wird der Datenbankbestand samt Verlauf entfernt. Kopien und Backups ungeprüft.",
                  "Restorable for 14 days. Database records and history are then removed. Copies and backups unverified."))

@@ -338,3 +338,5 @@ Vault selection → Manage and restore vaults / Tresore verwalten und wiederhers
 VaultBin and VaultBinActions bind remove/restore to the visible vault and trash ticket.
 Settings → Trash / Papierkorb controls one open vault and allows immediate individual or bulk
 database cleanup. The scope and limitations are in [Trash and recovery](trash-and-recovery.md).
+
+Lokale Bereinigung unbestätigt / Local cleanup unconfirmed — offene Belege je Konto und Ziel werden beim erneuten Laden der Tresorliste geprüft.

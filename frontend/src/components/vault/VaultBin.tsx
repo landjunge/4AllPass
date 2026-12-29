@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { api, type TrashedVault } from "../../lib/api.ts";
-import { snapshotCache } from "../../lib/snapshot-cache.ts";
 import { useApp } from "../../state/app-state.tsx";
 import { useCopy } from "../../state/copy-mode.tsx";
 
@@ -37,7 +36,6 @@ export function VaultBin() {
     void run(async confirmation => {
       if (action === "move") await api.trashVault(id, revision, confirmation);
       else await api.decideVault(id, ticket, action, confirmation);
-      if (action !== "restore") await snapshotCache().remove(id, action === "move");
       window.location.reload();
     });
   }
@@ -46,6 +44,8 @@ export function VaultBin() {
     if (!event.currentTarget.open && password.current) password.current.value = "";
   }}>
     <summary>{t({ de: "Tresore verwalten und wiederherstellen", en: "Manage and restore vaults" })}</summary>
+    {api.cleanupUnconfirmed() && <p role="alert">{t({ de: "Lokale Bereinigung unbestätigt. Beim erneuten Laden wird sie wieder geprüft.",
+      en: "Local cleanup unconfirmed. It will be checked again when reloading." })}</p>}
     <p>{t({ de: "14 Tage wiederherstellbar. Danach wird der Datenbankbestand samt Verlauf entfernt. Kopien und Backups sind nicht geprüft.",
       en: "Restorable for 14 days. Database records and history are then removed. Copies and backups are unverified." })}</p>
     <button disabled={busy} onClick={() => void run(async () => setRows(await api.listTrashedVaults()))}>
@@ -65,7 +65,6 @@ export function VaultBin() {
             rows.map(v => v.vaultId).join("\n"))) return;
         void run(async password => {
           await api.emptyVaultTrash(rows, password);
-          await Promise.all(rows.map(v => snapshotCache().remove(v.vaultId)));
           window.location.reload();
         });
       }}>{t({ de: "Tresor-Papierkorb leeren", en: "Empty vault trash" })}</button>}

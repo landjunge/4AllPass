@@ -20,8 +20,10 @@ with tempfile.TemporaryDirectory(prefix="ap4-fixture-") as home:
     env = {"HOME": home, "PATH": "/usr/bin:/bin", "TMPDIR": home,
            "FOURALLPASS_DATA_DIR": home, "FOURALLPASS_SIDECAR": "1"}
     core = subprocess.Popen([binary, "--data-dir", home, "--port", str(port)],
-        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
+        core.stdin.write(b"a" * 64)
+        core.stdin.close()
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         for _ in range(120):
             if core.poll() is not None:

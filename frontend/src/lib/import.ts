@@ -113,7 +113,7 @@ export function mergeImportedLogins(existing: VaultEntry[], incoming: VaultEntry
     } else {
       const prev = result[index]!;
       if (entry.password && entry.password !== prev.password) {
-        result[index] = { ...prev, password: entry.password, updatedAt: entry.updatedAt };
+        throw new Error("Browser login conflict");
       }
     }
   }

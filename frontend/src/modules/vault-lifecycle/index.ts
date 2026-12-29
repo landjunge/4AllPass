@@ -68,7 +68,7 @@ export interface VaultLifecycleActions {
   unlockWithBiometrics(): Promise<DeviceUnlockMechanism>;
   lock(): void;
   pullLocalIntoOpenVault(masterPassword: string, sourceId: string): Promise<void>;
-  saveEntries(entries: VaultEntry[], expected?: UnlockedVault): Promise<void>;
+  saveEntries(entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: {restoreId?: string; automatic?: boolean}): Promise<void>;
   migrateLegacyVault(): Promise<LegacyMigrationOutcome>;
   restoreSingleEntry(
     vault: UnlockedVault,
@@ -321,13 +321,13 @@ export function useVaultLifecycle(options: UseVaultLifecycleOptions): VaultLifec
     }, "entries_imported");
   }, [adoptIfLive, captureLiveness, options]);
 
-  const saveEntries = useCallback(async (entries: VaultEntry[], expected?: UnlockedVault) => {
+  const saveEntries = useCallback(async (entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: {restoreId?: string; automatic?: boolean}) => {
     const current = vaultRef.current;
     if (expected && expected !== current) throw feedbackError("vault_locked");
     if (!current) throw feedbackError("vault_locked");
     const liveness = captureLiveness(current);
     await options.runWithStatus(async () => {
-      const next = await commitEntries(current, entries, liveness);
+      const next = await commitEntries(current, entries, liveness, purgePassword, intent);
       adoptIfLive(liveness, next);
     }, "entries_saved");
   }, [adoptIfLive, captureLiveness, options]);

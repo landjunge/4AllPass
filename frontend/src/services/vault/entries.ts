@@ -47,7 +47,7 @@ export function trashedEntries(entries: VaultEntry[]): VaultEntry[] {
  */
 export function softDeleteEntryById(entries: VaultEntry[], id: string, now = new Date().toISOString()): VaultEntry[] {
   return entries.map((entry) =>
-    entry.id === id && entry.deletedAt == null ? { ...entry, deletedAt: now, updatedAt: now } : entry,
+    entry.id === id && entry.deletedAt == null ? { ...entry, deletedAt: now, purgeAfter: new Date(Date.parse(now) + 14 * 86400000).toISOString(), updatedAt: now } : entry,
   );
 }
 
@@ -58,7 +58,7 @@ export function restoreEntryFromTrashById(
   now = new Date().toISOString(),
 ): VaultEntry[] {
   return entries.map((entry) =>
-    entry.id === id && entry.deletedAt != null ? { ...entry, deletedAt: null, updatedAt: now } : entry,
+    entry.id === id && entry.deletedAt != null ? { ...entry, deletedAt: null, purgeAfter: undefined, updatedAt: now } : entry,
   );
 }
 
@@ -85,6 +85,13 @@ export function purgeExpiredTrash(
     if (Number.isNaN(deletedAtMs)) return true;
     return now.getTime() - deletedAtMs < cutoffMs;
   });
+}
+
+/** Only new, explicitly marked items are eligible for scheduled removal.
+ * Existing trash may have been stored without any retention policy. */
+export function retainPending(entries: VaultEntry[], now = Date.now()): VaultEntry[] {
+  return entries.filter(e => !e.deletedAt || !e.purgeAfter ||
+    Date.parse(e.purgeAfter) !== Date.parse(e.deletedAt) + 14 * 86400000 || Date.parse(e.purgeAfter) > now);
 }
 
 export function appendDraft(entries: VaultEntry[], draft: EntryDraft): VaultEntry[] {

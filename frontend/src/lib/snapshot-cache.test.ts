@@ -40,3 +40,16 @@ test("TypeError is offline; ApiError-shaped HTTP failures are not", () => {
   assert.equal(isOfflineError(new TypeError("Failed to fetch")), true);
   assert.equal(isOfflineError(new Error("Failed to fetch")), false);
 });
+
+test("moving a vault clears the live head but retains its independent migration backup until removal", async () => {
+  const cache = memorySnapshotCache();
+  const wire = {vaultId:"fixture", revision:1, vaultKeyVersion:1, cryptoProtocolVersion:1 as const,
+    entries:[], envelopes:[]};
+  await cache.save("fixture",wire);
+  await cache.saveLegacyBackup("fixture",wire);
+  await cache.remove("fixture",true);
+  assert.equal(await cache.load("fixture"),null);
+  assert.deepEqual(await cache.loadLegacyBackup("fixture"),wire);
+  await cache.remove("fixture");
+  assert.equal(await cache.loadLegacyBackup("fixture"),null);
+});

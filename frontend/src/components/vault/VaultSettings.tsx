@@ -26,10 +26,8 @@ export function VaultSettings({
   leakCheckStatus,
   trashEntries,
   trashBusy,
-  trashRetentionDays,
   onRestoreTrashEntry,
   onPurgeTrashEntry,
-  onTrashRetentionDaysChange,
   onApplyCleanup,
   onEditEntry,
 }: {
@@ -42,10 +40,8 @@ export function VaultSettings({
   leakCheckStatus: LeakCheckStatus;
   trashEntries: VaultEntry[];
   trashBusy: boolean;
-  trashRetentionDays: number | null;
   onRestoreTrashEntry: (entry: VaultEntry) => void;
-  onPurgeTrashEntry: (entry: VaultEntry) => void;
-  onTrashRetentionDaysChange: (days: number | null) => void;
+  onPurgeTrashEntry: (entry: VaultEntry | null, password: string) => void;
   onApplyCleanup: (
     run: CleanupRun,
     selectedKeys: ReadonlySet<string>,
@@ -92,10 +88,8 @@ export function VaultSettings({
         <VaultTrashPanel
           entries={trashEntries}
           busy={trashBusy}
-          retentionDays={trashRetentionDays}
           onRestore={onRestoreTrashEntry}
           onPurge={onPurgeTrashEntry}
-          onRetentionDaysChange={onTrashRetentionDaysChange}
         />
       ) : pane === "devices" ? (
         <DevicesPanel />

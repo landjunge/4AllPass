@@ -1,10 +1,9 @@
 import { LineError, type Line } from "../../lib/copy-mode.ts";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { generatePassword } from "../../lib/entries.ts";
 import type { BrowserLoginRow } from "../../lib/import.ts";
 import { applyTemplate, BUILTIN_TEMPLATES, parseProviderTemplate } from "../../lib/providers.ts";
 import { isOnboardingDone, markOnboardingDone } from "../../lib/onboarding.ts";
-import { getTrashRetentionDays, setTrashRetentionDays } from "../../lib/trash-retention.ts";
 import { CLIPBOARD_CLEAR_MS, copySecret, readClipboardText } from "../../lib/clipboard.ts";
 import { mergeDetectedCredential, mergeRotatedCredential } from "../../lib/detect.ts";
 import { isUnchangedKey } from "../../lib/key-rotation.ts";
@@ -23,7 +22,7 @@ import {
   pickAllImport,
   pickNoneImport,
   idAfterUpsert,
-  purgeExpiredTrash,
+  retainPending,
   purgeTrashedEntryById,
   restoreEntryFromTrashById,
   selectedImportEntries,
@@ -60,7 +59,7 @@ const rotationUnchangedNotice: Line = {
 const emptyEntries: VaultEntry[] = [];
 
 export function useVaultState() {
-  const { vault, saveEntries } = useApp();
+  const { vault, saveEntries, email } = useApp();
   const { t } = useCopy();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<EntryDraft | null>(null);
@@ -100,11 +99,6 @@ export function useVaultState() {
     setOnboarding(!isOnboardingDone(vaultId));
   }, [vaultId]);
 
-  const [trashRetentionDays, setTrashRetentionDaysState] = useState<number | null>(null);
-  useEffect(() => {
-    setTrashRetentionDaysState(vaultId ? getTrashRetentionDays(vaultId) : null);
-  }, [vaultId]);
-
   const allEntries = vault?.entries ?? emptyEntries;
   // Cleanup previews bind to the entry array. Presentation updates such as
   // leak-check status must leave that binding intact for the current vault.
@@ -112,18 +106,24 @@ export function useVaultState() {
   const trashEntries = trashedEntries(allEntries);
   const selected = entries.find((entry) => entry.id === selectedId) ?? null;
 
-  // Optional automatic retention (P0 #279): sweep once per vault/setting
-  // change. A no-op (no write) when nothing is actually expired yet.
+  const attempted = useRef({ key: "", at: 0 });
+  const latestSave = useRef(saveEntries);
+  useEffect(() => { latestSave.current = saveEntries; }, [saveEntries]);
+  // No host-local retention preference can shorten another vault's deadline.
   useEffect(() => {
-    if (!vault || trashRetentionDays == null) return;
-    const swept = purgeExpiredTrash(vault.entries, trashRetentionDays);
-    if (swept.length !== vault.entries.length) {
-      void saveEntries(swept).catch(() => {
-        // Best-effort housekeeping; the banner (if any) is for user actions, not this.
-      });
+    if (!vault || email !== "local@127.0.0.1" || !trashEntries.length) return;
+    const key = vault.vaultId + "/" + vault.revision;
+    function cleanup() {
+      if (!vault || (attempted.current.key === key && Date.now() - attempted.current.at < 300000)) return;
+      const next = retainPending(vault.entries);
+      if (next.length === vault.entries.length) return;
+      attempted.current = {key, at: Date.now()};
+      void latestSave.current(next, vault, "", {automatic:true}).catch(() => { /* runWithStatus reports failure */ });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vault?.vaultId, vault?.revision, trashRetentionDays]);
+    cleanup();
+    const timer = window.setInterval(cleanup, 30000);
+    return () => window.clearInterval(timer);
+  }, [vault, email, trashEntries.length]);
 
   function copyField(label: string, value: string): void {
     void copySecret(value)
@@ -238,7 +238,15 @@ export function useVaultState() {
     try {
       const chosen = selectedImportEntries(importPending);
       if (chosen.length === 0) return;
-      await saveEntries(mergeImport(allEntries, chosen, importPending.source));
+      let merged;
+      try {
+        merged = mergeImport(allEntries, chosen, importPending.source);
+      } catch {
+        window.alert(t({ de: "Anmeldedaten widersprechen sich. Nichts importiert. Auswahl prüfen.",
+          en: "Conflicting logins. Nothing imported. Review your selection." }));
+        return;
+      }
+      await saveEntries(merged);
       setImportPending(null);
       if (fromBrowser && onboarding) {
         markOnboardingDone(vault.vaultId);
@@ -287,9 +295,10 @@ export function useVaultState() {
   }
 
   async function restoreTrashEntry(entry: VaultEntry): Promise<void> {
+    if (!vault || !retainPending([entry]).length) return;
     setBusy(true);
     try {
-      await saveEntries(restoreEntryFromTrashById(allEntries, entry.id));
+      await saveEntries(restoreEntryFromTrashById(allEntries, entry.id), vault, undefined, {restoreId:entry.id});
     } catch {
       // The banner shows the reason.
     } finally {
@@ -298,10 +307,11 @@ export function useVaultState() {
   }
 
   /** Conscious, final purge — the explicit second step the UI confirms before calling this. */
-  async function purgeTrashEntry(entry: VaultEntry): Promise<void> {
+  async function purgeTrashEntry(entry: VaultEntry | null, password: string): Promise<void> {
+    if (!vault) return;
     setBusy(true);
     try {
-      await saveEntries(purgeTrashedEntryById(allEntries, entry.id));
+      await saveEntries(entry ? purgeTrashedEntryById(allEntries, entry.id) : entries, vault, password);
     } catch {
       // The banner shows the reason.
     } finally {
@@ -330,12 +340,6 @@ export function useVaultState() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function updateTrashRetentionDays(days: number | null): void {
-    if (!vaultId) return;
-    setTrashRetentionDays(vaultId, days);
-    setTrashRetentionDaysState(getTrashRetentionDays(vaultId));
   }
 
   function ingestBrowserLogins(rows: BrowserLoginRow[]): void {
@@ -390,7 +394,7 @@ export function useVaultState() {
     if (!template) return;
     setDraft({
       ...applyTemplate(template, draft.account || "personal"),
-      password: draft.password || generatePassword(),
+      password: "",
     });
   }
 
@@ -400,7 +404,7 @@ export function useVaultState() {
       const template = parseProviderTemplate(customTemplate);
       setDraft({
         ...applyTemplate(template, draft.account || "personal"),
-        password: draft.password || generatePassword(),
+        password: "",
       });
       setDetectedLabel({
         de: `Template ${template.name}. Speichern legt es verschlüsselt ab. Programme brauchen weiterhin Erlauben.`,
@@ -466,8 +470,6 @@ export function useVaultState() {
     t,
     entries,
     trashEntries,
-    trashRetentionDays,
-    setTrashRetentionDays: updateTrashRetentionDays,
     selected,
     selectedId,
     draft,

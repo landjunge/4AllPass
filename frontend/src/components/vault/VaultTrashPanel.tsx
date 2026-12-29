@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useApp } from "../../state/app-state.tsx";
+import { useRef, useState, type ReactNode } from "react";
 import { useCopy } from "../../state/copy-mode.tsx";
 import type { VaultEntry } from "../../types/vault.ts";
 
@@ -12,21 +13,16 @@ import type { VaultEntry } from "../../types/vault.ts";
 export function VaultTrashPanel({
   entries,
   busy,
-  retentionDays,
   onRestore,
   onPurge,
-  onRetentionDaysChange,
 }: {
   entries: VaultEntry[];
   busy: boolean;
-  retentionDays: number | null;
   onRestore: (entry: VaultEntry) => void;
-  onPurge: (entry: VaultEntry) => void;
-  onRetentionDaysChange: (days: number | null) => void;
+  onPurge: (entry: VaultEntry | null, password: string) => void;
 }): ReactNode {
   const { t } = useCopy();
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [retentionInput, setRetentionInput] = useState(retentionDays != null ? String(retentionDays) : "");
   const untitled = t({ de: "Ohne Titel", en: "Untitled" });
 
   function formatWhen(iso: string): string {
@@ -35,14 +31,11 @@ export function VaultTrashPanel({
     return when.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   }
 
-  function applyRetention(): void {
-    const trimmed = retentionInput.trim();
-    if (trimmed === "") {
-      onRetentionDaysChange(null);
-      return;
-    }
-    const parsed = Number.parseInt(trimmed, 10);
-    onRetentionDaysChange(Number.isFinite(parsed) && parsed > 0 ? parsed : null);
+  const { email } = useApp();
+  const password = useRef<HTMLInputElement>(null);
+  function purge(entry: VaultEntry | null) {
+    onPurge(entry, password.current?.value ?? "");
+    if (password.current) password.current.value = "";
   }
 
   return (
@@ -50,8 +43,8 @@ export function VaultTrashPanel({
       <h3>{t({ de: "Papierkorb", en: "Trash" })}</h3>
       <p className="hint">
         {t({
-          de: "Gelöschte Einträge bleiben hier verschlüsselt, bis du sie wiederherstellst oder endgültig löschst.",
-          en: "Deleted entries stay here, encrypted, until you restore them or delete them for good.",
+          de: "14 Tage wiederherstellbar. Bereinigung benötigt einen geöffneten Tresor, bei Serverkonten zusätzlich das Kontopasswort. Externe Kopien ungeprüft.",
+          en: "Restorable for 14 days. Cleanup requires an open vault and, for server accounts, the account password. External copies unverified.",
         })}
       </p>
 
@@ -80,8 +73,8 @@ export function VaultTrashPanel({
                 <span className="device-actions">
                   <span className="muted small" data-testid={`trash-confirm-text-${entry.id}`}>
                     {t({
-                      de: "Entfernt den Eintrag aus dem Papierkorb — ältere Revisionen in der Versionshistorie bleiben davon unberührt.",
-                      en: "Removes the entry from Trash — older revisions in version history are unaffected.",
+                      de: "Auch aus früheren Versionen entfernen? Externe Kopien ungeprüft.",
+                      en: "Remove from all revisions? External copies unverified.",
                     })}
                   </span>
                   <button
@@ -90,11 +83,11 @@ export function VaultTrashPanel({
                     data-testid={`trash-purge-confirm-${entry.id}`}
                     disabled={busy}
                     onClick={() => {
-                      onPurge(entry);
+                      purge(entry);
                       setConfirmId(null);
                     }}
                   >
-                    {t({ de: "Ja, endgültig löschen", en: "Yes, delete for good" })}
+                    {t({ de: "Ja, aus dem Verlauf entfernen", en: "Yes, remove from history" })}
                   </button>
                   <button
                     type="button"
@@ -111,7 +104,7 @@ export function VaultTrashPanel({
                     type="button"
                     className="link"
                     data-testid={`trash-restore-${entry.id}`}
-                    disabled={busy}
+                    disabled={busy || Date.parse(entry.purgeAfter ?? "") <= Date.now()}
                     onClick={() => onRestore(entry)}
                   >
                     {t({ de: "Wiederherstellen", en: "Restore" })}
@@ -123,7 +116,7 @@ export function VaultTrashPanel({
                     disabled={busy}
                     onClick={() => setConfirmId(entry.id)}
                   >
-                    {t({ de: "Endgültig löschen", en: "Delete for good" })}
+                    {t({ de: "Aus dem Verlauf entfernen", en: "Remove from history" })}
                   </button>
                 </span>
               )}
@@ -132,29 +125,16 @@ export function VaultTrashPanel({
         </ul>
       )}
 
-      <h4>{t({ de: "Aufbewahrungsfrist", en: "Retention" })}</h4>
-      <p className="hint">
-        {t({
-          de: "Optional: gelöschte Einträge nach dieser Anzahl Tage automatisch endgültig löschen. Leer lassen für nie.",
-          en: "Optional: automatically delete trashed entries for good after this many days. Leave empty for never.",
-        })}
-      </p>
-      <label>
-        {t({ de: "Tage (leer = nie)", en: "Days (empty = never)" })}
-        <input
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
-          value={retentionInput}
-          data-testid="trash-retention-days"
-          onChange={(event) => setRetentionInput(event.target.value)}
-          onBlur={applyRetention}
-        />
-      </label>
-      <button type="button" className="link" data-testid="trash-retention-save" onClick={applyRetention}>
-        {t({ de: "Übernehmen", en: "Apply" })}
-      </button>
+      {entries.length > 0 && <>
+        {email !== "local@127.0.0.1" && <label>
+          {t({ de: "Kontopasswort für das Entfernen", en: "Account password for removal" })}
+          <input type="password" autoComplete="off" ref={password} disabled={busy} />
+        </label>}
+        <button type="button" className="danger" disabled={busy} onClick={() => {
+          if (window.confirm(t({de: "Alle Einträge im Papierkorb aus dem gesamten Verlauf entfernen?",
+            en: "Remove all trashed entries from the entire history?"}))) purge(null);
+        }}>{t({de: "Papierkorb leeren", en: "Empty trash"})}</button>
+      </>}
     </section>
   );
 }

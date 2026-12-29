@@ -37,6 +37,7 @@ export interface VaultEntry {
    * go through `softDeleteEntry` / `restoreFromTrash`.
    */
   deletedAt: string | null;
+  purgeAfter?: string | undefined;
   /**
    * Verwendungsübersicht (#279 Punkt 6): manual, user-entered names of local
    * tools/projects that use this key — 4AllPass has no way to detect this
@@ -57,7 +58,7 @@ export function emptyDraft(kind: EntryKind = "web"): EntryDraft {
   return {
     kind,
     title: "",
-    provider: kind === "api" ? "GitHub" : kind === "sftp" ? "" : "",
+    provider: "",
     account: "",
     username: "",
     password: "",
@@ -65,7 +66,7 @@ export function emptyDraft(kind: EntryKind = "web"): EntryDraft {
     host: "",
     port: kind === "sftp" ? "22" : "",
     protocol: kind === "sftp" ? "sftp" : "",
-    capabilities: kind === "api" ? "repository.read" : "",
+    capabilities: "",
     credentialType: kind === "api" ? "api_key" : "password",
     notes: "",
     totpSecret: "",
@@ -105,6 +106,7 @@ export function encodeEntryPlaintext(entry: VaultEntry): Uint8Array {
     providerMatchType: entry.providerMatchType,
     favorite: entry.favorite,
     deletedAt: entry.deletedAt,
+    purgeAfter: entry.purgeAfter,
     usedBy: entry.usedBy,
   };
   return new TextEncoder().encode(JSON.stringify(payload));
@@ -145,6 +147,7 @@ export function decodeEntryPlaintext(id: string, plaintext: Uint8Array): VaultEn
     providerConfidence: parsed.providerConfidence ?? 0,
     providerMatchType: parsed.providerMatchType ?? "",
     favorite: parsed.favorite === true,
+    purgeAfter: typeof parsed.purgeAfter === "string" ? parsed.purgeAfter : undefined,
     deletedAt: typeof parsed.deletedAt === "string" ? parsed.deletedAt : null,
     usedBy: Array.isArray(parsed.usedBy) ? parsed.usedBy.filter((value): value is string => typeof value === "string") : [],
   };

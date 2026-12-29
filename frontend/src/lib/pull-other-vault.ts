@@ -13,7 +13,7 @@ export async function decryptVaultEntries(
   vaultId: string,
   masterPassword: string,
 ): Promise<VaultEntry[]> {
-  const source = await unlockWithMasterPassword(vaultId, masterPassword);
+  const source = await unlockWithMasterPassword(vaultId, masterPassword, true);
   try {
     return cloneEntries(source.entries);
   } finally {

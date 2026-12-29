@@ -91,11 +91,11 @@ test("recapturing a different provider updates provider, URL, and capabilities t
   const afterFirstCapture = mergeDetectedCredential(emptyDraft("api"), github);
   assert.equal(afterFirstCapture.provider, "GitHub");
 
-  const openai = detectCredential("sk-" + "abcdefghijklmnopqrstuvwxyz0123456789")!;
+  const openai = detectCredential("sk-proj-" + "abcdefghijklmnopqrstuvwxyz0123456789")!;
   const afterRecapture = mergeDetectedCredential(afterFirstCapture, openai);
   assert.equal(afterRecapture.provider, "OpenAI");
   assert.equal(afterRecapture.url, "https://api.openai.com");
-  assert.equal(afterRecapture.password, "sk-" + "abcdefghijklmnopqrstuvwxyz0123456789");
+  assert.equal(afterRecapture.password, "sk-proj-" + "abcdefghijklmnopqrstuvwxyz0123456789");
 });
 
 test("mergeDetectedCredential always overwrites the password with the newly captured key", () => {

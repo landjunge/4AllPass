@@ -590,6 +590,7 @@ export async function restoreRecoveredRevision(
 ): Promise<UnlockedVault> {
   const snapshot = decodeVaultSnapshot(await api.getRevision(vaultId, recovery.revision));
   assertHistoricSelection(snapshot, recovery, vaultId);
+  if (!snapshot.sealedManifest) throw new IntegrityError("unverified historic revision");
   const masterEnvelope = masterEnvelopeOf(snapshot);
   const masterKey = deriveMasterKeyFromEnvelope(masterPassword, masterEnvelope);
   let vaultKey: Uint8Array | null = null;
@@ -687,8 +688,10 @@ export async function createVault(
 export async function unlockWithMasterPassword(
   vaultId: string,
   masterPassword: string,
+  requireManifest = false,
 ): Promise<UnlockedVault> {
   const { snapshot, raw } = await fetchFreshSnapshotWithRaw(vaultId);
+  if (requireManifest && !snapshot.sealedManifest) throw new ApiError(428, {});
   const masterEnvelope = masterEnvelopeOf(snapshot);
   const masterKey = deriveMasterKeyFromEnvelope(masterPassword, masterEnvelope);
   try {
@@ -713,8 +716,10 @@ export async function unlockWithMasterPassword(
 export async function unlockWithRecoveryKey(
   vaultId: string,
   recoveryKeyText: string,
+  requireManifest = false,
 ): Promise<UnlockedVault> {
   const { snapshot, raw } = await fetchFreshSnapshotWithRaw(vaultId);
+  if (requireManifest && !snapshot.sealedManifest) throw new ApiError(428, {});
   const envelope = snapshot.envelopes.find((candidate) => candidate.type === "recovery");
   if (!envelope) throw new Error("this vault has no recovery envelope");
   const recoveryKey = parseRecoveryKey(recoveryKeyText);
@@ -811,8 +816,71 @@ export async function commitEntries(
   vault: UnlockedVault,
   entries: VaultEntry[],
   liveness?: VaultLiveness,
+  purgePassword?: string,
+  intent?: {restoreId?: string; automatic?: boolean},
 ): Promise<UnlockedVault> {
-  return commitSnapshot(vault, entries, vault.envelopes, liveness ? { liveness } : undefined);
+  const restored = intent?.restoreId && vault.entries.find(e => e.id === intent.restoreId && e.deletedAt);
+  const options = { ...(liveness ? { liveness } : {}),
+    ...(restored && restored.purgeAfter ? {restoredEntryId: restored.id} : {}) };
+  if (purgePassword === undefined) {
+    // An older full snapshot cannot bypass or silently discard pending trash.
+    const next = new Map(entries.map(e => [e.id, e]));
+    for (const before of vault.entries) {
+      if (!before.deletedAt) continue;
+      const after = next.get(before.id);
+      if (!after) throw new IntegrityError("cannot omit pending trash");
+      if (before === after) continue;
+      const restoring = before === restored && (!before.purgeAfter || Date.parse(before.purgeAfter) > Date.now());
+      const expected = restoring ? {...before, deletedAt:null, purgeAfter:undefined, updatedAt:after.updatedAt} : before;
+      const a = encodeEntryPlaintext(after);
+      const b = encodeEntryPlaintext(expected);
+      try {
+        if (!equalBytes(a, b)) throw new IntegrityError("pending trash must be resolved first");
+      } finally {
+        zeroize(a, b);
+      }
+    }
+    return commitSnapshot(vault, entries, vault.envelopes, options);
+  }
+  if (!liveness) throw new VaultLockedError();
+  const retained = new Set(entries.map(entry => entry.id));
+  const targets = vault.entries.filter(entry => !retained.has(entry.id));
+  if (!targets.length || targets.some(entry => !entry.deletedAt)) throw new IntegrityError("invalid removal");
+  const removal = await prepareHistoryRemoval(vault, targets.map(entry => entry.id), purgePassword, liveness);
+  if (intent?.automatic) removal.automatic = true;
+  return commitSnapshot(vault, entries, vault.envelopes, { liveness, removal });
+}
+
+async function prepareHistoryRemoval(
+  vault: UnlockedVault, ids: string[], accountPassword: string, live: VaultLiveness,
+): Promise<import("./api.ts").HistoryRemoval> {
+  const removal: import("./api.ts").HistoryRemoval = { accountPassword, ids, replacements: [] };
+  const removed = new Set(ids);
+  live.assertLive();
+  const history = await api.listRevisions(vault.vaultId);
+  live.assertLive();
+  if (history.length !== vault.revision) throw new IntegrityError("incomplete history");
+  for (const row of history) {
+    const snapshot = decodeVaultSnapshot(await api.getRevision(vault.vaultId, row.revision));
+    live.assertLive();
+    if (snapshot.vaultId !== vault.vaultId || snapshot.revision !== row.revision) {
+      throw new IntegrityError("incorrect history");
+    }
+    if (!snapshot.entries.some(e => removed.has(e.id))) continue;
+    if (!snapshot.sealedManifest || snapshot.vaultKeyVersion !== vault.vaultKeyVersion) {
+      throw new IntegrityError("cannot verify affected history");
+    }
+    const verified = verifySnapshotManifest(snapshot.sealedManifest, snapshot, {
+      vaultKey: vault.vaultKey, vaultId: vault.vaultId, revision: row.revision,
+      vaultKeyVersion: snapshot.vaultKeyVersion,
+    });
+    const replacement = sealSnapshotManifest(vault.vaultId, row.revision, snapshot.vaultKeyVersion,
+      vault.vaultKey, verified.envelopes, verified.entries.filter(e => !removed.has(e.id)));
+    removal.replacements.push({ revision: row.revision, original: encodeSealedManifest(snapshot.sealedManifest),
+      replacement: encodeSealedManifest(replacement) });
+  }
+  if (!removal.replacements.length) throw new IntegrityError("missing removal targets");
+  return removal;
 }
 
 /** Defense in depth: a key that was zeroized by `lock` must never seal data. */
@@ -829,6 +897,8 @@ async function commitSnapshot(
   options?: {
     vaultKeyVersion?: number;
     vaultKey?: Uint8Array;
+    removal?: import("./api.ts").HistoryRemoval;
+    restoredEntryId?: string;
     /** Cross-check the normalized returned master envelope before accepting. */
     masterWrappingKey?: Uint8Array;
     /** Defer the pin write until the caller adopts the returned vault. */
@@ -879,6 +949,9 @@ async function commitSnapshot(
   try {
     const committed = decodeVaultSnapshot(
       await api.commitSnapshot(vault.vaultId, {
+        ...(entries.some(e => e.deletedAt && e.purgeAfter)
+          ? {trashedEntryIds: entries.filter(e => e.deletedAt && e.purgeAfter).map(e => e.id)} : {}),
+        ...(options?.restoredEntryId ? {restoredEntryId: options.restoredEntryId} : {}),
         expectedRevision: vault.revision,
         revision: nextRevision,
         vaultKeyVersion,
@@ -886,7 +959,7 @@ async function commitSnapshot(
         envelopes: envelopes.map(encodeKeyEnvelope),
         entries: encrypted.map(encodeEncryptedEntry),
         sealedManifest: encodeSealedManifest(sealedManifest),
-      }),
+      }, options?.removal),
     );
     // A 200 must carry exactly what was written. An older head here would
     // otherwise open cleanly and report a dropped write as saved.

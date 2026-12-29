@@ -113,6 +113,11 @@ struct Editor: View {
           }
           if kind == "api" {
             field("provider", m.t("Anbieter", "Provider"))
+              .onChange(of: m.values["provider"]) { _ in
+                for field in ["password", "url", "capabilities", "providerId"] {
+                  if m.values[field] != nil { m.values[field] = "" }
+                }
+              }
             field("account", m.t("Konto", "Account"))
             field("capabilities", m.t("Rechte", "Permissions"))
             ProviderPanel()

@@ -22,7 +22,7 @@ test("detectProviderKey recognizes a key that matches the selected provider's sh
   assert.ok(github);
   assert.equal(github?.provider, "GitHub");
 
-  const openai = detectProviderKey("openai", "sk-0123456789abcdefNOTREAL0123456789");
+  const openai = detectProviderKey("openai", "sk-proj-0123456789abcdefNOTREAL0123456789");
   assert.ok(openai);
   assert.equal(openai?.provider, "OpenAI");
 
@@ -37,7 +37,7 @@ test("detectProviderKey never accepts another provider's key shape", () => {
   // A GitHub-shaped token pasted while OpenAI is selected is not a guess —
   // it is refused outright.
   assert.equal(detectProviderKey("openai", "ghp_0123456789abcdefNOTREAL"), null);
-  assert.equal(detectProviderKey("github", "sk-0123456789abcdefNOTREAL0123456789"), null);
+  assert.equal(detectProviderKey("github", "sk-proj-0123456789abcdefNOTREAL0123456789"), null);
   assert.equal(detectProviderKey("stripe", "ghp_0123456789abcdefNOTREAL"), null);
 });
 

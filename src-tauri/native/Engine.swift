@@ -19,6 +19,21 @@ final class Engine {
   ) throws {
     guard let js = JSContext() else { throw Failure.startup }
     context = js
+    // A volatile, per-session comparison tag replaces the long-lived JS
+    // account password. It never authenticates, derives or wraps a vault key.
+    var comparison: (SymmetricKey, HMAC<SHA256>.MAC)?
+    let remember: @convention(block) (String) -> Void = { password in
+      comparison = nil
+      guard !password.isEmpty else { return }
+      let key = SymmetricKey(size: .bits256)
+      comparison = (key, HMAC<SHA256>.authenticationCode(for: Data(password.utf8), using: key))
+    }
+    let matches: @convention(block) (String) -> Bool = { candidate in
+      guard let (key, tag) = comparison else { return false }
+      return HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data(candidate.utf8), using: key)
+    }
+    js.setObject(remember, forKeyedSubscript: "rememberAccount" as NSString)
+    js.setObject(matches, forKeyedSubscript: "sameAccount" as NSString)
     let random: @convention(block) (Int) -> [UInt8]? = { count in
       guard (1...65536).contains(count) else { return nil }
       var bytes = [UInt8](repeating: 0, count: count)

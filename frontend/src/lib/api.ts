@@ -97,6 +97,12 @@ export interface AccountSession {
   deviceId: string;
 }
 
+export interface TrashedVault {
+  vaultId: string;
+  ticket: string;
+  expiresAt: number;
+}
+
 export interface VaultSummary {
   vaultId: string;
   cryptoProtocolVersion: number;
@@ -143,7 +149,16 @@ export interface DeviceSummary {
   credentials: CredentialSummary[];
 }
 
+export interface HistoryRemoval {
+  automatic?: boolean;
+  accountPassword: string;
+  ids: string[];
+  replacements: {revision: number; original: WireSealedManifest; replacement: WireSealedManifest}[];
+}
+
 export interface SnapshotCommit {
+  trashedEntryIds?: string[];
+  restoredEntryId?: string;
   expectedRevision?: number;
   revision: number;
   vaultKeyVersion: number;
@@ -299,6 +314,42 @@ export const api = {
     return request("GET", "/auth/me");
   },
 
+  listTrashedVaults(): Promise<TrashedVault[]> {
+    return request("GET", "/vault-trash");
+  },
+
+  restrictions(): Promise<{vaults: string[]; removedVaults?: string[]; entries: {vaultId: string; id: string}[]}> {
+    return request("GET", "/vault-trash/restrictions");
+  },
+
+  async emptyVaultTrash(rows: TrashedVault[], accountPassword: string): Promise<{externalCopiesVerified: false}> {
+    const items = rows.map(({ vaultId, ticket }) => ({ vaultId, ticket }));
+    const result = await request<{ state: string; externalCopiesVerified: false; items: typeof items }>(
+      "POST", "/vault-trash/empty", { items, accountPassword });
+    if (result?.state !== "database_removed" || result.externalCopiesVerified !== false ||
+        result.items?.length !== items.length || items.some((item, index) =>
+          item.ticket !== result.items[index]?.ticket || item.vaultId !== result.items[index]?.vaultId)) {
+      throw new Error("Unconfirmed removal");
+    }
+    return result;
+  },
+
+  async trashVault(id: string, revision: number, accountPassword: string): Promise<TrashedVault> {
+    const row = await request<TrashedVault>("POST", `/vault-trash/${encodeURIComponent(id)}/move`, { revision, accountPassword });
+    if (row?.vaultId !== id || !row.ticket || !Number.isSafeInteger(row.expiresAt)) throw new Error("Unconfirmed move");
+    return row;
+  },
+
+  async decideVault(id: string, ticket: string, action: "restore" | "purge", accountPassword: string):
+    Promise<{ state: "database_removed" | "restored" }> {
+    const result = await request<{ state: "database_removed" | "restored"; externalCopiesVerified?: false;
+      vaultId: string; ticket: string }>("POST", `/vault-trash/${encodeURIComponent(id)}/decide`, { ticket, action, accountPassword });
+    if (result?.vaultId !== id || result.ticket !== ticket || (action === "purge"
+      ? result.state !== "database_removed" || result.externalCopiesVerified !== false
+      : result.state !== "restored")) throw new Error("Unconfirmed action");
+    return result;
+  },
+
   listVaults(): Promise<VaultSummary[]> {
     return request("GET", "/vaults");
   },
@@ -315,7 +366,8 @@ export const api = {
     return request("GET", `/vaults/${vaultId}/snapshot`);
   },
 
-  commitSnapshot(vaultId: string, payload: SnapshotCommit): Promise<WireVaultSnapshot> {
+  commitSnapshot(vaultId: string, payload: SnapshotCommit, removal?: HistoryRemoval): Promise<WireVaultSnapshot> {
+    if (removal) return request("POST", `/vault-trash/${encodeURIComponent(vaultId)}/entries`, { ...removal, head: payload });
     return request("POST", `/vaults/${vaultId}/snapshots`, payload);
   },
 

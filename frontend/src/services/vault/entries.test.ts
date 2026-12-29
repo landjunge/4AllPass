@@ -5,7 +5,7 @@ import { emptyDraft, newEntryId, type VaultEntry } from "../../lib/entries.ts";
 import {
   activeEntries,
   idAfterUpsert,
-  purgeExpiredTrash,
+  purgeExpiredTrash, retainPending,
   purgeTrashedEntryById,
   removeEntryById,
   restoreEntryFromTrashById,
@@ -124,4 +124,18 @@ test("purgeExpiredTrash drops only trashed entries older than the retention wind
 test("purgeExpiredTrash never touches a live (non-trashed) entry", () => {
   const live = entry({ title: "Live" });
   assert.deepEqual(purgeExpiredTrash([live], 1, new Date("2099-01-01T00:00:00.000Z")), [live]);
+});
+
+test("fixed deadline retains legacy trash, preserves siblings and expires exactly at 336 hours", () => {
+  const time = "2026-03-20T12:00:00.000Z";
+  const old = entry({deletedAt:time});
+  const keep = entry({});
+  const drop = entry({});
+  const rows = softDeleteEntryById([old,keep,drop],drop.id,time);
+  const cutoff = Date.parse(time)+14*86400000;
+  assert.deepEqual(retainPending(rows,cutoff-1),rows);
+  assert.deepEqual(retainPending(rows,cutoff),[old,keep]);
+  const restored = restoreEntryFromTrashById(rows,drop.id,time);
+  assert.equal(restored[2]?.purgeAfter,undefined);
+  assert.deepEqual(retainPending(restored,cutoff),restored);
 });

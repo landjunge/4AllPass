@@ -9,7 +9,7 @@ import type { WireVaultSnapshot } from "@4allpass/crypto";
 export interface SnapshotCache {
   load(vaultId: string): Promise<WireVaultSnapshot | null>;
   save(vaultId: string, snapshot: WireVaultSnapshot): Promise<void>;
-  remove(vaultId: string): Promise<void>;
+  remove(vaultId: string, keepLegacy?: boolean): Promise<void>;
   /** Durable pre-migration legacy wire backup; separate from the live head slot. */
   loadLegacyBackup(vaultId: string): Promise<WireVaultSnapshot | null>;
   saveLegacyBackup(vaultId: string, snapshot: WireVaultSnapshot): Promise<void>;
@@ -36,9 +36,9 @@ export function memorySnapshotCache(
       }
       records.set(vaultId, snapshot);
     },
-    async remove(vaultId) {
+    async remove(vaultId, keepLegacy = false) {
       records.delete(vaultId);
-      records.delete(legacyKey(vaultId));
+      if (!keepLegacy) records.delete(legacyKey(vaultId));
     },
     async loadLegacyBackup(vaultId) {
       const value = records.get(legacyKey(vaultId));
@@ -115,11 +115,12 @@ export function indexedDbSnapshotCache(): SnapshotCache {
         db.close();
       }
     },
-    async remove(vaultId) {
+    async remove(vaultId, keepLegacy = false) {
       const db = await openDatabase();
       try {
-        // One transaction removes the head and the separate legacy backup.
+        // Keep the migration backup while trash remains recoverable.
         await transact(db, "readwrite", (store) => {
+          if (keepLegacy) return store.delete(vaultId);
           store.delete(vaultId);
           return store.delete(legacyKey(vaultId));
         });

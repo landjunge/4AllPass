@@ -253,16 +253,16 @@ test("history lookup refuses a revision different from the requested listing row
   assert.equal(await findRecoverableRevision(VAULT_ID, PASSWORD), null);
 });
 
-test("history confirmation preserves manifestless legacy recovery as a forward commit", async () => {
+test("history confirmation refuses unverified legacy recovery before writing", async () => {
   const legacy = goodRevision(2, [ENTRY]);
   delete legacy.sealedManifest;
   stubServer(4, [row(2)], { 2: legacy });
   const found = await findRecoverableRevision(VAULT_ID, PASSWORD);
   assert.ok(found);
-  api.commitSnapshot = async (vaultId, payload) => ({ ...payload, vaultId });
-  const restored = await restoreRecoveredRevision(VAULT_ID, PASSWORD, found);
-  assert.equal(restored.revision, 5);
-  assert.equal(restored.entries[0]?.title, ENTRY.title);
+  let writes = 0;
+  api.commitSnapshot = async () => { writes++; throw new Error(); };
+  await assert.rejects(restoreRecoveredRevision(VAULT_ID, PASSWORD, found), /unverified historic revision/);
+  assert.equal(writes, 0);
 });
 
 test("history confirmation keeps CAS conflict and the existing pin intact", async () => {

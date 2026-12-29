@@ -170,10 +170,10 @@ import SwiftUI
     try await click(1195, 19)
     try await click(1232, 19)
     precondition(!model.storyRunning && !model.left && !model.right)
-    try await click(505, 519)
+    try await click(505, 561)
     guard model.page == .register else { print("register missed"); exit(1) }
     try await snap("register")
-    try await click(490, 584)
+    try await click(490, 583)
     guard model.page == .login else { print("login missed"); exit(1) }
     model.info.authenticated = true
     model.info.open = true

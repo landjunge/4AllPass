@@ -3,6 +3,13 @@ import SwiftUI
 typealias NativeRequest = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>) ->
   UnsafeMutablePointer<CChar>?
 typealias NativeRelease = @convention(c) (UnsafeMutablePointer<CChar>) -> Void
+@_cdecl("ap4_native_lock")
+func lockNativeDesk() {
+  DispatchQueue.main.async {
+    NotificationCenter.default.post(name: Notification.Name("4AllPassLock"), object: nil)
+  }
+}
+
 @_cdecl("ap4_native")
 @MainActor func mountNative(
   _ pointer: UnsafeMutableRawPointer, _ request: NativeRequest, _ release: NativeRelease

@@ -15,6 +15,7 @@ import {
   encodeVaultSnapshot,
   encryptEntry,
   generateSalt,
+  generateRecoveryKey, formatRecoveryKey, wrapRecoveryEnvelope,
   generateVaultKey,
   kdfParamsFrom,
   sealManifest,
@@ -34,6 +35,7 @@ import {
   listBackupEntries,
   openBackupEntries,
   parseBackupPackage,
+  readPortableBackup, assertCopyAllowed, allowedCopyIds,
   resolveSingleEntryFromBackup,
   restoreBackup,
   restoreBackupEntry,
@@ -47,7 +49,7 @@ import { clearTestStorage } from "./test-storage-shim.ts";
 import { savePin } from "./revision-pin.ts";
 import { captureVaultLiveness, VaultLockedError } from "./vault-liveness.ts";
 import {
-  CommitConflict,
+  CommitConflict, commitEntries,
   HistoricRevisionUnreadable,
   lock as lockVault,
   type UnlockedVault,
@@ -59,10 +61,12 @@ const VAULT_ID = "99999999-9999-4999-8999-999999999999";
 const OTHER_VAULT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 const originalGetSnapshot = api.getSnapshot.bind(api);
+const {listRevisions, getRevision, restrictions} = api;
 const originalCommit = api.commitSnapshot.bind(api);
 
 afterEach(() => {
   clearTestStorage();
+  Object.assign(api, {listRevisions, getRevision, restrictions});
   api.getSnapshot = originalGetSnapshot;
   api.commitSnapshot = originalCommit;
 });
@@ -109,8 +113,9 @@ function sealEntries(entries: readonly VaultEntry[]): EncryptedEntry[] {
   });
 }
 
-function snapshot(revision: number, entries: readonly VaultEntry[]) {
+function snapshot(revision: number, entries: readonly VaultEntry[], recoveryKey?: Uint8Array) {
   const envelopes = [master()];
+  if (recoveryKey) envelopes.push(wrapRecoveryEnvelope({reason: "create", vaultKey, recoveryKey, vaultId: VAULT_ID, vaultKeyVersion: 1}));
   const encrypted = sealEntries(entries);
   return {
     vaultId: VAULT_ID,
@@ -525,4 +530,73 @@ test("restoreBackupEntry keeps the CAS conflict contract with real crypto", asyn
     () => restoreBackupEntry({ current, pack, entryId: A.id, liveness }),
     CommitConflict,
   );
+});
+
+test("portable backup authenticates the source independently, including after destination rotation", () => {
+  const recovery = generateRecoveryKey();
+  const wire = encodeVaultSnapshot(snapshot(7, [A, B], recovery));
+  const pack = { kind: BACKUP_KIND, createdAt: "", snapshot: wire } as const;
+  const file = JSON.stringify(pack);
+  const target = { ...unlockedVault(2, []), vaultId: OTHER_VAULT_ID, vaultKeyVersion: 2 };
+  assert.throws(() => openBackupEntries(target, pack));
+  assert.deepEqual(readPortableBackup(file, "master", PASSWORD).map(e => e.id), [A.id, B.id]);
+  assert.equal(readPortableBackup(file, "recovery", formatRecoveryKey(recovery))[0]?.password, A.password);
+  assert.throws(() => readPortableBackup(file, "master", "incorrect"));
+  assert.throws(() => readPortableBackup(file, "recovery", formatRecoveryKey(generateRecoveryKey())));
+  wire.entries.pop();
+  assert.throws(() => readPortableBackup(JSON.stringify(pack), "recovery", formatRecoveryKey(recovery)));
+  assert.equal(target.entries.length, 0);
+  zeroize(recovery);
+});
+
+
+test("purge opens both authenticated historical survivors and blocks missing, modified or stale history", async () => {
+  const discarded = { ...B, deletedAt: "2026-02-01T00:00:00.000Z" };
+  const vault = unlockedVault(2, [A, discarded]);
+  const live = captureVaultLiveness(vault, () => 0, () => vault);
+  const versions = [encodeVaultSnapshot(snapshot(1, [{...A, password: "older-marker"}, B])),
+    encodeVaultSnapshot(snapshot(2, [A, discarded]))];
+  const summaries = versions.map(v => ({ revision: v.revision, vaultKeyVersion: 1, entryCount: 2,
+    createdAt: A.updatedAt, isActive: v.revision === 2 }));
+  let posted = false;
+  api.commitSnapshot = async (id, payload, plan) => {
+    posted = true;
+    assert.deepEqual(plan?.ids, [B.id]);
+    assert.equal(plan?.replacements.length, 2);
+    for (const change of plan!.replacements) {
+      const prior = versions[change.revision - 1]!;
+      assert.deepEqual(change.original, prior.sealedManifest);
+      const rewritten = { ...prior, sealedManifest: change.replacement, entries: prior.entries.filter(e => e.id !== B.id) };
+      const opened = openBackupEntries(vault, {kind: BACKUP_KIND, createdAt: A.updatedAt, snapshot: rewritten});
+      assert.deepEqual(opened.map(e => e.id), [A.id]);
+      assert.equal(opened[0]!.password, change.revision === 1 ? "older-marker" : A.password);
+    }
+    return {vaultId: id, ...payload};
+  };
+  api.listRevisions = async () => summaries.slice(1);
+  await assert.rejects(commitEntries(vault, [A], live, ""), IntegrityError);
+  api.listRevisions = async () => summaries;
+  api.getRevision = async (_, n) => ({...versions[n-1]!, entries: versions[n-1]!.entries.slice(1)});
+  await assert.rejects(commitEntries(vault, [A], live, ""));
+  api.getRevision = async (_, n) => ({...versions[n-1]!, vaultKeyVersion: 2});
+  await assert.rejects(commitEntries(vault, [A], live, ""));
+  api.getRevision = async (_, n) => versions[n-1]!;
+  await assert.rejects(commitEntries(vault, [A], live), IntegrityError);
+  assert.equal(posted, false);
+  const result = await commitEntries(vault, [A], live, "");
+  assert.equal(posted, true);
+  assert.deepEqual(result.entries.map(e => e.id), [A.id]);
+});
+
+test("portable copies check original IDs before assigning new IDs", async () => {
+  const text = serializeBackupPackage({kind: BACKUP_KIND,createdAt: A.updatedAt,
+    snapshot: encodeVaultSnapshot(snapshot(1,[A,B]))});
+  api.restrictions = async () => ({ vaults: [], entries: [{vaultId: OTHER_VAULT_ID,id: A.id}] });
+  const source = parseBackupPackage(text).snapshot.vaultId;
+  await assertCopyAllowed(source, [A.id,B.id]);
+  api.restrictions = async () => ({ vaults: [], entries: [{vaultId: VAULT_ID,id: A.id}] });
+  assert.deepEqual([...await allowedCopyIds(source,[A.id,B.id])],[B.id]);
+  await assert.rejects(assertCopyAllowed(source, [A.id,B.id]), BackupFormatError);
+  api.restrictions = async () => ({ vaults: [VAULT_ID], entries: [] });
+  await assert.rejects(assertCopyAllowed(source, [B.id]), BackupFormatError);
 });

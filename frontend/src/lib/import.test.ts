@@ -84,14 +84,14 @@ test("Bitwarden secure note that is a PAT imports as API", () => {
 });
 
 test("CSV token column and .env file classify as API", () => {
-  const csv = parsePlaintextExport("title,api_key\nopenai,sk-demotokenvalue12ab\n");
+  const csv = parsePlaintextExport("title,api_key\nopenai,sk-proj-demotokenvalue12ab\n");
   assert.equal(csv.format, "csv");
   assert.equal(csv.entries[0]?.kind, "api");
   assert.equal(csv.entries[0]?.provider, "OpenAI");
-  const env = parsePlaintextExport("OPENAI_API_KEY=sk-demotokenvalue12ab\nGITHUB_TOKEN=ghp_demotokenvalue1\n");
+  const env = parsePlaintextExport("OPENAI_API_KEY=sk-proj-demotokenvalue12ab\nGITHUB_TOKEN=ghp_demotokenvalue1\n");
   assert.equal(env.format, "env");
   assert.equal(env.entries.length, 2);
-  const json = parsePlaintextExport(JSON.stringify({ OPENAI_API_KEY: "sk-demotokenvalue12ab" }));
+  const json = parsePlaintextExport(JSON.stringify({ OPENAI_API_KEY: "sk-proj-demotokenvalue12ab" }));
   assert.equal(json.format, "provider-json");
   assert.equal(json.entries[0]?.kind, "api");
 });
@@ -215,16 +215,16 @@ test("import review never includes the password field", () => {
   assert.equal(rows[0]?.kind, "web");
 });
 
-test("merge replaces same host and username", () => {
+test("merge rejects conflicting passwords and preserves the original", () => {
   const first = entriesFromBrowserLogins([
     { url: "https://mail.example/", username: "ada", password: "old", title: "mail.example" },
   ]);
   const second = entriesFromBrowserLogins([
     { url: "https://mail.example/login", username: "ada", password: "new", title: "mail.example" },
   ]);
-  const merged = mergeImportedLogins(first, second);
-  assert.equal(merged.length, 1);
-  assert.equal(merged[0]?.password, "new");
+  assert.throws(() => mergeImportedLogins(first, second), /conflict/);
+  assert.equal(first[0]?.password, "old");
+  assert.deepEqual(mergeImportedLogins(first, first), first);
 });
 
 test("browser reimport preserves unrelated records and rejects ambiguous matches", () => {
@@ -235,7 +235,7 @@ test("browser reimport preserves unrelated records and rejects ambiguous matches
   const api = { ...login, kind: "api" as const, id: "api" };
   const deleted = { ...login, deletedAt: new Date().toISOString(), id: "trash" };
   const change = { ...login, password: "new" };
-  const result = mergeImportedLogins([api, deleted, login], [change]);
+  const result = mergeImportedLogins([api, deleted], [change]);
   assert.deepEqual(result, [api, deleted, change]);
   assert.throws(() => mergeImportedLogins([login, { ...login, id: "other" }], [change]));
 });

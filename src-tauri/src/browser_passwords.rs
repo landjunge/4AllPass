@@ -86,7 +86,7 @@ fn keychain_secret(service: &str, account: &str) -> Result<Vec<u8>, String> {
     }
     #[cfg(target_os = "macos")]
     {
-        let output = Command::new("security")
+        let output = Command::new("/usr/bin/security")
             .args(["find-generic-password", "-w", "-s", service, "-a", account])
             .output()
             .map_err(|err| err.to_string())?;

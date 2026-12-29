@@ -514,7 +514,7 @@ export function VaultEntryForm({
           />
           <input
             value={draft.provider}
-            onChange={(event) => onChange({ ...draft, provider: event.target.value })}
+            onChange={(event) => onChange({ ...draft, provider: event.target.value, providerId: "", url: "", capabilities: "", password: "", usedBy: [] })}
             data-testid="entry-provider"
             placeholder="GitHub"
           />

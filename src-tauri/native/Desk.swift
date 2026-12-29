@@ -71,6 +71,21 @@ struct Desk: View {
           model.pair = (model.pair + 1) % c.shows[model.show].pairs.count
         }
       }
+      .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { _ in
+        model.checkDeadline()
+      }
+      .onReceive(NotificationCenter.default.publisher(for: Notification.Name("4AllPassLock"))) { _ in
+        model.lock()
+      }
+      .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { event in
+        if let window = event.object as? NSWindow, window.isMainWindow { model.lock() }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+        model.clearClipboard()
+      }
+      .onReceive(DistributedNotificationCenter.default().publisher(for: Notification.Name("com.apple.screenIsLocked"))) { _ in
+        model.lock()
+      }
       .onReceive(
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)
       ) { _ in model.lock() }
@@ -168,6 +183,7 @@ struct Credentials: View {
             Button(m.t("Zurück", "Back")) { m.go(.unlock) }
           }
         }
+        if m.page == .create || m.page == .unlock { VaultBinActions() }
       }.textFieldStyle(.roundedBorder).padding(24).frame(maxWidth: 400)
         .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 14))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -223,5 +239,75 @@ struct KeyDisplay: View {
       Button(m.t("Fertig", "Done")) { if kit { m.call("ack") } else { m.go(.home) } }.disabled(
         !confirmed)
     }.padding().frame(maxWidth: 420)
+  }
+}
+
+struct VaultBinActions: View {
+  @EnvironmentObject var m: Desktop
+  @State private var decision = ""
+  @State private var showing = false
+  @State private var selection = ""
+  @State private var id = ""
+  @State private var ticket = ""
+
+  var body: some View {
+    VStack(alignment: .leading) {
+      Button(m.t("Tresor-Papierkorb laden", "Load vault trash")) { m.call("vaultBin") }
+      if let rows = m.info.bin {
+        Text(m.t("14 Tage wiederherstellbar. Danach wird der Datenbankbestand samt Verlauf entfernt. Kopien und Backups ungeprüft.",
+                 "Restorable for 14 days. Database records and history are then removed. Copies and backups unverified."))
+        if m.info.localAccount != true {
+          SecureField(m.t("Kontopasswort zur Bestätigung", "Account password to confirm"),
+                      text: m.binding("accountPassword"))
+        }
+        if !m.selected.isEmpty && m.info.ids.contains(m.selected) {
+          Button(m.t("Gewählten Tresor in den Papierkorb", "Move selected vault to trash")) {
+            id = m.selected
+            ticket = ""
+            decision = "moveVault"
+            showing = true
+          }
+        }
+        if rows.isEmpty { Text(m.t("Papierkorb leer", "Trash is empty")) }
+        if !rows.isEmpty {
+          Button(m.t("Tresor-Papierkorb leeren", "Empty vault trash"), role: .destructive) {
+            guard let data = try? JSONEncoder().encode(rows) else { return }
+            selection = String(decoding: data, as: UTF8.self)
+            id = rows.map { $0.vaultId }.joined(separator: "\n")
+            decision = "emptyVaults"
+            showing = true
+          }
+        }
+        ForEach(rows, id: \.ticket) { row in
+          Text(row.vaultId).font(.caption)
+          let deadline = Date(timeIntervalSince1970: row.expiresAt / 1000)
+          Text(deadline, style: .date)
+          Text(deadline, style: .time)
+          Button(m.t("Zurückholen", "Restore")) {
+            id = row.vaultId
+            ticket = row.ticket
+            decision = "restoreVault"
+            showing = true
+          }.disabled(deadline <= Date())
+          Button(m.t("Jetzt entfernen", "Remove now"), role: .destructive) {
+            id = row.vaultId
+            ticket = row.ticket
+            decision = "purgeVault"
+            showing = true
+          }
+        }
+      }
+    }.disabled(m.state.busy)
+    .alert(["purgeVault", "emptyVaults"].contains(decision) ? m.t("Tresor und Verlauf unwiderruflich aus der Datenbank entfernen?",
+      "Permanently remove vault and history from the database?") :
+      (decision == "moveVault" ? m.t("Ganzen Tresor in den Papierkorb legen?", "Move entire vault to trash?") :
+        m.t("Tresor wiederherstellen?", "Restore vault?")),
+      isPresented: $showing) {
+      Button(m.t("Bestätigen", "Confirm")) {
+        let password = m.values.removeValue(forKey: "accountPassword") ?? ""
+        m.call(decision, ["id": id, "ticket": ticket, "rows": selection, "accountPassword": password])
+      }
+      Button(m.t("Abbrechen", "Cancel"), role: .cancel) {}
+    } message: { Text(id) }
   }
 }

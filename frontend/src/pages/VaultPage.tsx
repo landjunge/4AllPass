@@ -86,10 +86,8 @@ export function VaultPage(): ReactNode {
               leakCheckStatus={health.leakCheckStatus}
               trashEntries={vault.trashEntries}
               trashBusy={vault.busy}
-              trashRetentionDays={vault.trashRetentionDays}
               onRestoreTrashEntry={(entry) => void vault.restoreTrashEntry(entry)}
-              onPurgeTrashEntry={(entry) => void vault.purgeTrashEntry(entry)}
-              onTrashRetentionDaysChange={vault.setTrashRetentionDays}
+              onPurgeTrashEntry={(entry, password) => void vault.purgeTrashEntry(entry, password)}
               onApplyCleanup={vault.applyVaultCleanup}
               onEditEntry={(entry) => {
                 vault.setTab("entries");

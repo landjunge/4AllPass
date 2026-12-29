@@ -100,7 +100,7 @@ import SQLite3
     let before=try Data(contentsOf:nativeFile)
     guard sqlite3_open(path, &db)==SQLITE_OK else { throw Profile.Invalid.store }
     let newer = pin.replacingOccurrences(of:"2",with:"4").utf16.map { String(format:"%04x",$0.byteSwapped) }.joined()
-    try statement("UPDATE ItemTable SET value=x'\(newer)' WHERE key='4allpass.pin.fixture'")
+    try statement("UPDATE ItemTable SET value=x'\(newer)' WHERE key='\(fixtureRowName)'")
     guard sqlite3_close(db)==SQLITE_OK else { throw Profile.Invalid.store }
     do {
       _ = try Profile(home:home)

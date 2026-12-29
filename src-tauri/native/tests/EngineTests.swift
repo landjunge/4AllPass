@@ -88,6 +88,13 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       try rejected("create", ["master": account["password"]!])
       let made = try run("create", ["master": master])
       let id = made["selected"] as! String
+      func checkSelection() throws {
+        let stored = memory["4allpass.active-vault"]!
+        let selection = try JSONDecoder().decode([String: String].self, from: Data(stored.utf8))
+        precondition(UUID(uuidString: id) != nil && selection == ["value": id.lowercased()])
+        precondition(memory["4allpass.last-email"] == nil)
+      }
+      try checkSelection()
       let key = made["kit"] as! String
       try rejected("generate")
       try run("ack")
@@ -106,6 +113,7 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       try rejected("edit", target)
       try rejected("unlock", ["id": id, "master": "wrong-credential"])
       try run("unlock", ["id": id, "master": master])
+      try checkSelection()
       let draft = try run("edit", target)["draft"] as! [String: String]
       precondition(draft["password"] == row["password"] && draft["title"] == row["title"])
       try run("lock")

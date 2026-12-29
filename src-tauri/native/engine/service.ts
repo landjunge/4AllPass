@@ -101,8 +101,11 @@ async function run(op:string, p:Record<string,string>) {
   if((op==="create"||op==="recover") && passwordsAreSame(accountPassword,p.master))throw new ApiError(422,{})
   if(op==="create"&&!vault){
     const made=await session.createVault(p.master)
-    vault=made.vault;ids.push(vault.vaultId)
-    writeActiveVaultId(vault.vaultId)
+    // Persist only the identifier returned by this creation, independent of the live session.
+    const createdId=made.vault.vaultId
+    vault=made.vault
+    ids.push(createdId)
+    writeActiveVaultId(createdId)
     kit=true
     return present({kit:made.recoveryKey})
   }

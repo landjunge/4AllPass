@@ -34,6 +34,10 @@ import {restoreEntry} from "../../../frontend/src/lib/entry-restore"
 import {openHistoricSnapshot,assertHistoricSelection,type HistoricSelection} from "../../../frontend/src/lib/historic-snapshot"
 import {decryptVaultEntries} from "../../../frontend/src/lib/pull-other-vault"
 import {findDuplicateKeyEntry} from "../../../frontend/src/services/vault/duplicates"
+import {loadPin} from "../../../frontend/src/lib/revision-pin"
+import {mergeImport} from "../../../frontend/src/services/vault/importFile"
+let browserPending=false
+let recovery:session.HeadRecovery|null=null
 let historic:HistoricSelection|null=null
 let vault:session.UnlockedVault|null=null
 let pending:VaultEntry[]=[]
@@ -42,10 +46,12 @@ let kit=false
 let ids:string[]=[]
 let authenticated=false
 function clearPending() {
+  browserPending=false
   pending.forEach(wipeVaultEntry)
   pending=[]
 }
 function close() {
+  recovery=null
   historic=null
   epoch++
   session.lock(vault)
@@ -85,12 +91,15 @@ async function run(op:string, p:Record<string,string>) {
     }
   }
   if(op==="logout"){close();accountPassword="";ids=[];authenticated=false;try{await api.logout()}finally{return present()}}
-  if(op==="login"||op==="register"){
+  if(op==="login"||op==="register"||op==="localSession"){
     if(authenticated)throw Error()
-    await api[op](p.email,p.password)
+    if(op==="localSession"){
+      if(readStorageOrigin())throw Error()
+      await api.localSession()
+    }else await api[op](p.email,p.password)
     try{
       ids=(await api.listVaults()).map(x=>x.vaultId)
-      accountPassword=p.password
+      accountPassword=op==="localSession"?"":p.password
       authenticated=true
       return present()
     } catch(e){await api.logout();throw e}
@@ -98,6 +107,32 @@ async function run(op:string, p:Record<string,string>) {
   if(!authenticated)throw Error()
   if(op==="ack"&&kit){kit=false;return present()}
   if(kit)throw Error()
+  if(op!=="restoreHead"&&op!=="health")recovery=null
+  if(!vault&&ids.includes(p.id)&&op==="findHead"){
+    const found=await session.findRecoverableRevision(p.id,p.master)
+    if(!found)throw Error()
+    const count=found.entries.length
+    found.entries.forEach(wipeVaultEntry)
+    found.entries=[]
+    const head=await api.getVault(p.id)
+    const pin=loadPin(p.id)
+    if(found.revision>=found.brokenRevision||head.activeRevision!==found.brokenRevision||
+       head.activeVaultKeyVersion!==found.vaultKeyVersion||
+       (pin&&(pin.revision>found.brokenRevision||pin.vaultKeyVersion>found.vaultKeyVersion)))throw Error()
+    recovery=found
+    return present({candidate:found.revision,broken:found.brokenRevision,count})
+  }
+  if(op==="restoreHead"){
+    const chosen=recovery
+    recovery=null
+    if(vault||!chosen||!ids.includes(p.id)||chosen.vaultId!==p.id||
+       String(chosen.revision)!==p.candidate||String(chosen.brokenRevision)!==p.broken)throw Error()
+    const head=await api.getVault(p.id)
+    if(head.activeRevision!==chosen.brokenRevision||head.activeVaultKeyVersion!==chosen.vaultKeyVersion)throw Error()
+    vault=await session.restoreRecoveredRevision(p.id,p.master,chosen)
+    writeActiveVaultId(p.id)
+    return present()
+  }
   if((op==="create"||op==="recover") && passwordsAreSame(accountPassword,p.master))throw new ApiError(422,{})
   if(op==="create"&&!vault){
     const made=await session.createVault(p.master)
@@ -131,6 +166,10 @@ async function run(op:string, p:Record<string,string>) {
     return present()
   }
   switch(op) {
+    case "demo":{
+      const next=items.withAutofillDemoEntry(entries)
+      return next===entries?present():commit(next)
+    }
     case "devices":return present({devices:(await api.listDevices(current.vaultId)).map(x=>({id:x.deviceId,label:x.label,revoked:!!x.revokedAt}))})
     case "revoke":
       vault=await session.revokeDevice(current,p.id,live)
@@ -189,6 +228,7 @@ async function run(op:string, p:Record<string,string>) {
     case "browser-preview":
       clearPending()
       pending=entriesFromBrowserLogins(JSON.parse(p.file))
+      browserPending=true
       return present({preview:pending.map(row)})
     case "preview":
       clearPending()
@@ -200,7 +240,8 @@ async function run(op:string, p:Record<string,string>) {
       const selected=new Set<string>(JSON.parse(p.selected??"[]"))
       const incoming=pending.filter(x=>selected.has(x.id))
       if(!incoming.length)throw Error()
-      const result=await commit([...entries,...incoming.map(x=>({...x,id:newEntryId()}))])
+      const chosen=incoming.map(x=>({...x,id:newEntryId()}))
+      const result=await commit(browserPending?mergeImport(entries,chosen,"browser"):[...entries,...chosen])
       clearPending();return result
     }
     case "generate":return present({generated:generatePassword()})

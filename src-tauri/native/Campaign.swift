@@ -140,7 +140,7 @@ struct CampaignPlayer: View {
                 if l.typ == "bild", let img = NSImage(contentsOf: url) {
                   Image(nsImage: img).resizable().scaledToFit()
                 } else if l.typ == "video" {
-                  LocalVideo(url: url, playing: playing, muted: muted)
+                  LocalVideo(url: url, position: offset - l.start, playing: playing, muted: muted)
                 }
               }
             }.opacity(
@@ -173,9 +173,18 @@ struct CampaignPlayer: View {
     }
   }
 }
+final class VideoClock {
+  private var last = 0
+  func rewound(to position: Int) -> Bool {
+    defer { last = position }
+    return position < last
+  }
+}
 private struct LocalVideo: NSViewRepresentable {
   let url: URL
+  let position: Int
   let playing, muted: Bool
+  func makeCoordinator() -> VideoClock { VideoClock() }
   func makeNSView(context: Context) -> AVPlayerView {
     let view = AVPlayerView()
     view.controlsStyle = .none
@@ -183,10 +192,14 @@ private struct LocalVideo: NSViewRepresentable {
     return view
   }
   func updateNSView(_ view: AVPlayerView, context: Context) {
+    if context.coordinator.rewound(to: position) {
+      view.player?.seek(to: CMTime(value: Int64(position), timescale: 1000),
+                        toleranceBefore: .zero, toleranceAfter: .zero)
+    }
     view.player?.isMuted = muted
     if playing { view.player?.play() } else { view.player?.pause() }
   }
-  static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) {
+  static func dismantleNSView(_ view: AVPlayerView, coordinator: VideoClock) {
     view.player?.pause()
     view.player = nil
   }

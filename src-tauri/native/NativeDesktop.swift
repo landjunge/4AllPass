@@ -26,6 +26,7 @@ struct Reply: Decodable {
   var preview: [Row]?
   var past: [Row]?
   var inspected: Int?
+  var candidate, broken, count: Int?
 }
 enum Page { case login, register, unlock, create, recover, kit, home, editor, review, share }
 @MainActor
@@ -122,6 +123,7 @@ final class Desktop: ObservableObject {
     }
   }
   func go(_ next: Page) {
+    info.candidate = nil
     savedAPI = nil
     values = [:]
     secret = ""
@@ -238,6 +240,7 @@ final class Desktop: ObservableObject {
   func call(_ op: String, _ args: [String: String] = [:]) {
     guard !state.busy else { return }
     let ticket = epoch
+    if op == "findHead" || op == "restoreHead" { info.candidate = nil }
     if op == "inspectRevision" {
       info.inspected = nil
       info.past = nil
@@ -289,6 +292,17 @@ final class Desktop: ObservableObject {
             case "different": self.message = self.t("Tresorstand weicht ab. Vor dem Speichern prüfen.", "Vault revision differs. Check before saving.")
             case "unverified": self.message = self.t("Anmeldung und Stand nicht bestätigt.", "Session and revision unverified.")
             default: break
+            }
+            return
+          }
+          if op == "findHead" {
+            if self.selected == args["id"] && self.page == .unlock { self.info = next }
+            return
+          }
+          if op == "demo", next.open, let browser = args["browser"] {
+            self.info = next
+            if self.host("autofill", browser) == nil {
+              self.message = self.t("Browser nicht verfügbar", "Browser unavailable")
             }
             return
           }

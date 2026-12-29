@@ -209,7 +209,7 @@ struct Browsers: View {
           HStack {
             Text(b.name).bold()
             Spacer()
-            Button("Autofill-Demo") { _ = m.host("autofill", b.id) }
+            Button("Autofill-Demo") { m.call("demo", ["browser": b.id]) }
             Button(m.t("Erweiterung", "Extension")) {
               let raw = m.host("extension", b.id) ?? ""
               install = try? JSONDecoder().decode(Install.self, from: Data(raw.utf8))

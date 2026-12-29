@@ -96,15 +96,28 @@ export function importReviewRows(
 export function mergeImportedLogins(existing: VaultEntry[], incoming: VaultEntry[]): VaultEntry[] {
   const keyOf = (entry: VaultEntry): string =>
     `${entry.url.replace(/^https?:\/\//, "").split("/")[0] ?? ""}|${entry.username}`.toLowerCase();
-  const byKey = new Map(existing.map((entry) => [keyOf(entry), entry]));
+  const result = existing.slice();
+  const byKey = new Map<string, number>();
+  existing.forEach((entry, index) => {
+    if (entry.deletedAt || entry.kind !== "web") return;
+    const key = keyOf(entry);
+    byKey.set(key, byKey.has(key) ? -1 : index);
+  });
   for (const entry of incoming) {
     const key = keyOf(entry);
-    const prev = byKey.get(key);
-    if (!prev || (entry.password && entry.password !== prev.password)) {
-      byKey.set(key, prev ? { ...prev, password: entry.password, updatedAt: entry.updatedAt } : entry);
+    const index = byKey.get(key);
+    if (index === undefined) {
+      byKey.set(key, result.push(entry) - 1);
+    } else if (index < 0) {
+      throw new Error("Ambiguous browser login");
+    } else {
+      const prev = result[index]!;
+      if (entry.password && entry.password !== prev.password) {
+        result[index] = { ...prev, password: entry.password, updatedAt: entry.updatedAt };
+      }
     }
   }
-  return [...byKey.values()];
+  return result;
 }
 
 function parseCsv(text: string): ImportResult {

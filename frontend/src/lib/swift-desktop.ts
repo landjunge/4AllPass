@@ -4,7 +4,11 @@ import { createFamilyOpener } from "./family-header.ts";
 import { FAMILY_NAMES } from "./family-names.ts";
 
 type Port = { postMessage: (state: string) => void };
+export function supportsSwiftPresentation(location: Pick<Location, "protocol" | "hostname">) {
+  return location.protocol === "tauri:" && location.hostname === "localhost";
+}
 function port(): Port | undefined {
+  if (!supportsSwiftPresentation(window.location)) return;
   return (window as Window & { webkit?: { messageHandlers?: { ap4Presentation?: Port } } })
     .webkit?.messageHandlers?.ap4Presentation;
 }

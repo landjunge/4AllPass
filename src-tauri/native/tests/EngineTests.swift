@@ -53,11 +53,23 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
     do {
       var memory = [String: String]()
       var offline = false
+      var damaged = 0
       let engine = try Engine(
         script: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])),
         transport: { input in
           if offline { return #"{"error":{"code":"offline_network"}}"# }
-          return Fixture.shared.send(input)
+          let response = Fixture.shared.send(input)
+          // Break only the latest synthetic wire snapshot, including the historic route.
+          if damaged > 0, let data = response.data(using: .utf8),
+             var reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+             let body = reply["body"] as? String,
+             var wire = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any],
+             wire["revision"] as? Int == damaged {
+            wire["envelopes"] = []
+            reply["body"] = String(decoding: try! JSONSerialization.data(withJSONObject: wire), as: UTF8.self)
+            return String(decoding: try! JSONSerialization.data(withJSONObject: reply), as: UTF8.self)
+          }
+          return response
         }
       ) { key, val in
         if !val.isEmpty { memory[key] = val }
@@ -80,6 +92,40 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let account = ["email": "native@example.org", "password": UUID().uuidString + "!7a"]
       let master = "fixture-only-" + UUID().uuidString
       try run("health")
+      try run("localSession")
+      let local = try run("create", ["master": master])["selected"] as! String
+      try run("ack")
+      let demo = try run("demo")
+      let again = try run("demo")
+      precondition((again["rows"] as! [Dict]).count == 1 && demo["revision"] as! Int == again["revision"] as! Int)
+      try run("logout")
+      let existing = try run("localSession")
+      precondition(existing["ids"] as! [String] == [local] && existing["open"] as? Bool == false)
+      let credentials = ["id": local, "master": master]
+      try rejected("unlock", ["id":local,"master":"wrong"])
+      try run("unlock", credentials)
+      let later = try run("save", ["title":"Later","kind":"web","password":"fixture-only"])
+      try run("lock")
+      try rejected("findHead", credentials)
+      damaged = later["revision"] as! Int
+      try rejected("unlock", credentials)
+      try rejected("findHead", ["id":local,"master":"wrong"])
+      let preview = try run("findHead", credentials)
+      precondition(preview["candidate"] as? Int == damaged - 1 && preview["count"] as? Int == 1)
+      precondition(preview["open"] as? Bool == false && (preview["rows"] as! [Dict]).isEmpty)
+      var choice = credentials
+      choice["candidate"] = String(damaged - 1)
+      choice["broken"] = String(damaged)
+      try rejected("restoreHead", credentials)
+      try rejected("restoreHead", choice)
+      try run("findHead", credentials)
+      let repaired = try run("restoreHead", choice)
+      precondition(repaired["revision"] as? Int == damaged + 1 && (repaired["rows"] as! [Dict]).count == 1)
+      damaged = 0
+      try run("lock")
+      try run("unlock", credentials)
+      try run("logout")
+      print("PASS existing local account, demo, confirmed forward recovery and reopen")
       try run("register", account)
       try run("logout")
       try run("login", account)
@@ -184,6 +230,17 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let browser = try run("browser-preview", ["file": sample])
       precondition((browser["preview"] as? [Dict])?.count == 1)
       try run("cancel")
+      func browserImport(_ file: String) throws -> [Dict] {
+        let preview = try run("browser-preview", ["file": file])["preview"] as! [Dict]
+        let picks = try JSONEncoder().encode(preview.map { $0["id"] as! String })
+        return try run("import", ["selected":String(decoding:picks, as:UTF8.self)])["rows"] as! [Dict]
+      }
+      let first = try browserImport(sample)
+      let second = try browserImport(sample.replacingOccurrences(of:"fixture-only",with:"fixture-only-new"))
+      let importedID = first.first { $0["title"] as? String == "Test" }!["id"] as! String
+      precondition(first.count == second.count && second.contains { $0["id"] as? String == importedID })
+      let updated = try run("edit", ["id":importedID])["draft"] as! [String:String]
+      precondition(updated["password"] == "fixture-only-new")
       let review = try run(
         "preview",
         ["file": "name,url,username,password\nExample,https://example.org,user,fixture-only-value"])

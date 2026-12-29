@@ -142,3 +142,12 @@ swiftc -parse-as-library src-tauri/swift/*.swift src-tauri/swift-tests/Workspace
 ```
 
 The Swift test sends mouse events to its own transparent window and checks the requested actions in a nonpersistent WKWebView. It never switches products. The browser test uses a stub presentation port, an isolated local database, and a disposable vault. It verifies both players, navigation and locking. Neither test launches the installed vault.
+
+### Native Anmeldung und Wiederherstellung (macOS)
+Nur bei lokalem Speicher öffnet „Lokales Konto auf diesem Mac öffnen“ die
+Speichersitzung. Der Tresor bleibt bis zur eigenen Entsperrung geschlossen.
+Bei beschädigtem Stand prüft der Nutzer mit dem Tresorpasswort eine frühere
+Revision. Die Vorschau zeigt nur Stand, Ziel und Anzahl. Erst die gesonderte
+Bestätigung schreibt eine neue Revision. Abbrechen verändert den Tresor nicht.
+Die Autofill-Demo startet erst nach erfolgreicher Vorbereitung des Eintrags.
+Bei HTTP-Entwicklung bleiben Web-Navigation und Sperre sichtbar.

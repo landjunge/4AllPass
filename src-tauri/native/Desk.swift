@@ -101,12 +101,17 @@ struct Credentials: View {
               m.call("endpoint", ["origin": m.values["origin"] ?? ""])
             }
           }
+          if m.endpoint.isEmpty && m.page == .login {
+            Button(m.t("Lokales Konto auf diesem Mac öffnen", "Open local account on this Mac")) {
+              m.call("localSession")
+            }
+          }
           TextField(m.t("E-Mail", "Email"), text: $m.email)
         } else if m.page != .create {
           Picker(m.t("Tresor", "Vault"), selection: $m.selected) {
             ForEach(m.info.ids, id: \.self) { id in Text(String(id.prefix(8)).uppercased()).tag(id)
             }
-          }.onChange(of: m.selected) { _ in m.values = [:] }
+          }.onChange(of: m.selected) { _ in m.values = [:]; m.info.candidate = nil }
         }
         if m.page == .recover { SecureField("Recovery-Key", text: m.binding("key")) }
         SecureField(
@@ -133,6 +138,22 @@ struct Credentials: View {
           Text(title).frame(maxWidth: .infinity)
         }.buttonStyle(.borderedProminent).tint(accent).keyboardShortcut(.defaultAction)
           .disabled(invalid(auth, confirm))
+        if m.page == .unlock {
+          let password = m.values["password"] ?? ""
+          if let revision = m.info.candidate, let head = m.info.broken, let count = m.info.count {
+            Text(m.t("Stand \(revision) mit \(count) Einträgen als neuen Stand nach \(head) sichern? Spätere Änderungen fehlen darin.",
+                     "Save revision \(revision) with \(count) entries as a new revision after \(head)? Later changes will be missing."))
+            Button(m.t("Wiederherstellung bestätigen", "Confirm recovery")) {
+              m.call("restoreHead", ["id": m.selected, "master": password,
+                "candidate": String(revision), "broken": String(head)])
+            }.disabled(password.isEmpty)
+            Button(m.t("Abbrechen", "Cancel")) { m.info.candidate = nil }
+          } else {
+            Button(m.t("Bei beschädigtem Tresor früheren Stand prüfen", "Check earlier revision for a damaged vault")) {
+              m.call("findHead", ["id": m.selected, "master": password])
+            }.disabled(password.isEmpty)
+          }
+        }
         HStack {
           if auth {
             Button(

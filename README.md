@@ -126,6 +126,8 @@ After a confirmed rotation, the client can resume the remaining device revocatio
 
 ### macOS window controls in this source branch
 
+On macOS, the SwiftUI toolbar lets you switch between Vault, Browser, Access and Settings or lock the vault. When space is tight, selecting a login opens its editor in place of the list. Cancel takes you back. The two Showbox buttons control the left and right panels independently. Refresh checks the local service without closing the editor.
+
 Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
 
 These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel download (`0.1.2-rc.3`) has not been verified to include them.
@@ -139,3 +141,7 @@ These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel d
 Private, non-business use is free, including installation, private modifications and private self-hosting. Internal business or professional use, resale and paid services require prior written permission or a separate license from the rightsholder. No general redistribution permission is granted. Historical license grants remain intact.
 
 See the [full German license and English translation](LICENSE); the German text governs. This is not a standard open-source license and has not undergone legal review. Existing downloads and older releases may retain their original terms; this change does not retroactively relicense them.
+
+### Existing 4AllPass installations
+
+On macOS, close 4AllPass before updating. The terminal installer requires Python 3 and write access to /Applications. It validates the bundle and keeps a private rollback copy. Start only /Applications/4AllPass.app. The app preserves an existing local database and stops if both supported locations contain databases. See [deployment and recovery](deploy/LAYOUT.md) before updating an existing server.

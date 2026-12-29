@@ -10,6 +10,9 @@ import re
 from decimal import Decimal, ROUND_CEILING
 from hmac import compare_digest
 
+FLASH = "deepseek/deepseek-v4.1-flash"
+FLASH_VERSION = "kiros-cli-flash-v2"
+FLASH_CAP = 500  # micro-USD, bounded provider request, independent of the housekeeper
 MODELS = frozenset({
     "nvidia/nemotron-3-ultra-550b-a55b:free",
     "particle-ai/particle-1:free",
@@ -34,9 +37,10 @@ def digest(value):
 
 def body_of(request):
     check(type(request) is dict and set(request) == {"version", "id", "model", "prompt"})
-    check(request["version"] == VERSION)
+    paid = request["model"] == FLASH
+    check(request["version"] == (FLASH_VERSION if paid else VERSION))
     check(isinstance(request["id"], str) and re.fullmatch("[0-9a-f]{32}", request["id"]))
-    check(isinstance(request["model"], str) and request["model"] in MODELS)
+    check(isinstance(request["model"], str) and (paid or request["model"] in MODELS))
     prompt = request["prompt"]
     check(isinstance(prompt, str) and 0 < len(prompt.encode()) <= 4096 and prompt.strip())
     check(not any(ord(c) < 32 and c not in "\n\t" for c in prompt))
@@ -44,9 +48,10 @@ def body_of(request):
         "model": request["model"],
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": 128,
+        **({"reasoning": {"enabled": False}} if paid else {}),
         "provider": {
             "allow_fallbacks": False,
-            "max_price": {"prompt": 0, "completion": 0, "request": 0},
+            "max_price": {"prompt": 0.05, "completion": 0.24, "request": 0} if paid else {"prompt": 0, "completion": 0, "request": 0},
         },
     }
 
@@ -65,34 +70,44 @@ def reviewed_request(request, approval_digest, account_id, reference):
         scope, "cli-" + request["id"], ACTOR, CONSUMER, request["id"], digest(body)
     )
     quote = Quote(
-        VAULT_CHAT, "openrouter", "chat", account_id, 0, "free-text-v1",
+        VAULT_CHAT, "openrouter", "chat", account_id,
+        FLASH_CAP if body["model"] == FLASH else 0,
+        "flash-005-024-max128" if body["model"] == FLASH else "free-text-v1",
         hashlib.sha256(reference.encode()).hexdigest(),
     )
     return identity, quote, body
 
 
-def transact(ctrl, identity, quote, journal, body, exchange):
+def transact(ctrl, identity, quote, journal, body, exchange, *, worker_binding=None):
     """Reservation, one bounded dispatch, independent evidence, then receipt.
 
     Exchange belongs to the trusted native host. It must return independently
     checked generation evidence; it never receives a vault credential here.
     """
-    check(identity.scope.project_id == PROJECT and identity.scope.workflow_id == WORKFLOW)
-    check(identity.actor_id == ACTOR and identity.consumer_id == CONSUMER)
-    check(identity.request_hash == digest(body) and quote.max_cost_microusd == 0)
+    check(identity.scope.project_id == PROJECT and identity.consumer_id == CONSUMER)
+    if worker_binding is None:
+        check(identity.scope.workflow_id == WORKFLOW and identity.actor_id == ACTOR)
+        check(identity.task_id == "cli-" + identity.attempt_id)
+    else:
+        check(body["model"] in MODELS and body["model"] == worker_binding["model"])
+        check(identity.scope.workflow_id == worker_binding["workflow"] != WORKFLOW)
+        check(identity.actor_id == worker_binding["actor"] != ACTOR)
+        check(identity.task_id == worker_binding["task_id"])
+    paid = body["model"] == FLASH
+    cap = FLASH_CAP if paid else 0
+    check(identity.request_hash == digest(body) and quote.max_cost_microusd == cap)
     check(body == body_of({
-        "version": VERSION, "id": identity.attempt_id, "model": body["model"],
+        "version": FLASH_VERSION if paid else VERSION, "id": identity.attempt_id, "model": body["model"],
         "prompt": body["messages"][0]["content"],
     }))
-    check(identity.task_id == "cli-" + identity.attempt_id)
     check(quote.adapter_id == "4allpass-openrouter-chat-v1" and quote.provider == "openrouter")
-    check(quote.operation == "chat" and quote.price_basis == "free-text-v1")
+    check(quote.operation == "chat" and quote.price_basis == ("flash-005-024-max128" if paid else "free-text-v1"))
     project = ctrl.project_status(PROJECT)
     lane = ctrl.status(identity.scope)
-    check(project["limit"] == 0 and not project["blocked"] and not lane["stopped"])
-    budgets = [row for row in lane["budgets"] if row["actor_id"] == ACTOR]
+    check(project["limit"] >= quote.max_cost_microusd and not project["blocked"] and not lane["stopped"])
+    budgets = [row for row in lane["budgets"] if row["actor_id"] == identity.actor_id]
     check(len(budgets) == 1 and budgets[0]["consumer_id"] == CONSUMER)
-    check(budgets[0]["limit"] == 0 and not budgets[0]["incident"])
+    check(budgets[0]["limit"] >= cap and not budgets[0]["incident"])
     check(not any(row["state"] in {"DISPATCH_ATTEMPTED", "OUTCOME_UNKNOWN"}
                   for row in lane["attempts"]))
     check(ctrl.reserve(identity, quote, expected_project_journal_id=journal)["state"] == "RESERVED")
@@ -113,10 +128,13 @@ def transact(ctrl, identity, quote, journal, body, exchange):
     dispatched = ctrl.dispatch(identity, send, expected_project_journal_id=journal)
     check(dispatched["reason_code"] == "AWAITING_FINAL_EVIDENCE" and len(outcome) == 1)
     result, amount = outcome[0]
-    settled = ctrl.settle(identity, amount, result["id"], "openrouter." + result["id"])
-    check(settled["state"] == "SETTLED" and settled["reason_code"] == "OK" and amount == 0)
+    evidence = "openrouter." + result["id"]
+    if worker_binding is not None:
+        evidence = "4ap." + digest([identity.request_hash, result["id"], result["answer"]])
+    settled = ctrl.settle(identity, amount, result["id"], evidence)
+    check(settled["state"] == "SETTLED" and settled["reason_code"] == "OK" and amount <= cap)
     answer = result["answer"]
-    check(isinstance(answer, str) and 0 < len(answer.encode()) <= 4096 and "sk-" not in answer)
+    check(isinstance(answer, str) and bool(answer.strip()) and len(answer.encode()) <= 4096 and "sk-" not in answer)
     check(not any(ord(c) < 32 and c not in "\n\t" for c in answer))
     return {
         "request_id": identity.attempt_id, "state": "settled", "model": body["model"],
@@ -153,15 +171,22 @@ def _emit(value):
 
 def _write_once(path, value):
     import os
-    # Exclusive publication is intentional: an interrupted operation is never retried.
-    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    with os.fdopen(fd, "w") as stream:
+    import tempfile
+    # Link only the completed private file. Never replace a prior start or receipt.
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent) as stream:
         json.dump(value, stream)
         stream.flush()
         os.fsync(stream.fileno())
+        os.link(stream.name, path)
+        if os.name == "posix":
+            directory = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
 
 
-def main():
+def main(*, worker=False):
     """Private stdio session with the native 4AllPass main window."""
     import os
     import signal
@@ -186,31 +211,51 @@ def main():
     check(set(first) == {"account", "request_id"})
     request_id, ref = first["request_id"], first["account"]
     check(isinstance(request_id, str) and re.fullmatch("[0-9a-f]{32}", request_id))
-    pending = root / "requests"
-    _private(pending, directory=True)
-    folder = pending / request_id
-    _private(folder, directory=True)
-    check(not (folder / "started.json").exists())
-    request = _read(folder / "request.json")
-    check(request["id"] == request_id)
+    proof = None
+    if worker:
+        from protected_executor.worker_handoff import current, review
+        folder, request, proof = review(request_id)
+    else:
+        pending = root / "requests"
+        _private(pending, directory=True)
+        folder = pending / request_id
+        _private(folder, directory=True)
+        check(not (folder / "started.json").exists())
+        request = _read(folder / "request.json")
+        check(request["id"] == request_id)
     body = body_of(request)
     with closing(db.connect()) as conn:
         check(accounts.openrouter_vault_reference(conn, cfg["account_id"]) == ref)
     approval = digest({"request": request, "account": ref})
     identity, quote, _ = reviewed_request(request, approval, cfg["account_id"], ref)
+    worker_binding = None
+    if worker:
+        from protected_executor.worker_handoff import worker_identity
+        identity, worker_binding = worker_identity(folder, identity, proof, request, quote)
     ctrl = WorkflowControl(registered_quotes={VAULT_CHAT: quote})
     project = ctrl.project_status(PROJECT)
     lane = ctrl.status(identity.scope)
-    check(project["limit"] == 0 and not project["blocked"] and not lane["stopped"])
+    check(project["limit"] >= quote.max_cost_microusd and not project["blocked"] and not lane["stopped"])
     check(project["journal_id"] == cfg["project_journal_id"])
-    _emit({"state": "ready", "request": request, "binding": approval})
+    ready = {"state": "ready", "request": request, "binding": approval}
+    if worker:
+        current(proof)
+        ready["worker"] = {k: v for k, v in proof.items() if k != "worker_scope"}
+    _emit(ready)
     check(_line(sys.stdin) == {"confirm": approval})
+    if worker:
+        current(proof)
     # Persist before reservation and irreversible dispatch; never remove this marker.
+    if worker:
+        from protected_executor.worker_handoff import mark_task_started
+        mark_task_started(folder, proof, request_id)
     _write_once(folder / "started.json", {"request_id": request_id})
     def exchange(expected):
+        if worker:
+            current(proof)
         _emit({"dispatch": expected})
         return _line(sys.stdin)
-    receipt = transact(ctrl, identity, quote, cfg["project_journal_id"], body, exchange)
+    receipt = transact(ctrl, identity, quote, cfg["project_journal_id"], body, exchange, worker_binding=worker_binding)
     _write_once(folder / "receipt.json", receipt)
     _emit({"state": "settled", "request_id": request_id})
 

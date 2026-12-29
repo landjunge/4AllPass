@@ -89,6 +89,7 @@ test("browser-card import review lists host and username, never the password", a
   await stubDesktopShell(page);
   await page.goto("/");
   await reachUnlockedLocalApp(page);
+  await page.getByTestId("language-de").click();
   await page.getByTestId("tab-browser").click();
 
   const cards = page.getByTestId("browser-cards");

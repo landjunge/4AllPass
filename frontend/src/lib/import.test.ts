@@ -226,3 +226,16 @@ test("merge replaces same host and username", () => {
   assert.equal(merged.length, 1);
   assert.equal(merged[0]?.password, "new");
 });
+
+test("browser reimport preserves unrelated records and rejects ambiguous matches", () => {
+  const [login] = entriesFromBrowserLogins([
+    { url: "https://mail.example/", username: "ada", password: "old", title: "mail" },
+  ]);
+  assert.ok(login);
+  const api = { ...login, kind: "api" as const, id: "api" };
+  const deleted = { ...login, deletedAt: new Date().toISOString(), id: "trash" };
+  const change = { ...login, password: "new" };
+  const result = mergeImportedLogins([api, deleted, login], [change]);
+  assert.deepEqual(result, [api, deleted, change]);
+  assert.throws(() => mergeImportedLogins([login, { ...login, id: "other" }], [change]));
+});

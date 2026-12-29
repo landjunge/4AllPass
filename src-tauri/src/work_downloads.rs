@@ -74,7 +74,7 @@ pub fn create_main(app: &mut tauri::App, hidden: bool) -> tauri::Result<()> {
         .iter()
         .find(|window| window.label == "main")
         .expect("4AllPass main window is configured");
-    WebviewWindowBuilder::from_config(app, config)?
+    let window = WebviewWindowBuilder::from_config(app, config)?
         .visible(!hidden && config.visible)
         .on_download(|window, event| {
             let DownloadEvent::Requested { url, destination } = event else {
@@ -107,6 +107,12 @@ pub fn create_main(app: &mut tauri::App, hidden: bool) -> tauri::Result<()> {
             }
         })
         .build()?;
+    extern "C" {
+        fn ap4_mount(view: *mut std::ffi::c_void);
+    }
+    // Tauri supplies the main WKWebView on the AppKit thread. Swift borrows
+    // the pointer for this call and keeps only a weak reference to the view.
+    window.with_webview(|view| unsafe { ap4_mount(view.inner()) })?;
     Ok(())
 }
 

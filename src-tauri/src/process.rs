@@ -89,6 +89,16 @@ fn spawn_core_command(bin: PathBuf) -> Command {
 }
 
 pub fn spawn_core() -> Result<Child, String> {
+    if cfg!(all(target_os = "macos", not(debug_assertions))) {
+        let bin = bundled_core().ok_or("Missing installed 4AllPass core")?;
+        if bin.canonicalize().ok().as_ref() != Some(&bin) {
+            return Err("Redirected 4AllPass core".into());
+        }
+        return spawn_core_command(bin)
+            .env_remove("FOURALLPASS_DATA_DIR")
+            .spawn()
+            .map_err(|err| format!("spawn installed core: {err}"));
+    }
     if let Some(bin) = bundled_core().or_else(repo_core) {
         return spawn_core_command(bin)
             .spawn()

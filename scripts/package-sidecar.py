@@ -69,7 +69,9 @@ def main() -> int:
     triple = host_triple()
     out = root / "src-tauri" / "binaries" / sidecar_name(triple)
     out.parent.mkdir(parents=True, exist_ok=True)
-    if out.is_file() and dist_index.stat().st_mtime <= out.stat().st_mtime:
+    issuer_inputs = [Path(__file__), *(root / "backend/app").rglob("*.py"),
+                     *(root / "protected_executor").glob("*.py")]
+    if out.is_file() and max(p.stat().st_mtime for p in [dist_index, *issuer_inputs]) <= out.stat().st_mtime:
         print(f"sidecar already present: {out}")
         return 0
 
@@ -90,6 +92,8 @@ def main() -> int:
         "fourallpass-core",
         "--paths",
         ".",
+        "--paths",
+        str(root),
         "--add-data",
         add_data,
         "--add-data",

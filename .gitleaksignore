@@ -33,3 +33,6 @@
 7ade42b432c4d9b398786a9ecfee38ba15c479b7:packages/crypto/test/fixtures/generate-write-request-vectors.mjs:generic-api-key:84
 7ade42b432c4d9b398786a9ecfee38ba15c479b7:packages/crypto/test/fixtures/write-request-vectors.json:generic-api-key:32
 7ade42b432c4d9b398786a9ecfee38ba15c479b7:packages/crypto/test/fixtures/write-request-vectors.json:generic-api-key:39
+
+# Historical SQLite test row name "4allpass.pin.fixture" (no credential).
+a4183a77dd0efd5ed700b326d029ffb521357288:src-tauri/native/tests/ProfileTests.swift:generic-api-key:43

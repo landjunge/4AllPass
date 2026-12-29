@@ -1,0 +1,6 @@
+# Use only for the existing /opt/4allpass project.
+name: 4allpass
+volumes:
+  fourallpass-postgres-data:
+    name: 4allpass_fourallpass-postgres-data
+    external: true

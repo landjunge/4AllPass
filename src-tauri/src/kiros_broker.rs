@@ -223,7 +223,7 @@ fn finish(id: u64, account: String, key: Zeroizing<String>) -> Option<String> {
     None
 }
 #[tauri::command]
-pub async fn kiros_offer(window: tauri::WebviewWindow, account: String) -> Result<String, ()> {
+pub async fn kiros_offer(window: crate::OwnerWindow, account: String) -> Result<String, ()> {
     if window.label() != "main" {
         return Err(());
     }
@@ -234,7 +234,7 @@ pub async fn kiros_offer(window: tauri::WebviewWindow, account: String) -> Resul
 }
 #[tauri::command]
 pub async fn kiros_finish(
-    window: tauri::WebviewWindow,
+    window: crate::OwnerWindow,
     id: String,
     account: String,
     key: String,

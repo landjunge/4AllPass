@@ -31,7 +31,7 @@
     "sidecar": "node scripts/run-sidecar.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build --bundles app && bash scripts/make-dmg.sh",
+    "tauri:build": "tauri build --features native-desk --bundles app && bash scripts/make-dmg.sh",
     "tauri:build:windows": "tauri build --bundles nsis",
     "tauri:build:linux": "tauri build --bundles appimage"
   },

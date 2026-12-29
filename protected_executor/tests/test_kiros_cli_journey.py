@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 from protected_executor import kiros_cli_gate as gate
 
 REPOS = Path(__file__).resolve().parents[3]
-KIROS = REPOS / "KirOS" / "src"
-TG = REPOS / "TollGate" / "src"
+KIROS = Path(os.environ.get("KIROS_SOURCE", REPOS / "KirOS")) / "src"
+TG = Path(os.environ.get("TOLLGATE_SOURCE", REPOS / "TollGate")) / "src"
 
 
 @unittest.skipUnless(KIROS.is_dir() and TG.is_dir(), "requires sibling fixture repos")
@@ -23,7 +23,7 @@ class ProtectedJourney(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        home = Path(tmp.name)
+        home = Path(tmp.name).resolve()
         self.root = home / ".local/share/kiros/cli-gate"
         self.root.mkdir(parents=True, mode=0o700)
         (self.root / "requests").mkdir(mode=0o700)
@@ -43,9 +43,9 @@ import json
 with closing(db.connect()) as con:
     accounts.add_account(con, "acct", "openrouter", "api", credential_ref="4allpass:"+"a"*64)
 ctrl=WorkflowControl()
-journal=ctrl.configure_project_budget("kiros-cli-owner", 0)
+journal=ctrl.configure_project_budget("kiros-cli-owner", 1000)
 ctrl.configure_budget(WorkflowScope("kiros-cli-owner", "owner-reviewed-chat"),
-                      "kiros-cli-owner", "kiros", 0)
+                      "kiros-cli-owner", "kiros", 1000)
 print(json.dumps({"version":"kiros-cli-owner-v1","account_id":"acct","project_journal_id":journal}))
 '''
         result = subprocess.run([sys.executable, "-B", "-c", code], env=self.env,
@@ -84,7 +84,15 @@ print(json.dumps({"version":"kiros-cli-owner-v1","account_id":"acct","project_jo
         child.stdin.flush()
 
     def test_owner_review_and_receipt(self):
-        model = sorted(gate.MODELS)[0]
+        self.journey(sorted(gate.MODELS)[0], 0)
+
+    def test_particle_receipt(self):
+        self.journey("particle-ai/particle-1:free", 0)
+
+    def test_paid_flash_receipt(self):
+        self.journey(gate.FLASH, 0.0000123)
+
+    def journey(self, model, cost):
         request = self.cli("request", "--model", model, prompt="Hello")
         rid = request["request_id"]
         self.assertEqual(self.cli("status", rid)["state"], "awaiting_owner_review")
@@ -98,11 +106,13 @@ print(json.dumps({"version":"kiros-cli-owner-v1","account_id":"acct","project_jo
         self.assertEqual(self.cli("status", rid)["state"], "outcome_unconfirmed")
         self.send(child, {
             "id": "gen-fixture", "generation": "gen-fixture", "model": model,
-            "resolved": model, "total_cost": 0, "cost": 0, "answer": "Hi",
+            "resolved": model, "total_cost": cost, "cost": cost, "answer": "Hi",
         })
         result = json.loads(child.stdout.readline())
         self.assertEqual(result, {"state": "settled", "request_id": rid})
-        self.assertEqual(self.cli("status", rid)["answer"], "Hi")
+        receipt = self.cli("status", rid)
+        self.assertEqual(receipt["answer"], "Hi")
+        self.assertEqual(receipt["cost_microusd"], 13 if cost else 0)
         child.wait(timeout=10)
 
     def test_no_approval_no_dispatch(self):

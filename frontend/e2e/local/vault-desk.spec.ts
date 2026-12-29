@@ -53,7 +53,7 @@ test("cleanup preview survives language changes and refreshes after a synthetic 
     await page.getByTestId("entry-username").fill("example-user");
     await page.getByTestId("entry-password").fill(SECRET);
     await page.getByTestId("save-entry").click();
-    await expect(page.getByRole("button", { name: new RegExp(title) })).toBeVisible();
+    await expect(page.locator(".row-main").filter({hasText:title})).toBeVisible();
   }
 
   const openCleanup = async () => {
@@ -72,7 +72,7 @@ test("cleanup preview survives language changes and refreshes after a synthetic 
   await expect(similar.getByRole("checkbox")).toBeChecked();
 
   await page.getByTestId("tab-entries").click();
-  await page.getByRole("button", { name: /Cleanup fixture south/ }).click();
+  await page.locator(".row-main").filter({hasText:"Cleanup fixture south"}).click();
   await page.getByPlaceholder("https://", { exact: true }).fill("https://new-service.example.test");
   await page.getByTestId("save-entry").click();
   await expect(page.getByRole("button", { name: /Cleanup fixture south.*new-service/ })).toBeVisible();

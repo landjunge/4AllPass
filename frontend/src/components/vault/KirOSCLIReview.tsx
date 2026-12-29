@@ -30,7 +30,9 @@ export function KirOSCLIReview({entry, account}: {entry: string; account: string
       if (ref !== account || currentVault() !== vault) throw new Error("stale");
       const next = await brokerCLIReview(account, requestId);
       if (generation.current !== token || currentVault() !== vault ||
-          next.request.id !== requestId || next.request.version !== "kiros-cli-owner-v1") throw new Error("stale");
+          next.request.id !== requestId || (next.request.model === "deepseek/deepseek-v4.1-flash"
+            ? next.request.version !== "kiros-cli-flash-v2"
+            : next.request.version !== "kiros-cli-owner-v1")) throw new Error("stale");
       setOffer(next);
     } catch { if (generation.current === token) report("blocked"); }
     finally { setBusy(false); }
@@ -57,8 +59,8 @@ export function KirOSCLIReview({entry, account}: {entry: string; account: string
   if (!vault || !("__TAURI_INTERNALS__" in window) || !navigator.platform.startsWith("Mac")) return null;
   return <section>
     <h3>{t({de:"KirOS CLI – Einzelauftrag",en:"KirOS CLI – single request"})}</h3>
-    <p>{t({de:"Eine kostenlose Textanfrage. Nur der angezeigte Auftrag wird freigegeben.",
-      en:"One free text request. Only the displayed request is approved."})}</p>
+    <p>{t({de:"Nur der angezeigte Textauftrag wird freigegeben.",
+      en:"Only the displayed text request is approved."})}</p>
     <label>{t({de:"Auftrags-ID",en:"Request ID"})}
       <input value={requestId} disabled={busy || !!offer} maxLength={32}
         onChange={event => setRequestId(event.target.value)} />
@@ -68,6 +70,9 @@ export function KirOSCLIReview({entry, account}: {entry: string; account: string
     </button>
     {offer ? <div>
       <p>{offer.request.model}</p>
+      <p>{offer.request.version === "kiros-cli-flash-v2"
+        ? t({de:"TollGate · höchstens 0,0005 USD",en:"TollGate · at most USD 0.0005"})
+        : t({de:"Kostenlos · 0 USD",en:"Free · USD 0"})}</p>
       <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{offer.request.prompt}</pre>
       <button type="button" disabled={busy} onClick={() => void approve()}>
         {t({de:"Genau diesen Auftrag ausführen",en:"Run this exact request"})}

@@ -80,12 +80,15 @@ export function SettingsPanel(): ReactNode {
       <p className="hint" data-testid="sleep-lock-hint">
         {t(SLEEP_LOCK_HINT)}
       </p>
-      <p className="hint" data-testid="uninstall-hint">
-        {t(UNINSTALL_HINT)}
-      </p>
-      <p className="hint" data-testid="license-hint">
-        {t(LICENSE_HINT)}
-      </p>
+      <details className="installation-info" open={!desktop}>
+        <summary>{t({de:"Speicherort und Lizenz", en:"Storage location and license"})}</summary>
+        <p className="hint" data-testid="uninstall-hint">
+          {t(UNINSTALL_HINT)}
+        </p>
+        <p className="hint" data-testid="license-hint">
+          {t(LICENSE_HINT)}
+        </p>
+      </details>
       <form
         className="stack-actions"
         onSubmit={(event) => {

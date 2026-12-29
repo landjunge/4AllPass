@@ -1,3 +1,4 @@
+import { useSwiftDesktop } from "./lib/swift-desktop.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { isTauriShell } from "./lib/webauthnCapabilities.ts";
@@ -32,7 +33,7 @@ export function App(): ReactNode {
     lock,
     signOut,
   } = useApp();
-  const { t } = useCopy();
+  const { t, lang } = useCopy();
   const [emptyMode, setEmptyMode] = useState<"create" | "restore">("create");
 
   const vaultOpen = lockState === "UNLOCKED";
@@ -41,6 +42,7 @@ export function App(): ReactNode {
     : t({ de: "Gesperrt", en: "Locked" });
   const desktop = isTauriShell();
   const macTitleBar = desktop && /Mac/.test(navigator.platform);
+  const native = useSwiftDesktop(macTitleBar, lang === "en");
   const [version, setVersion] = useState<string>();
   useEffect(() => {
     if (!desktop) return;
@@ -106,13 +108,13 @@ export function App(): ReactNode {
         <p className="muted">{t({ de: "Laden…", en: "Loading…" })}</p>
       </div>
     );
-    return macTitleBar ? <div className="app np-ui">{titleBar}{loading}</div> : loading;
+    return macTitleBar ? <div className={native ? "app np-ui swift-desktop" : "app np-ui"}>{titleBar}{loading}</div> : loading;
   }
 
   return (
-    <div className={macTitleBar ? "app np-ui family-mac" : "app np-ui"}>
+    <div className={native ? "app np-ui family-mac swift-desktop" : macTitleBar ? "app np-ui family-mac" : "app np-ui"}>
       {titleBar}
-      <header className={desktop ? "family-topbar" : undefined}>
+      {!native && <header className={desktop ? "family-topbar" : undefined}>
         <span className="brand">
           {macTitleBar ? <strong>4All<span>Pass</span></strong>
             : <img src="/wordmark-dark.svg" alt="4AllPass" height="22" />}
@@ -120,7 +122,7 @@ export function App(): ReactNode {
         </span>
         <FamilyProductHeader />
         {!desktop ? sessionControls : null}
-      </header>
+      </header>}
 
       {error ? (
         <div className="banner error" role="alert" data-testid="error-banner">
@@ -130,7 +132,7 @@ export function App(): ReactNode {
           </button>
         </div>
       ) : null}
-      {notice ? (
+      {notice && (notice.code !== "vault_created" || recoveryKey) ? (
         <div className="banner notice" data-testid="notice-banner">
           <span>{t(notice.userText)}</span>
           <button type="button" className="link" onClick={clearMessages}>

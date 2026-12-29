@@ -502,7 +502,18 @@ fn repo_bundle(flavor: &str) -> PathBuf {
 #[tauri::command]
 pub fn extension_install(browser_id: String) -> Result<ExtensionInstall, String> {
     let flavor = flavor_for(&browser_id).to_string();
-    let bundle = if flavor == "safari" {
+    let bundle = if cfg!(all(target_os = "macos", not(debug_assertions))) {
+        if !matches!(flavor.as_str(), "chromium" | "firefox") {
+            return Err("No bundled extension for this browser".into());
+        }
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let contents = exe.parent().and_then(|p| p.parent()).ok_or("Invalid bundle")?;
+        let dir = contents.join("Resources/_up_/extension/dist").join(&flavor);
+        if dir.canonicalize().ok().as_ref() != Some(&dir) || !dir.join("manifest.json").is_file() {
+            return Err("Bundled extension unavailable".into());
+        }
+        dir
+    } else if flavor == "safari" {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("repo")
@@ -606,16 +617,22 @@ mod tests {
     use std::fs;
 
     fn scratch() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "4ap-browsers-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir_all(&dir).unwrap();
-        dir
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        // Parallel tests can see the same wall clock tick. Never share a
+        // directory with another test or reuse one left by a previous run.
+        loop {
+            let dir = std::env::temp_dir().join(format!(
+                "4ap-browsers-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&dir) {
+                Ok(()) => return dir,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("cannot create browser fixture: {e}"),
+            }
+        }
     }
 
     #[test]

@@ -1,4 +1,13 @@
 {
+  "bundle": {
+    "resources": [
+      "../extension/dist/chromium",
+      "../extension/dist/firefox",
+      "../LICENSE",
+      "../dist/third-party-licenses",
+      "swift/ProductHeader"
+    ]
+  },
   "app": {
     "windows": [
       {

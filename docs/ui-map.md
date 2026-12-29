@@ -330,3 +330,11 @@ Git blob `673f4e265c8c46618ba86d9e98f8da09fd0bf107`; `tokens.css` adapts its rol
 4AllPass keeps AP4, existing narrow-window stacking below 820px and 44px touch
 controls. The old PR216 blanket 1180px minimum/hidden scrollbars/removal of touch
 rules is not adopted. New blocked machine access states remain truthful in DE/EN.
+
+V7.5 · Backup — Aus anderer Sicherung kopieren / Copy from another backup.
+The source is verified locally. Only active entries are added with fresh IDs after confirmation.
+
+Vault selection → Manage and restore vaults / Tresore verwalten und wiederherstellen.
+VaultBin and VaultBinActions bind remove/restore to the visible vault and trash ticket.
+Settings → Trash / Papierkorb controls one open vault and allows immediate individual or bulk
+database cleanup. The scope and limitations are in [Trash and recovery](trash-and-recovery.md).

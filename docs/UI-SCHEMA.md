@@ -151,3 +151,12 @@ Revision. Die Vorschau zeigt nur Stand, Ziel und Anzahl. Erst die gesonderte
 Bestätigung schreibt eine neue Revision. Abbrechen verändert den Tresor nicht.
 Die Autofill-Demo startet erst nach erfolgreicher Vorbereitung des Eintrags.
 Bei HTTP-Entwicklung bleiben Web-Navigation und Sperre sichtbar.
+
+V7 · Sicherung / Backup — „Aus anderer Sicherung kopieren“ / “Copy from another backup”.
+Choose the source master password or recovery key, then a file. Confirm copies of active entries
+in the open destination. The existing same-vault restore remains a separate action.
+
+V7 · Tresore verwalten / Manage vaults
+Gesperrte Tresorauswahl → Papierkorb laden → vollständige Tresor-ID und Ablaufzeit prüfen.
+Einzelaktion oder Leeren aller angezeigten Tresore nach Bestätigung. Der Papierkorb für
+Einträge bleibt im geöffneten Tresor. Fehlende Freigabe und unbekanntes Ergebnis bleiben sichtbar.

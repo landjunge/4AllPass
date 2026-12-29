@@ -57,7 +57,7 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 
 **Ein lokaler Passworttresor für heute. Freigaben pro KI-Auftrag sind das Ziel.**
 
-Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. Den lokalen Tresor und das automatische Ausfüllen im Browser kannst du heute ausprobieren. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
+Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. Dieser Entwicklungsstand lässt am lokalen Tresor nur gekoppelte Desktop-Clients zu. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
 
 Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
 
@@ -78,11 +78,17 @@ Tresor-Schreibtisch anzeigen. Browser und Mac-App verwenden dieselbe Wiedergabe
 und halten die zuletzt geprüften Medien bei einer unterbrochenen Aktualisierung bereit.
 
 - **Anmeldungen verwalten.** Lege Zugangsdaten im verschlüsselten Tresor ab und finde passende Einträge bei Bedarf wieder. Der Browser-Import lässt sich vor der Übernahme prüfen.
-- **Autofill bewusst verwenden.** Richtest du die Browser-Erweiterung ein, kannst du gespeicherte Anmeldungen im Browser verwenden. [Autofill einrichten](docs/autofill-extension.md)
+- **Autofill bewusst verwenden.** Die gespeicherte Webadresse muss in Protokoll, Host und Port übereinstimmen. Ungekoppelte lokale Erweiterungen bleiben gesperrt. [Autofill einrichten](docs/autofill-extension.md)
 - **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)
 - **Speicher selbst wählen.** Der Tresor kann lokal bleiben. Verschlüsselte Synchronisierung ist optional und setzt eine eigene Einrichtung voraus. Ein gehosteter Dienst wird derzeit nicht angeboten.
 
 Unter macOS speichert die Desktop-App verschlüsselte Backups und Freigabedateien in `~/Documents/KiraBridge Family/4AllPass/`. Das Recovery-Kit nutzt weiterhin den normalen Downloadweg.
+
+### Entwicklungsstand und bestehende Daten
+
+Dieser Prüfstand ist für ein separates Profil mit synthetischen Testdaten vorgesehen. Die Servermigration benötigt passende Clients. In der Produktionskonfiguration muss die Registrierung ausdrücklich aktiviert werden. Die unten aufgeführten Downloads enthalten diese Änderungen noch nicht.
+
+Neue Papierkorbeinträge und ganze v1-Tresore sind 14 Tage lang wiederherstellbar. Manuelles Leeren startet die Datenbankbereinigung sofort. Für einzelne Einträge muss der Tresor geöffnet sein und alle betroffenen Revisionen müssen lesbar sein. Bei Konten ist außerdem das Kontopasswort erforderlich. Offline-Kopien, Exporte und Sicherungen können erhalten bleiben. [Prüfgrenzen und Wiederherstellung](docs/trash-and-recovery.md)
 
 ## Downloads
 

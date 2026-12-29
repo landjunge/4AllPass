@@ -812,3 +812,18 @@ source and journal. These are trusted local components. This does not isolate a 
 process with the same OS identity or debugging privileges. Only use a trusted owner host.
 No API keys in the gate configuration. See protected_executor/KIROS.md for prerequisites.
 An installed release without both native commands cannot use this connection.
+
+### Development candidate after PR 353
+
+The local account, vault, device and recovery APIs require a per-launch desktop capability.
+The desktop passes it over a private child pipe. Legacy local browser clients cannot use
+these APIs. Public health and campaign metadata remain separate. The broker retains its
+own authentication. A process credential is no proof of device integrity or user presence.
+The candidate restricts fill to an explicit URL origin and credential class. Production
+registration requires FOURALLPASS_REGISTRATION_ENABLED=true. Interactive schema docs
+are disabled under FOURALLPASS_ENVIRONMENT=production.
+
+The server learns opaque entry IDs that are currently in trash, the expiry timestamp,
+and suppression IDs after cleanup. Erasure modifies previously sealed history only through
+a separate coordinated operation. Older descriptions of immutable snapshots apply
+outside that operation. See [retention, migration and limits](trash-and-recovery.md).

@@ -100,15 +100,32 @@ jobs:
             libfuse2
       - run: npm ci
       - run: npm run build
-      - name: Sidecar (PyInstaller local core)
+      - name: Locked Intel build backends
+        if: matrix.name == 'macOS-Intel'
         run: |
-          python -m pip install -r backend/requirements.txt
-          python -m pip install --require-hashes -r backend/requirements-sidecar.txt
-          python scripts/package-sidecar.py
+          python -m pip install --require-hashes --only-binary=:all: -r backend/requirements-intel-build.lock
+          command -v cmake
+          command -v ninja
+      - name: Sidecar (PyInstaller local core)
+        shell: bash
         env:
+          PLATFORM: ${{ matrix.name }}
           PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        run: |
+          set -euo pipefail
+          allow=(--only-binary=:all:)
+          if [[ "$PLATFORM" == macOS-Intel ]]; then
+            export OPENSSL_DIR="$(brew --prefix openssl@3)"
+            allow+=(--no-binary=argon2-cffi-bindings,cbor2,cryptography --no-build-isolation)
+          fi
+          python -m pip install --require-hashes "${allow[@]}" -r backend/requirements-runtime.lock -r backend/requirements-sidecar.txt
+          python -m pip check
+          python scripts/package-sidecar.py
       - name: Isolated packaged sidecar preflight
         run: python scripts/check-release-license.py --sidecar
+      - name: Isolated Swift desktop and packaged core tests
+        if: runner.os == 'macOS'
+        run: bash src-tauri/native/tests/run.sh
       - name: Preserve third-party notices
         run: python scripts/collect-release-notices.py
       - name: Import Apple certificate
@@ -196,6 +213,22 @@ jobs:
             --team-id "$APPLE_TEAM_ID" \
             --wait
           xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          spctl --assess --type execute --verbose src-tauri/target/release/bundle/macos/4AllPass.app
+          echo "MAC_SIGNED_AND_NOTARIZED=1" >> "$GITHUB_ENV"
+      - name: Verify Windows installer publisher
+        if: runner.os == 'Windows'
+        env:
+          EXPECTED_SIGNER: ${{ secrets.WINDOWS_CERTIFICATE_THUMBPRINT }}
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis/*.exe')
+          if ($files.Count -ne 1) { throw 'Expected one installer' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $files[0].FullName
+          if ($env:EXPECTED_SIGNER -and $signature.Status -eq 'Valid' -and
+              $signature.SignerCertificate.Thumbprint -eq $env:EXPECTED_SIGNER) {
+            'WINDOWS_PUBLISHER_VALID=1' >> $env:GITHUB_ENV
+          }
       - name: Verify license and isolated sidecar startup
         run: python scripts/check-release-license.py --built
       - name: SHA-256 sidecars
@@ -209,7 +242,7 @@ jobs:
               pathlib.Path("src-tauri/target/release/bundle/nsis"),
               pathlib.Path("src-tauri/target/release/bundle/appimage"),
           ]
-          import json, subprocess, shutil
+          import json, subprocess, shutil, os
           metadata = pathlib.Path("dist/release-metadata")
           metadata.mkdir(parents=True, exist_ok=True)
           shutil.copy2("LICENSE", metadata / "LICENSE")
@@ -217,6 +250,8 @@ jobs:
           manifest = {"source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                       "version": json.loads(pathlib.Path("src-tauri/tauri.conf.json").read_text())["version"],
                       "platform": platform_name,
+                      "mac_approved": os.environ.get("MAC_SIGNED_AND_NOTARIZED") == "1",
+                      "windows_approved": os.environ.get("WINDOWS_PUBLISHER_VALID") == "1",
                       "license_sha256": hashlib.sha256(pathlib.Path("LICENSE").read_bytes()).hexdigest(),
                       "license": "Netzwerkpunkt Personal Use License 1.0",
                       "legal_review": False, "artifacts": []}

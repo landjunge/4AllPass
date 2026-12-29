@@ -17,7 +17,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 jobs:
   refresh:
     if: >-
@@ -51,7 +50,7 @@ jobs:
           # main is branch-protected (required checks), so the bot cannot push to it.
           # Publish the refresh on a bot branch, open/update one PR, run the required CI
           # on that branch (workflow_dispatch is the one event GITHUB_TOKEN may start)
-          # and let auto-merge land it once the required checks pass.
+          # A maintainer starts and reviews checks before merging.
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch --quiet origin "$BASE_BRANCH"
@@ -86,12 +85,4 @@ jobs:
               --body "Automatic refresh of the download buttons (generated files only)."
             pr=$(gh pr list --head "$branch" --base "$BASE_BRANCH" --state open --json number -q '.[0].number')
           fi
-          retry gh workflow run ci.yml --ref "$branch"
-          # Workflow runs started by a PR that the bot opened wait for approval
-          # (status action_required) and keep the PR blocked. Approve them, like a
-          # maintainer clicking "Approve and run".
-          sleep 15
-          for run in $(gh run list --branch "$branch" --event pull_request --status action_required --json databaseId -q '.[].databaseId'); do
-            retry gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve" >/dev/null
-          done
-          retry gh pr merge "$pr" --auto --squash
+          echo "Maintainer review and checks required for PR $pr"

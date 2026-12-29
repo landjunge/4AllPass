@@ -162,3 +162,7 @@ Einzelaktion oder Leeren aller angezeigten Tresore nach Bestätigung. Der Papier
 Einträge bleibt im geöffneten Tresor. Fehlende Freigabe und unbekanntes Ergebnis bleiben sichtbar.
 
 Lokale Bereinigung unbestätigt / Local cleanup unconfirmed — offene Belege je Konto und Ziel werden beim erneuten Laden der Tresorliste geprüft.
+
+macOS · Start / Startup — Bei unklarem WebKit-Profil, widersprüchlichen Versionsdaten oder
+unsicherem Speicher bleibt der Tresor geschlossen. The startup alert gives separate guidance
+for migration, verification and storage failures. Preserve both profiles for review.

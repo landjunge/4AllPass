@@ -4,7 +4,23 @@ import SQLite3
 // Keep the first native profile distinct. Never open the legacy store for
 // writing. A failed or ambiguous migration must not turn into a fresh pin set.
 final class Profile {
-  enum Invalid: Error { case store, legacy, entry }
+  enum Invalid: Error {
+    case store, legacy, entry
+
+    var guidance: String {
+      switch self {
+      case .legacy:
+        return "Das frühere WebKit-Profil ist unvollständig oder nicht eindeutig. Beide Profile erhalten und die Migration prüfen.\n"
+          + "The previous WebKit profile is incomplete or ambiguous. Keep both profiles and review the migration."
+      case .entry:
+        return "Profil oder gespeicherter Versionsstand nicht bestätigt. Nichts zurücksetzen. Beide Profile vor einer Reparatur prüfen.\n"
+          + "Profile or saved revision could not be verified. Do not reset. Check both profiles before repair."
+      case .store:
+        return "Profilspeicher nicht sicher zugänglich. Pfad und Zugriffsrechte prüfen. Profil nicht löschen.\n"
+          + "Profile storage cannot be accessed safely. Check the path and permissions. Do not delete the profile."
+      }
+    }
+  }
   private let file: URL
   private var values: [String: String]
   static let origin = Data(

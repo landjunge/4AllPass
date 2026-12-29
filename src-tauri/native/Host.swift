@@ -44,8 +44,8 @@ func lockNativeDesk() {
   } catch {
     let alert = NSAlert()
     alert.messageText = "4AllPass"
-    alert.informativeText =
-      "Profil konnte nicht sicher geladen werden. / Unable to load profile safely."
+    alert.informativeText = (error as? Profile.Invalid)?.guidance
+      ?? "4AllPass konnte nicht sicher starten. Profil nicht löschen.\n4AllPass could not start safely. Do not delete the profile."
     alert.runModal()
     return false
   }

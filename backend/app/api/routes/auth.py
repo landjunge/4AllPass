@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Annotated
 
+from anyio import CapacityLimiter, to_thread
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +23,15 @@ from app.models.user import User
 from app.schemas.auth import AccountMe, AccountSession, LoginRequest, RegisterRequest
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# Shared by login, registration and destructive-action confirmation.
+# Each Argon2 worker reserves 64 MiB. Keep that work off the ASGI loop.
+_password_slots = CapacityLimiter(2)
+
+
+async def password_work(fn, *args):
+    return await to_thread.run_sync(fn, *args, limiter=_password_slots)
+
 
 # Internal storage identity for profile=local. Never a login form field.
 LOCAL_ACCOUNT_EMAIL = "local@127.0.0.1"
@@ -94,6 +105,11 @@ async def register(
     store: Annotated[SessionStore, Depends(get_session_store)],
     x_device_id: Annotated[str | None, Header()] = None,
 ) -> AccountSession:
+    settings = get_settings()
+    if settings.registration_enabled is False or (
+        settings.registration_enabled is None and not settings.is_local() and settings.environment == "production"
+    ):
+        raise HTTPException(403, "registration disabled")
     await enforce_rate_limit(store, request, "register")
     device_id = _require_device_id(x_device_id)
     email = str(payload.email).strip().lower()
@@ -107,7 +123,7 @@ async def register(
             detail="account_password_blocklisted",
         )
 
-    user = User(email=email, account_password_hash=hash_account_password(payload.password))
+    user = User(email=email, account_password_hash=await password_work(hash_account_password, payload.password))
     db.add(user)
     await db.flush()
     return await _mint(store, user, device_id)
@@ -130,9 +146,9 @@ async def login(
     # costs the same wall time as a real one. Short-circuiting here would make
     # response latency an account-enumeration oracle.
     if user is None or not user.is_active or not user.account_password_hash:
-        spend_verify_time()
+        await password_work(spend_verify_time)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid credentials")
-    if not verify_account_password(payload.password, user.account_password_hash):
+    if not await password_work(verify_account_password, payload.password, user.account_password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid credentials")
     return await _mint(store, user, device_id)
 

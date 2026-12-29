@@ -54,6 +54,7 @@ class Settings(BaseSettings):
 
     # Legacy configuration compatibility only. Registration enforces the fixed
     # policy in RegisterRequest; overriding this field cannot lower that limit.
+    registration_enabled: bool | None = None
     auth_min_password_length: int = ACCOUNT_PASSWORD_CHARS_MIN
     auth_login_rate_limit: int = 10
     auth_login_rate_window_seconds: int = 60

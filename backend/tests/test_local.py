@@ -105,9 +105,9 @@ def test_sidecar_parent_gone_when_reparented_to_launchd():
 @pytest.mark.asyncio(loop_scope="session")
 async def test_local_app_serves_ui_and_api_same_origin(local_runtime):
     await _create_schema()
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         page = await client.get("/")
         assert page.status_code == 200
         assert "4AllPass" in page.text
@@ -147,10 +147,10 @@ async def test_local_app_serves_ui_and_api_same_origin(local_runtime):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_local_bootstrap_mints_session_without_register(local_runtime):
     await _create_schema()
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
     device = {"X-Device-Id": "dev_localappdevice000000001"}
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         missing_device = await client.post("/api/v1/auth/local")
         assert missing_device.status_code == 400
         first = await client.post("/api/v1/auth/local", headers=device)
@@ -173,9 +173,9 @@ async def test_local_bootstrap_mints_session_without_register(local_runtime):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_local_status_reports_existing_vault_without_secrets(local_runtime):
     await _create_schema()
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         empty = await client.get("/api/v1/local/status")
         assert empty.status_code == 200, empty.text
         body = empty.json()
@@ -191,10 +191,10 @@ async def test_local_status_reports_existing_vault_without_secrets(local_runtime
 @pytest.mark.asyncio(loop_scope="session")
 async def test_local_broker_info_is_pairing_token_not_a_vault_secret(local_runtime):
     await _create_schema()
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
     device = {"X-Device-Id": "dev_localappdevice000000001"}
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         denied = await client.get("/api/v1/local/broker", headers=device)
         assert denied.status_code == 401
         session = (
@@ -266,9 +266,9 @@ async def test_local_broker_info_is_pairing_token_not_a_vault_secret(local_runti
 @pytest.mark.asyncio(loop_scope="session")
 async def test_local_webview_caps_store_no_secrets(local_runtime):
     await _create_schema()
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         missing = await client.get("/api/v1/local/webview-caps")
         assert missing.status_code == 404
         posted = await client.post(
@@ -330,10 +330,10 @@ async def test_adopt_local_vault_moves_owner_without_decrypt(local_runtime):
         await session.commit()
         vault_id = str(vault.id)
 
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
     device = {"X-Device-Id": "dev_localappdevice000000001"}
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         status = await client.get("/api/v1/local/status")
         assert status.status_code == 200, status.text
         body = status.json()
@@ -387,9 +387,9 @@ async def test_local_without_ui_build_is_503_not_a_token(tmp_path, monkeypatch):
     runtime = prepare_local_runtime(data_dir=tmp_path / "data", ui_dist=tmp_path / "no-dist")
     _activate(runtime, monkeypatch)
     await _create_schema()
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://127.0.0.1:8788") as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url="http://127.0.0.1:8788") as client:
         missing = await client.get("/")
         assert missing.status_code == 503
         assert "token" not in missing.text.lower()
@@ -427,10 +427,10 @@ async def test_adopt_local_vault_rejects_revoked_session_device(local_runtime):
         vault_id = str(vault.id)
         local_id = local.id
 
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
     device = {"X-Device-Id": device_id}
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         registered = await client.post(
             "/api/v1/auth/register",
             json={"email": "revoked-adopt@example.com", "password": "account-password-1234"},
@@ -470,9 +470,9 @@ async def test_two_concurrent_adopters_never_take_a_vault_twice(local_runtime):
         await session.commit()
         vault_id = str(vault.id)
 
-    app = create_app()
+    app = create_app(desktop_token=b"a" * 64)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+    async with AsyncClient(headers={"X-4AP-Desktop": "a" * 64}, transport=transport, base_url=local_runtime.origin) as client:
         users = []
         for index, email in enumerate(("adopt-a@example.com", "adopt-b@example.com")):
             device = {"X-Device-Id": f"dev_adoptdevice000000{index:03d}"}
@@ -529,3 +529,75 @@ async def test_two_concurrent_adopters_never_take_a_vault_twice(local_runtime):
         expected_email = ("adopt-b@example.com", "adopt-a@example.com")[winner_index]
         owner = await session.get(User, row.owner_user_id)
         assert owner is not None and owner.email == expected_email
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_local_requires_launch_capability_even_for_authenticated_api(local_runtime):
+    await _create_schema()
+    for secret in (None, b"b" * 64):
+        transport = ASGITransport(app=create_app(desktop_token=secret))
+        async with AsyncClient(transport=transport, base_url=local_runtime.origin) as client:
+            for headers in ({}, {"X-4AP-Desktop": "a" * 64}):
+                for method, route in [
+                    ("POST", "auth/local"), ("GET", "local/status"), ("POST", "local/adopt-local-vault"),
+                    ("GET", "vaults"), ("GET", "local/broker"), ("POST", "auth/register"),
+                ]:
+                    result = await client.request(method, "/api/v1/" + route, headers=headers)
+                    assert result.status_code == 403
+            if secret:
+                result = await client.get("/api/v1/vaults", headers={"X-4AP-Desktop": secret.decode()})
+                assert result.status_code == 401
+                result = await client.get("/api/v1/local/status", headers={"X-4AP-Desktop": secret.decode()})
+                assert result.status_code == 200
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX mode contract")
+def test_private_secret_is_exclusive_and_rejects_unsafe_existing_paths(tmp_path):
+    import os
+    from app.local import _read_or_create_secret
+
+    path = tmp_path / "secret"
+    original = _read_or_create_secret(path)
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert _read_or_create_secret(path) == original
+    alias = tmp_path / "alias"
+    alias.symlink_to(path)
+    with pytest.raises(PermissionError):
+        _read_or_create_secret(alias)
+    path.chmod(0o644)
+    with pytest.raises(PermissionError):
+        _read_or_create_secret(path)
+    path.chmod(0o600)
+    os.link(path, tmp_path / "other")
+    with pytest.raises(PermissionError):
+        _read_or_create_secret(path)
+    assert path.read_text().strip() == original
+    empty = tmp_path / "empty"
+    empty.touch(mode=0o600)
+    with pytest.raises(ValueError):
+        _read_or_create_secret(empty)
+
+
+@pytest.mark.asyncio
+async def test_password_work_runs_off_loop_with_shared_bound():
+    import threading
+    import time
+    from app.api.routes.auth import password_work
+
+    loop_thread = threading.get_ident()
+    lock = threading.Lock()
+    active = peak = 0
+
+    def fixture():
+        nonlocal active, peak
+        assert threading.get_ident() != loop_thread
+        with lock:
+            active += 1
+            peak = max(active, peak)
+        time.sleep(0.02)
+        with lock:
+            active -= 1
+        return True
+
+    assert all(await asyncio.gather(*(password_work(fixture) for _ in range(6))))
+    assert 1 <= peak <= 2

@@ -244,12 +244,30 @@ async def revoke_device(
     # token cannot read anything, but it should not get an unmetered hand
     # either.
     await enforce_write_rate_limit(store, request, "device")
+    active = await load_active_snapshot(db, vault)
+    revision = active.revision if active else 0
+    prepared = await prepare(
+        db, vault=vault, request=request, user_id=vault.owner_user_id,
+        device_id=request.state.session_device_id, method="DELETE",
+        route="/api/v1/vaults/{vaultId}/devices/{deviceId}",
+        resource_type="device", resource_id=device_id, parent_id="",
+        payload_digest=write_payload_digest_v2(await request.body()),
+        base_revision=revision, result_revision=revision, has_manifest=active is not None,
+        manifest_digest=active_manifest_digest(active),
+        payload_vault_key_version=active.vault_key_version if active else None,
+    )
     device = await _get_device(db, vault, device_id)
     device.revoked_at = datetime.now(timezone.utc)
     for cred in device.webauthn_credentials:
         if cred.revoked_at is None:
             cred.revoked_at = device.revoked_at
     await db.flush()
+    if prepared is not None:
+        await finalize(
+            db, prepared, vault_id=vault.id, status_code=200, code="ok",
+            result={"revision": revision, "vaultKeyVersion": active.vault_key_version if active else 0,
+                    "manifestDigest": active_manifest_digest(active).hex() or None, "resourceState": "revoked"},
+        )
     authorization = request.headers.get("authorization")
     keep = (
         authorization.split(" ", 1)[1].strip()

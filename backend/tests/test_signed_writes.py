@@ -237,7 +237,7 @@ async def _commit(
         "revision": revision,
         "vaultKeyVersion": payload_vault_key if payload_vault_key is not None else result_key_version,
         "cryptoProtocolVersion": 2,
-        "envelopes": [envelope()],
+        "envelopes": [dict(envelope(), vaultKeyVersion=payload_vault_key if payload_vault_key is not None else result_key_version)],
         "entries": [],
         "sealedManifest": manifest_obj,
     }
@@ -808,7 +808,7 @@ def _two_clients(engine_a, engine_b, gate_old_writer: bool):
     release = asyncio.Event()
 
     def build(engine, gate: bool):
-        app2 = _create_app()
+        app2 = _create_app(desktop_token=b"a" * 64)
         factory = _sessionmaker(bind=engine, class_=_AsyncSession, expire_on_commit=False, autoflush=False)
 
         async def override_db():
@@ -839,6 +839,8 @@ def _two_clients(engine_a, engine_b, gate_old_writer: bool):
 
         async def hook(request):
             request.headers.setdefault("X-Device-Id", DEVICE)
+            if get_settings().is_local():
+                request.headers.setdefault("X-4AP-Desktop", "a" * 64)
 
         base_url = "http://127.0.0.1" if get_settings().is_local() else "http://test"
         return _Client(transport=_ASGITransport(app=app2), base_url=base_url, event_hooks={"request": [hook]})
@@ -973,7 +975,7 @@ async def test_pg_rotation_beats_waiting_old_key_write(client, account, engine):
 def _snapshot_request(vault_id, priv, pub, *, base, revision, vk, op, nonce, manifest_obj=None, next_priv=None, next_pub=None):
     payload = {
         "expectedRevision": base, "revision": revision, "vaultKeyVersion": vk,
-        "cryptoProtocolVersion": 2, "envelopes": [envelope()], "entries": [],
+        "cryptoProtocolVersion": 2, "envelopes": [dict(envelope(), vaultKeyVersion=vk)], "entries": [],
         "sealedManifest": manifest_obj or manifest(),
     }
     raw = body_bytes(payload)
@@ -1065,7 +1067,20 @@ async def test_self_revoke_keep_token_blocks_write_and_replay(client, account):
     first = await client.post(f"/api/v1/vaults/{vault_id}/snapshots", content=raw, headers={**account, **headers})
     assert first.status_code == 200, first.text
 
-    revoked = await client.delete(f"/api/v1/vaults/{vault_id}/devices/{DEVICE}", headers=account)
+    path = f"/api/v1/vaults/{vault_id}/devices/{DEVICE}"
+    unsigned = await client.delete(path, headers=account)
+    assert unsigned.status_code == 422 and unsigned.json()["detail"] == "signed_write_required"
+    signed, _ = sign(
+        priv=priv, pub=pub, vault_id=vault_id, device_id=DEVICE, method="DELETE",
+        route="/api/v1/vaults/{vaultId}/devices/{deviceId}",
+        resource_type="device", resource_id=DEVICE, parent_id="", base=1, result=1,
+        key_version=1, result_key_version=1, has_manifest=True,
+        manifest_digest=sealed_manifest_digest(manifest()), payload_digest=write_payload_digest_v2(b""),
+        operation_id=uuid.uuid4(), nonce=uuid.uuid4().bytes,
+    )
+    wrong = await client.delete(path + "x", headers={**account, **signed})
+    assert wrong.status_code >= 400
+    revoked = await client.delete(path, headers={**account, **signed})
     assert revoked.status_code == 200, revoked.text
 
     replay = await client.post(f"/api/v1/vaults/{vault_id}/snapshots", content=raw, headers={**account, **headers})
@@ -1350,7 +1365,7 @@ async def test_local_adopt_serialized_write_before_and_after(client, account, en
 async def _rotation_request(vault_id, priv, pub, next_priv, next_pub, *, base, revision, payload_vk):
     payload = {
         "expectedRevision": base, "revision": revision, "vaultKeyVersion": payload_vk,
-        "cryptoProtocolVersion": 2, "envelopes": [envelope()], "entries": [],
+        "cryptoProtocolVersion": 2, "envelopes": [dict(envelope(), vaultKeyVersion=payload_vk)], "entries": [],
         "sealedManifest": manifest(b"rot"),
     }
     raw = body_bytes(payload)

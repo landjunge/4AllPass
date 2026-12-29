@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.models.device import Device
 from app.models.entry import EncryptedEntry
 from app.models.user import User
-from app.models.vault import Vault
+from app.models.vault import Vault, active_vault
 from app.schemas.common import CamelModel
 
 router = APIRouter(prefix="/local", tags=["local"])
@@ -43,7 +43,7 @@ async def local_broker(
                 select(func.count())
                 .select_from(Vault)
                 .where(
-                    Vault.owner_user_id == user.id,
+                    Vault.owner_user_id == user.id, active_vault(),
                     Vault.active_snapshot_id.is_not(None),
                 )
             )
@@ -91,7 +91,7 @@ async def local_store_status(db: Annotated[AsyncSession, Depends(get_db)]) -> Lo
     entries = 0
     vault_id: str | None = None
     if local is not None:
-        vaults = list((await db.execute(select(Vault).where(Vault.owner_user_id == local.id))).scalars())
+        vaults = list((await db.execute(select(Vault).where(Vault.owner_user_id == local.id, active_vault()))).scalars())
         for vault in vaults:
             if vault.active_snapshot_id is None:
                 continue
@@ -137,7 +137,7 @@ async def adopt_local_vault(
         (
             await db.execute(
                 select(Vault.id)
-                .where(Vault.owner_user_id == local.id)
+                .where(Vault.owner_user_id == local.id, active_vault())
                 .order_by(Vault.id)
             )
         ).scalars()
@@ -152,7 +152,7 @@ async def adopt_local_vault(
         (
             await db.execute(
                 select(Vault)
-                .where(Vault.id.in_(vault_ids), Vault.owner_user_id == local.id)
+                .where(Vault.id.in_(vault_ids), Vault.owner_user_id == local.id, active_vault())
             )
         ).scalars()
     )

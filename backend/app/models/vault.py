@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Integer
+from sqlalchemy import BigInteger, ForeignKey, Integer, String, select
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -61,3 +61,41 @@ class Vault(UUIDPrimaryKeyMixin, CreatedUpdatedAtMixin, Base):
         post_update=True,
     )
     devices: Mapped[list["Device"]] = relationship(back_populates="vault", cascade="all, delete-orphan")
+
+
+class VaultTrash(Base):
+    """Separate table so existing local SQLite vaults need no table rewrite."""
+    __tablename__ = "vault_trash"
+
+    vault_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("vaults.id", ondelete="CASCADE"), primary_key=True)
+    ticket: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False, default=uuid.uuid4)
+    expires_at: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+
+
+def active_vault():
+    return ~select(VaultTrash.vault_id).where(VaultTrash.vault_id == Vault.id).exists()
+
+
+class RemovedEntry(Base):
+    """Minimal tombstone preventing old same-vault snapshots from restoring a purged ID."""
+    __tablename__ = "removed_entries"
+
+    vault_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("vaults.id", ondelete="CASCADE"), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String(256), primary_key=True)
+
+
+class RemovedVault(Base):
+    """Owner-only suppression record, no title, keys, or payloads."""
+    __tablename__ = "removed_vaults"
+
+    vault_id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+
+
+class PendingEntry(Base):
+    """Independent server deadline for v1. A recovery commit cannot drop it."""
+    __tablename__ = "pending_entries"
+
+    vault_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("vaults.id", ondelete="CASCADE"), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String(256), primary_key=True)
+    expires_at: Mapped[int] = mapped_column(BigInteger, nullable=False)

@@ -193,7 +193,7 @@ async def test_rotated_revisions_keep_their_own_vault_key_version(client):
         expectedRevision=1,
         vaultKeyVersion=2,
         envelopes=[_master_envelope(vault_key_version=2)],
-        entries=[_entry("entry-1")],
+        entries=[dict(_entry("entry-1"), vaultKeyVersion=2)],
         sealedManifest=_sealed_manifest(),
     )
     assert rotated.status_code == 200, rotated.text

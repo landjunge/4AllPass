@@ -64,14 +64,17 @@ async def test_snapshot_preserves_ciphertext_and_optional_manifest(client):
 async def test_vault_key_version_cannot_decrease(client):
     _, alice = await _signup(client)
     vault_id = await _vault(client, alice)
-    assert (await _commit(client, alice, vault_id, vaultKeyVersion=2)).status_code == 200
+    assert (await _commit(client, alice, vault_id)).status_code == 200
+    assert (await _commit(client, alice, vault_id, revision=2, expectedRevision=1,
+                          sealedManifest=_sealed_manifest(), envelopes=[_master_envelope(2)], vaultKeyVersion=2)).status_code == 200
     lowered = await _commit(
         client,
         alice,
         vault_id,
-        expectedRevision=1,
-        revision=2,
+        expectedRevision=2,
+        revision=3,
         vaultKeyVersion=1,
+        sealedManifest=_sealed_manifest(),
     )
     assert lowered.status_code == 422
 

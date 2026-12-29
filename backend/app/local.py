@@ -14,6 +14,7 @@ import argparse
 import os
 import secrets
 import socket
+import stat
 import subprocess
 import sys
 import threading
@@ -30,16 +31,27 @@ DB_FILE = "vault.db"
 
 
 def _read_or_create_secret(path: Path, *, hex_token: bool = False) -> str:
-    if path.exists():
-        existing = path.read_text(encoding="utf-8").strip()
-        if existing:
-            return existing
-    value = secrets.token_hex(32) if hex_token else secrets.token_urlsafe(32)
-    path.write_text(value + "\n", encoding="utf-8")
+    flags = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | flags, 0o600)
+    except FileExistsError:
+        if path.is_symlink():
+            raise PermissionError("Unsafe secret path")
+        fd = os.open(path, os.O_RDONLY | flags)
+        with os.fdopen(fd, "r", encoding="utf-8") as handle:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 1024
+                    or (os.name == "posix" and (info.st_uid != os.getuid() or info.st_mode & 0o077))):
+                raise PermissionError("Unsafe local secret")
+            existing = handle.read(1025).strip()
+            if not existing:
+                raise ValueError("Empty local secret")
+            return existing
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        value = secrets.token_hex(32) if hex_token else secrets.token_urlsafe(32)
+        handle.write(value + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
     return value
 
 
@@ -76,12 +88,11 @@ def prepare_local_runtime(
             raise ValueError("4AllPass data directory must be absolute")
         _mac_profile(data, preparing=data_dir is not None)
     data.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if hasattr(os, "chmod"):
-        try:
-            os.chmod(data, 0o700)
-        except OSError:
-            if sys.platform == "darwin":
-                raise
+    if os.name == "posix":
+        info = data.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise PermissionError("Unsafe local profile")
+        os.chmod(data, 0o700)
     session_secret = _read_or_create_secret(data / SECRET_FILE)
     env_token = os.environ.get("FOURALLPASS_BROKER_TOKEN", "").strip()
     broker_token = env_token or _read_or_create_secret(
@@ -204,7 +215,13 @@ def main(argv: list[str] | None = None) -> None:
 
         print(json.dumps(installation_status()))
         return
-    if sys.platform == "darwin":
+    desktop_token = None
+    if os.environ.get("FOURALLPASS_SIDECAR") == "1":
+        # No CLI argument, environment value, disk file or log entry.
+        desktop_token = sys.stdin.buffer.read(64)
+        if len(desktop_token) != 64 or any(c not in b"0123456789abcdef" for c in desktop_token):
+            raise SystemExit("Missing desktop pairing")
+    if os.name == "posix":
         os.umask(0o077)
     runtime = prepare_local_runtime(
         data_dir=args.data_dir, ui_dist=args.ui_dist, port=args.port
@@ -226,7 +243,7 @@ def main(argv: list[str] | None = None) -> None:
 
     from app.main import create_app
 
-    app = create_app()
+    app = create_app(desktop_token=desktop_token)
     if args.open:
         open_app_window(runtime.origin)
     print(f"4AllPass local {runtime.origin}", flush=True)

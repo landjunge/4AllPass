@@ -125,6 +125,7 @@ from pathlib import Path
 
 mount, app = map(Path, sys.argv[1:3])
 arch = sys.argv[3]
+mount = mount.resolve(strict=True)
 source = mount / "4AllPass.app"
 if app != Path("/Applications/4AllPass.app") or app.parent.resolve() != app.parent:
     sys.exit("Unexpected installation root")
@@ -151,7 +152,7 @@ def verify(bundle):
         binary = bundle / "Contents/MacOS" / name
         if binary.resolve() != binary or not os.access(binary, os.X_OK):
             sys.exit("Missing or redirected binary")
-        call("/usr/bin/lipo", "-verify_arch", arch, binary)
+        call("/usr/bin/lipo", binary, "-verify_arch", arch)
     call("/usr/bin/codesign", "--verify", "--deep", "--strict", bundle)
 
 def exchange(a, b):
@@ -164,6 +165,10 @@ verify(source)
 old = os.path.lexists(app)
 if old:
     verify(app)
+    marker = b"fourallpass-native-desk"
+    executable = "Contents/MacOS/fourallpass"
+    if marker in (app / executable).read_bytes() and marker not in (source / executable).read_bytes():
+        sys.exit("Refusing to replace native 4AllPass with an older desktop shell")
     root = Path.home() / "Library/Application Support/4AllPass-Rollback"
     if root.resolve() != root:
         sys.exit("Redirected rollback path")

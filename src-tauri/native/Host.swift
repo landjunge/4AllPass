@@ -3,6 +3,13 @@ import SwiftUI
 typealias NativeRequest = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>) ->
   UnsafeMutablePointer<CChar>?
 typealias NativeRelease = @convention(c) (UnsafeMutablePointer<CChar>) -> Void
+@_cdecl("ap4_native_lock")
+func lockNativeDesk() {
+  DispatchQueue.main.async {
+    NotificationCenter.default.post(name: Notification.Name("4AllPassLock"), object: nil)
+  }
+}
+
 @_cdecl("ap4_native")
 @MainActor func mountNative(
   _ pointer: UnsafeMutableRawPointer, _ request: NativeRequest, _ release: NativeRelease
@@ -37,8 +44,8 @@ typealias NativeRelease = @convention(c) (UnsafeMutablePointer<CChar>) -> Void
   } catch {
     let alert = NSAlert()
     alert.messageText = "4AllPass"
-    alert.informativeText =
-      "Profil konnte nicht sicher geladen werden. / Unable to load profile safely."
+    alert.informativeText = (error as? Profile.Invalid)?.guidance
+      ?? "4AllPass konnte nicht sicher starten. Profil nicht löschen.\n4AllPass could not start safely. Do not delete the profile."
     alert.runModal()
     return false
   }

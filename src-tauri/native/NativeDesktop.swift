@@ -3,6 +3,7 @@ import SwiftUI
 struct Row: Decodable, Identifiable {
   let id, title, kind: String
   let deleted, favorite: Bool
+  var expiresAt: Double? = nil
 }
 struct TrustedDevice: Decodable, Identifiable {
   let id, label: String
@@ -12,7 +13,16 @@ struct Revision: Decodable {
   let revision, entryCount: Int
   let isActive: Bool
 }
+struct BinVault: Codable {
+  let vaultId, ticket: String
+  let expiresAt: Double
+}
 struct Reply: Decodable {
+  var noChange: Bool?
+  var bin: [BinVault]?
+  var localAccount: Bool?
+  var cleanupPending: Bool?
+  var keyGeneration: Int?
   var authenticated = false, open = false
   var ids: [String] = [], rows: [Row] = []
   var selected, kit, generated, file, shareKey: String?
@@ -24,6 +34,8 @@ struct Reply: Decodable {
   var endpoint: String?
   var revisions: [Revision]?
   var preview: [Row]?
+  var skipped: Int?
+  var incomplete: Bool?
   var past: [Row]?
   var inspected: Int?
   var candidate, broken, count: Int?
@@ -81,6 +93,7 @@ final class Desktop: ObservableObject {
   @Published var shuffle = false
   var savedAPI: [String: String]?
   private(set) var epoch = 0
+  private var permit = Engine.Permit()
   private var clipChange: Int?
   let queue = DispatchQueue(label: "4allpass.native.session", qos: .userInitiated)
   private let engine: Engine
@@ -113,8 +126,8 @@ final class Desktop: ObservableObject {
   func copy(_ value: String) {
     let board = NSPasteboard.general
     board.clearContents()
-    board.declareTypes(
-      [.string, NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")], owner: nil)
+    board.prepareForNewContents(with: .currentHostOnly)
+    board.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
     board.setString(value, forType: .string)
     let n = board.changeCount
     clipChange = n
@@ -144,7 +157,26 @@ final class Desktop: ObservableObject {
     guard info.open, page == .home, let tab = state.tab else { return "4AllPass" }
     return t("4AllPass · Aktiver Bereich · ", "4AllPass · Active section · ") + tab.name(state.english)
   }
+  private var lastSweep = ""
+  private var lastSweepTime = Date.distantPast
+  func checkDeadline() {
+    guard info.open || page == .kit else { return }
+    let idle = [CGEventType.keyDown, .mouseMoved, .leftMouseDown, .rightMouseDown, .scrollWheel].map {
+      CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
+    }.min() ?? 0
+    if idle >= 300 { lock(); return }
+    guard !state.busy, page == .home, let revision = info.revision,
+      info.rows.contains(where: { $0.deleted && $0.expiresAt != nil })
+    else { return }
+    let key = selected + "/" + String(revision)
+    guard key != lastSweep || Date().timeIntervalSince(lastSweepTime) >= 30 else { return }
+    lastSweep = key
+    lastSweepTime = Date()
+    call("sweep")
+  }
   func lock() {
+    permit.invalidate()
+    permit = Engine.Permit()
     awaitingLock = true
     epoch += 1
     go(info.authenticated ? .unlock : .login)
@@ -256,10 +288,10 @@ final class Desktop: ObservableObject {
     message = ""
     let remote = !endpoint.isEmpty
     let privateOrigin = !remote && op == "health" ? statusOrigin : nil
-    queue.async { [self, engine, host] in
+    queue.async { [self, engine, host, permit] in
       let server = privateOrigin.map(PrivateServerStatus.probe)
       let local = op == "health" && remote ? Self.localHealth(host) : nil
-      let result = Result { try JSONDecoder().decode(Reply.self, from: engine.call(op, args)) }
+      let result = Result { try JSONDecoder().decode(Reply.self, from: engine.call(op, args, permit: permit)) }
       DispatchQueue.main.async {
         guard ticket == self.epoch else { return }
         self.state.busy = false
@@ -269,7 +301,22 @@ final class Desktop: ObservableObject {
             self.state.local = remote ? local : false
             self.state.server = remote ? false : server
           }
-          if case Engine.Failure.rejected(422) = error {
+          if op == "logout" {
+            self.info = Reply()
+            self.selected = ""
+            self.go(.login)
+            self.message = self.t("Lokal abgemeldet. Serverwiderruf nicht bestätigt.",
+              "Signed out locally. Server revocation unconfirmed.")
+          } else if case Engine.Failure.rejected(413) = error {
+            self.message = self.t("Datenumfang zu groß. Bereinigung nicht bestätigt.",
+              "Request too large. Cleanup unconfirmed.")
+          } else if case Engine.Failure.rejected(403) = error {
+            self.message = self.t("Freigabe verweigert. Konto und Geräteberechtigung prüfen.",
+              "Access denied. Check account and device permissions.")
+          } else if case Engine.Failure.rejected(428) = error {
+            self.message = self.t("Vollständigkeit nicht prüfbar. Bitte den Altbestand vor der Migration prüfen.",
+              "Cannot verify completeness. Review legacy data before migration.")
+          } else if case Engine.Failure.rejected(422) = error {
             self.message = self.t(
               "Eingaben prüfen. Konto und Tresor benötigen getrennte Passwörter.",
               "Check input. Account and vault require separate passwords.")
@@ -284,6 +331,14 @@ final class Desktop: ObservableObject {
           }
         case .success(var next):
           if op == "lock" { self.awaitingLock = next.open }
+          if op == "sweep" {
+            if next.noChange == true { return }
+            self.info = next
+            self.lock()
+            self.message = self.t("Tresor aktualisiert. Bitte erneut entsperren.", "Vault updated. Please unlock again.")
+            return
+          }
+          if op == "vaultBin", next.ids.contains(self.selected) { next.selected = self.selected }
           if op == "health" {
             self.state.local = remote ? local : next.healthy
             self.state.server = remote ? next.healthy : server
@@ -375,6 +430,10 @@ final class Desktop: ObservableObject {
           next.draft = nil
           next.shareKey = nil
           self.info = next
+          if ["purgeVault", "emptyVaults", "purge", "purgeAll"].contains(op) {
+            self.message = self.t("Aus der Datenbank entfernt. Externe Kopien ungeprüft.",
+              "Removed from database. External copies unverified.")
+          }
           self.state.tab = (next.open || self.page == .kit) ? self.state.tab ?? .entries : nil
           self.layout(self.width)
           if next.open && self.state.tab == .settings && self.settings == "security"
@@ -407,6 +466,11 @@ final class Desktop: ObservableObject {
       message = t("Datei nicht lesbar", "Unable to read file")
       return
     }
-    call(operation, ["file": file, "key": values["shareKey"] ?? ""])
+    if operation == "copyBackup" {
+      let secret = values.removeValue(forKey: "backupSecret") ?? ""
+      call(operation, ["file": file, "key": secret, "method": values["backupMethod"] ?? ""])
+    } else {
+      call(operation, ["file": file, "key": values["shareKey"] ?? ""])
+    }
   }
 }

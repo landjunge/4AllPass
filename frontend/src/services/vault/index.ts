@@ -2,7 +2,7 @@ export {
   activeEntries,
   appendDraft,
   idAfterUpsert,
-  purgeExpiredTrash,
+  purgeExpiredTrash, retainPending,
   purgeTrashedEntryById,
   removeEntryById,
   restoreEntryFromTrashById,

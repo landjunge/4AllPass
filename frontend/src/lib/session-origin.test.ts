@@ -31,11 +31,11 @@ test("logout stays at the old server until confirmation", async () => {
     const hasSession = new Headers(init?.headers).has("Authorization");
     assert.equal(hasSession, url.startsWith(first + "/"));
     if (hasSession) assert.equal(readStorageOrigin(), first);
-    return new Response(null, { status: 204 });
+    return hasSession ? new Response(null, { status: 204 }) : Response.json({detail:"signed out"}, {status:401});
   };
   await changeStorageOrigin(second, api.logout);
   assert.equal(getToken(), null);
-  await api.me();
+  await assert.rejects(api.me(), /signed out/);
   assert.deepEqual(calls, [first + "/api/v1/auth/logout", second + "/api/v1/auth/me"]);
 });
 
@@ -114,4 +114,15 @@ test("desktop logout uses the original IPC transport after a preference change",
   globalThis.fetch = async () => assert.fail();
   await api.logout();
   assert.equal(count,1);
+});
+
+test("restoring a session needs a confirmed account on the same target", async () => {
+  start();
+  globalThis.fetch = async () => new Response(null, { status: 204 });
+  await assert.rejects(api.me(), /Unconfirmed account/);
+  const user = {id:"demo", email:"demo@example.invalid", createdAt:"2026-01-01"};
+  globalThis.fetch = async () => Response.json(user);
+  assert.deepEqual(await api.me(), user);
+  globalThis.fetch = async () => { writeStorageOrigin(second); return Response.json(user); };
+  await assert.rejects(api.me(), /Session changed/);
 });

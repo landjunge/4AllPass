@@ -642,7 +642,7 @@ async def test_two_adopters_real_db_engine_one_owner(engine, tmp_path, monkeypat
     monkeypatch.setenv("FOURALLPASS_PROFILE", "local")
     monkeypatch.setenv("FOURALLPASS_UI_DIST", str(dist))
     get_settings.cache_clear()
-    local_app = create_app()
+    local_app = create_app(desktop_token=b"a" * 64)
     factory = async_sessionmaker(
         bind=engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
     )
@@ -669,7 +669,7 @@ async def test_two_adopters_real_db_engine_one_owner(engine, tmp_path, monkeypat
             local_id = local.id
 
         async with HttpxAsyncClient(
-            transport=ASGITransport(app=local_app), base_url="http://127.0.0.1:8788"
+            headers={"X-4AP-Desktop": "a" * 64}, transport=ASGITransport(app=local_app), base_url="http://127.0.0.1:8788"
         ) as local_client:
             users = []
             for index, email in enumerate(("engine-adopt-a@example.com", "engine-adopt-b@example.com")):

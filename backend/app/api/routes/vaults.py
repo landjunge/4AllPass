@@ -16,6 +16,7 @@ from app.api.deps import (
     get_writable_vault,
 )
 from app.api.rate_limit import enforce_write_rate_limit
+from app.api.routes.auth import password_work
 from app.core.config import get_settings
 from app.core.security import verify_account_password
 from app.core.signed_writes import (
@@ -29,7 +30,8 @@ from app.core.write_request import write_payload_digest_v2
 from app.models.signed_write import WriteGrant
 from app.core.sessions import SessionStore
 from app.models.user import User
-from app.models.vault import Vault
+from app.models.vault import ExpiryQueue, Vault, active_vault
+from app.services import snapshots
 from app.schemas.snapshot import SnapshotCommit, VaultRevisionSummary, WireVaultSnapshot
 from app.schemas.vault import VaultCreateRequest, VaultSummary
 from app.services.snapshots import (
@@ -63,7 +65,7 @@ async def list_vaults(
 ) -> list[VaultSummary]:
     result = await db.execute(
         select(Vault)
-        .where(Vault.owner_user_id == user.id)
+        .where(Vault.owner_user_id == user.id, active_vault())
         .options(selectinload(Vault.active_snapshot))
         .order_by(Vault.created_at.asc())
     )
@@ -86,8 +88,8 @@ async def create_vault(
             raise HTTPException(status_code=403, detail="signed_writes_disabled")
         if payload is None or not payload.account_password:
             raise HTTPException(status_code=403, detail="step_up_required")
-        if not user.account_password_hash or not verify_account_password(
-            payload.account_password, user.account_password_hash
+        if not user.account_password_hash or not await password_work(
+            verify_account_password, payload.account_password, user.account_password_hash
         ):
             raise HTTPException(status_code=403, detail="step_up_invalid")
     vault = Vault(owner_user_id=user.id, crypto_protocol_version=requested)
@@ -112,15 +114,31 @@ async def get_vault(vault: Annotated[Vault, Depends(get_owned_vault)]) -> VaultS
     return _summary(vault)
 
 
+async def scheduled_deadline(db: AsyncSession, vault: Vault) -> int | None:
+    # Cleanup can still be queued at startup or between scheduler ticks. Do
+    # not release pre-expiry ciphertext while an ordered cleanup is overdue.
+    due = await db.scalar(select(ExpiryQueue.due).where(ExpiryQueue.vault_id == vault.id))
+    check_deadline(due)
+    return due
+
+
+def check_deadline(due: int | None) -> None:
+    if due is not None and due <= snapshots.now_ms():
+        raise HTTPException(503, "history cleanup pending", headers={"Retry-After": "30"})
+
+
 @router.get("/{vault_id}/snapshot", response_model=WireVaultSnapshot)
 async def get_snapshot(
     vault: Annotated[Vault, Depends(get_owned_vault)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> WireVaultSnapshot:
+    due = await scheduled_deadline(db, vault)
     snapshot = await load_active_snapshot(db, vault)
     if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="vault has no snapshot")
-    return snapshot_to_wire(vault.id, snapshot)
+    result = snapshot_to_wire(vault.id, snapshot)
+    check_deadline(due)
+    return result
 
 
 @router.get("/{vault_id}/revisions", response_model=list[VaultRevisionSummary])
@@ -138,16 +156,19 @@ async def get_revision(
     vault: Annotated[Vault, Depends(get_owned_vault)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> WireVaultSnapshot:
-    """One superseded revision, byte-for-byte as it was committed.
+    """A superseded revision, including any subsequently authorized removals.
 
     This is a read. It does not move ``active_snapshot_id`` and is not an
     advance for the client's freshness pin: restoring means committing the
     recovered content forward as a new revision.
     """
+    due = await scheduled_deadline(db, vault)
     snapshot = await load_snapshot_at_revision(db, vault, revision)
     if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="revision not found")
-    return snapshot_to_wire(vault.id, snapshot)
+    result = snapshot_to_wire(vault.id, snapshot)
+    check_deadline(due)
+    return result
 
 
 @router.post("/{vault_id}/snapshots", response_model=WireVaultSnapshot)

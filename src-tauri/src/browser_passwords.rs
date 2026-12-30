@@ -31,6 +31,13 @@ pub struct BrowserLogin {
     pub source: String,
 }
 
+#[derive(Serialize)]
+pub struct BrowserPreview {
+    pub rows: Vec<BrowserLogin>,
+    // Only the Chromium reader has a database row count.
+    pub skipped: Option<usize>,
+}
+
 impl fmt::Debug for BrowserLogin {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("BrowserLogin")
@@ -86,7 +93,7 @@ fn keychain_secret(service: &str, account: &str) -> Result<Vec<u8>, String> {
     }
     #[cfg(target_os = "macos")]
     {
-        let output = Command::new("security")
+        let output = Command::new("/usr/bin/security")
             .args(["find-generic-password", "-w", "-s", service, "-a", account])
             .output()
             .map_err(|err| err.to_string())?;
@@ -133,8 +140,11 @@ fn title_from_url(url: &str) -> String {
         .to_string()
 }
 
-pub fn read_chromium_logins(db_path: &Path, key: &[u8; 16], source: &str) -> Result<Vec<BrowserLogin>, String> {
+pub fn read_chromium_logins(db_path: &Path, key: &[u8; 16], source: &str) -> Result<BrowserPreview, String> {
     let conn = Connection::open(db_path).map_err(|err| err.to_string())?;
+    let total: i64 = conn
+        .query_row("SELECT count(*) FROM logins", [], |row| row.get(0))
+        .map_err(|err| err.to_string())?;
     let mut stmt = conn
         .prepare(
             "SELECT origin_url, username_value, password_value FROM logins WHERE length(password_value) > 3",
@@ -160,18 +170,20 @@ pub fn read_chromium_logins(db_path: &Path, key: &[u8; 16], source: &str) -> Res
             source: source.to_string(),
         });
     }
-    Ok(out)
+    let skipped = usize::try_from(total).ok()
+        .and_then(|n| n.checked_sub(out.len())).ok_or("Inconsistent row count")?;
+    Ok(BrowserPreview { rows: out, skipped: Some(skipped) })
 }
 
 #[tauri::command]
-pub fn import_browser_logins(browser_id: String, profile_id: String) -> Result<Vec<BrowserLogin>, String> {
+pub fn import_browser_logins(browser_id: String, profile_id: String) -> Result<BrowserPreview, String> {
     if browser_id.starts_with("firefox") {
         let home = crate::browsers::default_home();
         let profile_dir = firefox_profile_dir(&home, &browser_id, &profile_id)?;
         return crate::firefox_logins::read_firefox_logins(
             &profile_dir,
             &format!("{browser_id}:{profile_id}"),
-        );
+        ).map(|rows| BrowserPreview { rows, skipped: None });
     }
     let (service, account) = safe_storage(&browser_id).ok_or_else(|| {
         "Passwörter aus diesem Browser kommen als Nächstes. / Password import for this browser is next."
@@ -237,8 +249,12 @@ mod tests {
             params!["https://example.com/login", "ada", blob],
         )
         .unwrap();
+        assert_eq!(read_chromium_logins(&db, &key, "fixture").unwrap().skipped, Some(0));
+        conn.execute("INSERT INTO logins VALUES ('', '', NULL), ('', '', X'00'), ('', '', X'76313000')", []).unwrap();
         drop(conn);
-        let rows = read_chromium_logins(&db, &key, "chrome:Default").unwrap();
+        let result = read_chromium_logins(&db, &key, "chrome:Default").unwrap();
+        assert_eq!(result.skipped, Some(3));
+        let rows = result.rows;
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].username, "ada");
         assert_eq!(rows[0].password, "secret-pass");

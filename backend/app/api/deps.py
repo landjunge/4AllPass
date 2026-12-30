@@ -14,7 +14,7 @@ from app.db.redis import get_redis
 from app.db.session import get_db
 from app.models.device import Device
 from app.models.user import User
-from app.models.vault import Vault
+from app.models.vault import Vault, active_vault
 
 
 def bearer_token(authorization: str | None) -> str | None:
@@ -85,7 +85,7 @@ async def get_owned_vault(
     """
     result = await db.execute(
         select(Vault)
-        .where(Vault.id == vault_id, Vault.owner_user_id == user.id)
+        .where(Vault.id == vault_id, Vault.owner_user_id == user.id, active_vault())
         .options(selectinload(Vault.active_snapshot))
     )
     vault = result.scalar_one_or_none()
@@ -132,7 +132,7 @@ async def get_writable_vault(
         vault, attribute_names=["owner_user_id", "crypto_protocol_version", "active_snapshot_id"]
     )
     db.expire(vault, ["active_snapshot"])
-    owner = await db.scalar(select(Vault.owner_user_id).where(Vault.id == vault.id))
+    owner = await db.scalar(select(Vault.owner_user_id).where(Vault.id == vault.id, active_vault()))
     if owner is None or owner != user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="vault not found")
     revoked = await db.execute(

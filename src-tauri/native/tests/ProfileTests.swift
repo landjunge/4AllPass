@@ -27,6 +27,15 @@ import SQLite3
     precondition(PrivateServerStatus.origin(home: home) == nil)
     try fm.removeItem(at: port)
     print("PASS private status file isolation")
+    let messages = [Profile.Invalid.entry, .legacy, .store].map { $0.guidance }
+    precondition(Set(messages).count == 3 && messages.allSatisfy { $0.split(separator: "\n").count == 2 })
+    let stray = home.appendingPathComponent("Library/WebKit/de.netzwerkpunkt.fourallpass/WebsiteData/Default/unknown")
+    try fm.createDirectory(at: stray, withIntermediateDirectories: true)
+    do {
+      _ = try Profile(home: home)
+      preconditionFailure("ambiguous profile accepted")
+    } catch Profile.Invalid.legacy { print("PASS startup refused unmatched synthetic WebKit directory") }
+    try fm.removeItem(at:stray)
     let site = home.appendingPathComponent(
       "Library/WebKit/de.netzwerkpunkt.fourallpass/WebsiteData/Default/a/b")
     let folder = site.appendingPathComponent("LocalStorage")
@@ -79,6 +88,28 @@ import SQLite3
     let after = try Data(contentsOf: URL(fileURLWithPath: path))
     precondition(original == after && !fm.fileExists(atPath: path + "-shm"))
     print("PASS live WAL and closed WebKit database without shared memory")
+    let marker = "4allpass.cache.trash.fixture"
+    precondition(second.store(marker, #"{"value":"123"}"#) != nil)
+    let listed = second.store("4allpass.cache.trash-keys", "")!
+    let keys = try JSONDecoder().decode([String].self, from: Data(listed.utf8))
+    precondition(keys == [marker])
+    precondition(second.store("4allpass.cache.trash-keys", "{}") == nil)
+    precondition(second.store(marker, "{}") != nil)
+    precondition(second.store("4allpass.cache.trash-keys", "") == "[]")
+    let nativeFile=statusDir.appendingPathComponent("profile.json")
+    let before=try Data(contentsOf:nativeFile)
+    guard sqlite3_open(path, &db)==SQLITE_OK else { throw Profile.Invalid.store }
+    let newer = pin.replacingOccurrences(of:"2",with:"4").utf16.map { String(format:"%04x",$0.byteSwapped) }.joined()
+    try statement("UPDATE ItemTable SET value=x'\(newer)' WHERE key='\(fixtureRowName)'")
+    guard sqlite3_close(db)==SQLITE_OK else { throw Profile.Invalid.store }
+    do {
+      _ = try Profile(home:home)
+      preconditionFailure("inconsistent legacy pin accepted")
+    } catch Profile.Invalid.entry { print("PASS startup refused newer legacy pin") }
+    let afterError=try Data(contentsOf:nativeFile)
+    precondition(before == afterError)
+    print("PASS native profile unchanged after refusal")
     print("PASS isolated SQLite pin and device migration, persisted revision, no session copied")
+    print("PASS receipt listing contains only pending markers and rejects writes")
   }
 }

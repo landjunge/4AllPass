@@ -15,6 +15,7 @@ import { FamilyPanels } from "./components/FamilyPanels.tsx";
 import { MagnetToggle } from "./components/MagnetToggle.tsx";
 import { RecoveryKitDialog } from "./components/RecoveryKitDialog.tsx";
 import { LegacyMigrationBanner } from "./components/vault/LegacyMigrationBanner.tsx";
+import { VaultBin } from "./components/vault/VaultBin.tsx";
 import { VaultChooser, VaultBadge } from "./components/vault/VaultChooser.tsx";
 import { HardRevokeProgress } from "./components/HardRevokeProgress.tsx";
 
@@ -146,6 +147,7 @@ export function App(): ReactNode {
       <FamilyPanels desktop={macTitleBar} host={panelHost}>
         <main id="fourallpass-workspace" tabIndex={-1}>
           {desktop ? sessionControls : null}
+          {email && lockState === "LOCKED" ? <VaultBin key={email} /> : null}
           {!email ? (
             <AuthPage />
           ) : vaults.length === 0 && emptyMode === "restore" ? (

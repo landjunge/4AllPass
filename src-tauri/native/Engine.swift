@@ -11,6 +11,24 @@ final class Engine {
     case startup, invalidReply
     case rejected(Int)
   }
+  // UI lock invalidates the permit synchronously, even while the JS queue
+  // is blocked on a previous read. Never hold the mutex during network I/O.
+  final class Permit: @unchecked Sendable {
+    private let mutex = NSLock()
+    private var allowed = true
+    func invalidate() {
+      mutex.lock()
+      allowed = false
+      mutex.unlock()
+    }
+    var valid: Bool {
+      mutex.lock()
+      defer { mutex.unlock() }
+      return allowed
+    }
+  }
+  private final class DispatchContext { var permit: Permit? }
+  private let dispatch = DispatchContext()
   private let context: JSContext
   private let perform: JSValue
   init(
@@ -19,6 +37,21 @@ final class Engine {
   ) throws {
     guard let js = JSContext() else { throw Failure.startup }
     context = js
+    // A volatile, per-session comparison tag replaces the long-lived JS
+    // account password. It never authenticates, derives or wraps a vault key.
+    var comparison: (SymmetricKey, HMAC<SHA256>.MAC)?
+    let remember: @convention(block) (String) -> Void = { password in
+      comparison = nil
+      guard !password.isEmpty else { return }
+      let key = SymmetricKey(size: .bits256)
+      comparison = (key, HMAC<SHA256>.authenticationCode(for: Data(password.utf8), using: key))
+    }
+    let matches: @convention(block) (String) -> Bool = { candidate in
+      guard let (key, tag) = comparison else { return false }
+      return HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data(candidate.utf8), using: key)
+    }
+    js.setObject(remember, forKeyedSubscript: "rememberAccount" as NSString)
+    js.setObject(matches, forKeyedSubscript: "sameAccount" as NSString)
     let random: @convention(block) (Int) -> [UInt8]? = { count in
       guard (1...65536).contains(count) else { return nil }
       var bytes = [UInt8](repeating: 0, count: count)
@@ -30,7 +63,10 @@ final class Engine {
     let encode: @convention(block) (String) -> [UInt8] = { Array($0.utf8) }
     let decode: @convention(block) ([UInt8]) -> String? = { String(bytes: $0, encoding: .utf8) }
     let store: @convention(block) (String, String) -> String? = storage
-    let call: @convention(block) (String) -> String = transport
+    let call: @convention(block) (String) -> String = { [dispatch] input in
+      guard dispatch.permit?.valid != false else { return #"{"error":{"code":"cancelled"}}"# }
+      return transport(input)
+    }
     let parse: @convention(block) (String) -> String? = { raw in
       guard !raw.contains("\\"), let parts = URLComponents(string: raw),
         let scheme = parts.scheme?.lowercased(), let host = parts.host?.lowercased(), !host.isEmpty
@@ -71,12 +107,16 @@ final class Engine {
     else { throw Failure.startup }
     perform = fn
   }
-  func call(_ op: String, _ payload: [String: String] = [:]) throws -> Data {
+  func call(_ op: String, _ payload: [String: String] = [:], permit: Permit? = nil) throws -> Data {
+    guard permit?.valid != false else { throw Failure.rejected(499) }
+    dispatch.permit = permit
+    defer { dispatch.permit = nil }
     let input = try JSONEncoder().encode(payload)
     var output: Data?
     let finish: @convention(block) (String) -> Void = { output = Data($0.utf8) }
     context.exception = nil
     perform.call(withArguments: [op, String(decoding: input, as: UTF8.self), finish])
+    guard permit?.valid != false else { throw Failure.rejected(499) }
     guard context.exception == nil, let reply = output else { throw Failure.invalidReply }
     if let status = try JSONDecoder().decode(Status.self, from: reply).error {
       throw Failure.rejected(status)

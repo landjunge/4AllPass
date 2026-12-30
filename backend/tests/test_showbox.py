@@ -86,3 +86,18 @@ def test_story_relay_is_bound_to_the_vault_and_anonymous(monkeypatch):
     )
     for other in ("de.json?url=other", "threaddesk/de.json", "current.json", "de.js"):
         assert client.get(base + other).status_code == 404
+
+
+def test_public_asset_limit_precedes_network(monkeypatch):
+    from app.core.sessions import MemorySessionStore
+    from app.api.deps import get_session_store
+    app = create_app()
+    store = MemorySessionStore()
+    app.dependency_overrides[get_session_store] = lambda: store
+    hits = []
+    monkeypatch.setattr(showbox, "read_public_asset", lambda *args: hits.append(True) or b"{}")
+    with TestClient(app) as client:
+        for i in range(121):
+            result = client.get("/api/showbox/v1/4allpass/links/current.json")
+            assert result.status_code == (200 if i < 120 else 429)
+    assert len(hits) == 120

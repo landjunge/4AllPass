@@ -172,7 +172,12 @@ pub fn run() {
                 eprintln!("{msg}");
                 std::process::exit(1);
             }
-            let child = spawn_core()?;
+            let mut child = spawn_core()?;
+            if let Err(error) = process::pair_child(&mut child) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error.into());
+            }
             let child_pid = child.id();
             *app.state::<CoreProcess>()
                 .0
@@ -233,6 +238,16 @@ pub fn run() {
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
+                if window.label() == "main" {
+                    #[cfg(ap4_native)]
+                    {
+                        extern "C" { fn ap4_native_lock(); }
+                        // Dispatch a fixed notification to the mounted desk on the main queue.
+                        unsafe { ap4_native_lock() };
+                    }
+                    #[cfg(not(ap4_native))]
+                    prompts::emit_desktop_lock(window.app_handle());
+                }
                 let _ = window.hide();
                 #[cfg(not(ap4_native))]
                 if window.label() == "access-prompt" {

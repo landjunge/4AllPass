@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { checkPwaShell } from "./check-pwa-shell.mjs";
 import { hashTree } from "./hash-dist.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -64,6 +65,7 @@ await twice("extension", async (outDir) => {
 
 await twice("frontend", async (outDir) => {
   run("npx", ["vite", "build", "--outDir", outDir, "--emptyOutDir"], join(root, "frontend"));
+  await checkPwaShell(outDir);
 });
 
 if (process.exitCode) {

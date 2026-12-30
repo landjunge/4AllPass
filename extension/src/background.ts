@@ -456,7 +456,7 @@ async function fillApiSuggestion(
   if (!suggestionMatchesBinding(binding, suggestion)) {
     return { ok: false, error: formatFillFailure({ reason: "no-match" }), reason: "no-match" };
   }
-  const matches = entriesForProvider(session.entries, suggestion.providerId);
+  const matches = entriesForProvider(session.entries, suggestion.providerId, matchedUrl);
   if (matches.length === 0) {
     return { ok: false, error: formatFillFailure({ reason: "no-match" }), reason: "no-match" };
   }

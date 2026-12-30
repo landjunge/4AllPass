@@ -1,8 +1,11 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI
+import secrets
+
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.signed_writes import SignedWriteReplay
-from app.api.routes import auth, devices, health, local_meta, showbox, vaults, webauthn
+from app.api.routes import auth, devices, health, local_meta, showbox, trash, vaults, webauthn
 from app.broker import BrokerHub, router as broker_router
 from app.core.config import get_settings
 from app.body_limit import BodyLimitMiddleware
@@ -120,7 +123,13 @@ async def lifespan(_app: FastAPI):
 
         async with get_engine().begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
-    yield
+    task = asyncio.create_task(trash.cleanup_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 def _mount_local_ui(app: FastAPI, dist: Path) -> None:
@@ -170,7 +179,7 @@ def _mount_local_ui(app: FastAPI, dist: Path) -> None:
         return FileResponse(index)
 
 
-def create_app() -> FastAPI:
+def create_app(*, desktop_token: bytes | None = None) -> FastAPI:
     settings = get_settings()
     if settings.environment == "production" and settings.session_secret_is_insecure_default():
         raise RuntimeError(
@@ -179,6 +188,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
+        openapi_url=None if settings.environment == "production" else "/openapi.json",
         description=(
             "4AllPass — self-hosted Zero-Knowledge password manager backend. "
             "This service never sees plaintext vault entries or key material; "
@@ -201,6 +211,8 @@ def create_app() -> FastAPI:
         # FastAPI's default validation payload includes the rejected input.
         # Restrict this projection to account registration, preserving all
         # unrelated endpoint behavior and never returning a password value.
+        if request.scope.get("endpoint") in {trash.move, trash.decide, trash.empty, trash.arm, trash.purge_entries, auth.login}:
+            return JSONResponse({"detail": "invalid confirmation"}, status_code=422)
         if request.scope.get("endpoint") is auth.register:
             errors = [item for item in error.errors() if item.get("loc") == ("body", "password")]
             code = "invalid_registration"
@@ -232,13 +244,23 @@ def create_app() -> FastAPI:
             origin=settings.broker_url or "http://127.0.0.1:8788",
         )
 
+    async def require_desktop(request: Request) -> None:
+        # Capability arrives through the spawning process's private pipe.
+        # Neither browser origins nor a local account session constitute it.
+        values = request.headers.getlist("x-4ap-desktop")
+        if (desktop_token is None or len(desktop_token) != 64 or len(values) != 1
+                or not secrets.compare_digest(values[0].encode("latin-1"), desktop_token)):
+            raise HTTPException(403, detail="desktop pairing required")
+
+    access = [Depends(require_desktop)] if settings.is_local() else []
     app.include_router(health.router)
-    app.include_router(auth.router, prefix="/api/v1")
-    app.include_router(local_meta.router, prefix="/api/v1")
+    app.include_router(auth.router, prefix="/api/v1", dependencies=access)
+    app.include_router(local_meta.router, prefix="/api/v1", dependencies=access)
     app.include_router(showbox.router, prefix="/api")
-    app.include_router(vaults.router, prefix="/api/v1")
-    app.include_router(devices.router, prefix="/api/v1")
-    app.include_router(webauthn.router, prefix="/api/v1")
+    app.include_router(trash.router, prefix="/api/v1", dependencies=access)
+    app.include_router(vaults.router, prefix="/api/v1", dependencies=access)
+    app.include_router(devices.router, prefix="/api/v1", dependencies=access)
+    app.include_router(webauthn.router, prefix="/api/v1", dependencies=access)
 
     if settings.is_local() and settings.broker_token:
         app.state.broker = BrokerHub(settings.broker_token, settings.cors_origins)

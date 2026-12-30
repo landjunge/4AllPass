@@ -202,12 +202,12 @@ fn batch_check_is_independent_per_item_and_echoes_only_ids() {
         KeyCheckRequest {
             id: "entry-valid".into(),
             provider_id: "github".into(),
-            key: SYNTHETIC_KEY.into(),
+            key: format!("ghp_{SYNTHETIC_KEY}"),
         },
         KeyCheckRequest {
             id: "entry-invalid".into(),
             provider_id: "openai".into(),
-            key: SYNTHETIC_KEY.into(),
+            key: format!("sk-proj-{SYNTHETIC_KEY}"),
         },
         KeyCheckRequest {
             id: "entry-unsupported".into(),
@@ -295,7 +295,7 @@ fn slow_batch_runs_off_the_main_runtime_thread_and_never_blocks_other_commands()
     let items = vec![KeyCheckRequest {
         id: "entry-slow".into(),
         provider_id: "github".into(),
-        key: SYNTHETIC_KEY.into(),
+        key: format!("ghp_{SYNTHETIC_KEY}"),
     }];
     let start = std::time::Instant::now();
     let worker =
@@ -453,4 +453,15 @@ fn openrouter_refuses_redirects_and_never_treats_payment_required_as_invalid() {
         assert_eq!(source.count(), 1);
         assert_eq!(destination.count(), 0);
     }
+}
+
+#[test]
+fn ambiguous_and_mismatched_values_have_no_destination() {
+    for key in ["sk-ant-fixture", "sk-ambiguous", "sk-or-fixture", "ghp_fixture", "sk-proj-", "sk-proj-two values"] {
+        let item = KeyCheckRequest { id: "fixture".into(), provider_id: "openai".into(), key: key.into() };
+        let results = run_checks(vec![item], |_| panic!("unexpected destination"));
+        assert_eq!(results[0].status, KeyCheckStatus::NotCheckable);
+    }
+    assert!(matches_provider(CheckedProvider::OpenAi, "sk-proj-fixture"));
+    assert!(matches_provider(CheckedProvider::Stripe, "sk_test_fixture"));
 }

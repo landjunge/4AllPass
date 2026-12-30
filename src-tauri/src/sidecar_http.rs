@@ -163,6 +163,13 @@ pub fn sidecar_http(
     headers: HashMap<String, String>,
     body: Option<String>,
 ) -> Result<SidecarHttpResult, SidecarError> {
+    let (pid, token) = crate::process::DESKTOP_PAIR.get()
+        .ok_or_else(|| SidecarError::new(SidecarErrorCode::Capability))?;
+    crate::loopback::wait_our_core(*pid, Duration::from_secs(2))
+        .map_err(|_| SidecarError::new(SidecarErrorCode::Capability))?;
+    let mut headers = headers;
+    headers.retain(|name, _| !name.eq_ignore_ascii_case("x-4ap-desktop"));
+    headers.insert("X-4AP-Desktop".into(), token.clone());
     request_core(CORE_PORT, method, path, headers, body)
 }
 

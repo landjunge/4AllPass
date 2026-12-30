@@ -74,7 +74,16 @@ export function detectCredential(raw: string): DetectedCredential | null {
     };
   }
 
-  if (/^sk-(?:proj-)?[A-Za-z0-9_-]{16,}$/.test(token)) {
+  if (/^sk-[A-Za-z0-9_-]{8,}$/.test(token) && !/^sk-(?:proj|svcacct)-[A-Za-z0-9_-]{8,}$/.test(token)) {
+    const provider = token.startsWith("sk-ant-") ? "Anthropic" : token.startsWith("sk-or-") ? "OpenRouter" : "";
+    return {
+      kind: "api", provider, title: provider || "API", password: token,
+      url: provider === "Anthropic" ? "https://api.anthropic.com" : provider === "OpenRouter" ? "https://openrouter.ai" : "",
+      host: "", port: "", protocol: "", capabilities: "", username: "", totpSecret: "", label: provider || "API",
+    };
+  }
+
+  if (/^sk-(?:proj|svcacct)-[A-Za-z0-9_-]{8,}$/.test(token)) {
     return {
       kind: "api",
       provider: "OpenAI",
@@ -169,6 +178,7 @@ export function draftFromDetection(detected: DetectedCredential): EntryDraft {
     ...draft,
     title: detected.title,
     provider: detected.provider,
+    providerId: detected.kind === "api" ? detected.provider.toLowerCase() : "",
     password: detected.password || draft.password,
     url: detected.url,
     host: detected.host,
@@ -202,6 +212,7 @@ export function mergeDetectedCredential(current: EntryDraft, detected: DetectedC
     ...current,
     password: from.password,
     provider: from.provider,
+    providerId: from.providerId,
     url: from.url,
     capabilities: from.capabilities,
     title: current.title || from.title,

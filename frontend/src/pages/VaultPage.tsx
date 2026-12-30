@@ -56,6 +56,7 @@ export function VaultPage(): ReactNode {
 
   return (
     <ReviewHost><div className="vault">
+      {vault.trashConfirmation}
       {app.recoveryMasterOffer?.vaultId === vault.vault.vaultId ? <RecoveryMasterDialog
         offer={app.recoveryMasterOffer} error={app.error} passwordsCollide={app.passwordsCollide}
         complete={app.completeRecoveryMasterOffer} dismiss={app.dismissRecoveryMasterOffer}
@@ -86,10 +87,8 @@ export function VaultPage(): ReactNode {
               leakCheckStatus={health.leakCheckStatus}
               trashEntries={vault.trashEntries}
               trashBusy={vault.busy}
-              trashRetentionDays={vault.trashRetentionDays}
               onRestoreTrashEntry={(entry) => void vault.restoreTrashEntry(entry)}
-              onPurgeTrashEntry={(entry) => void vault.purgeTrashEntry(entry)}
-              onTrashRetentionDaysChange={vault.setTrashRetentionDays}
+              onPurgeTrashEntry={(entry, password) => void vault.purgeTrashEntry(entry, password)}
               onApplyCleanup={vault.applyVaultCleanup}
               onEditEntry={(entry) => {
                 vault.setTab("entries");

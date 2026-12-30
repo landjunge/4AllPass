@@ -31,6 +31,12 @@ def configure_engine(engine: AsyncEngine) -> None:
         try:
             cursor.execute("PRAGMA busy_timeout=30000")
             cursor.execute("PRAGMA foreign_keys=ON")
+            # Scrub freed SQLite cells. WAL, copies and the storage layer have
+            # separate lifetimes and are never certified as erased by this.
+            cursor.execute("PRAGMA secure_delete=ON")
+            cursor.execute("PRAGMA secure_delete")
+            if cursor.fetchone()[0] != 1:
+                raise RuntimeError("SQLite secure_delete unavailable")
             cursor.execute("PRAGMA journal_mode=WAL")
         finally:
             cursor.close()

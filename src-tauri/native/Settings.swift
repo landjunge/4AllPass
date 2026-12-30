@@ -3,12 +3,19 @@ import SwiftUI
 struct Preferences: View {
   @EnvironmentObject var m: Desktop
   @State private var confirm = ""
+  @State private var trashFields = [String:String]()
+  func takeTrashFields(_ id: String? = nil) -> [String:String] {
+    var payload = trashFields
+    trashFields = [:]
+    payload["id"] = id
+    return payload
+  }
   var confirmation: String {
     if confirm.hasPrefix("item:") {
       return m.t("Diesen Eintrag zurückholen?", "Restore this entry?")
     }
     if confirm.hasPrefix("purge") {
-      return m.t("Aus dem Papierkorb entfernen?", "Remove from trash?")
+      return m.t("Auch aus früheren Versionen entfernen?", "Remove from every revision?")
     }
     if confirm.hasPrefix("revoke") {
       return m.t(
@@ -59,6 +66,17 @@ struct Preferences: View {
           }
           Button(m.t("Aus Backup wiederherstellen", "Restore backup")) { confirm = "backup" }
           Divider()
+          DisclosureGroup(m.t("Aus anderer Sicherung kopieren", "Copy from another backup")) {
+            Text(m.t("Aktive Einträge auswählen und als Kopien ergänzen.", "Select active entries to add as copies."))
+            Picker(m.t("Zugang", "Credential"), selection: m.binding("backupMethod")) {
+              Text(m.t("Master-Passwort", "Master password")).tag("")
+              Text(m.t("Wiederherstellungsschlüssel", "Recovery key")).tag("recovery")
+            }.onChange(of: m.values["backupMethod"]) { _ in m.values["backupSecret"] = nil }
+            SecureField(m.t("Passwort oder Schlüssel", "Password or key"), text: m.binding("backupSecret"))
+            Button(m.t("Datei prüfen", "Review file")) { m.load("copyBackup") }
+              .disabled((m.values["backupSecret"] ?? "").isEmpty)
+          }
+          Divider()
           Text(m.t("Freigabe importieren", "Import shared entries")).font(.headline)
           SecureField(m.t("Freigabeschlüssel", "Share key"), text: m.binding("shareKey"))
             .textFieldStyle(.roundedBorder)
@@ -81,11 +99,17 @@ struct Preferences: View {
         case "trash":
           let rows = m.info.rows.filter { $0.deleted }
           if rows.isEmpty { Text(m.t("Papierkorb leer", "Trash is empty")) }
+          Text(m.t("14 Tage wiederherstellbar. Externe Kopien und Backups ungeprüft.",
+                   "Restorable for 14 days. External copies and backups unverified."))
+          if !rows.isEmpty {
+            TrashCredentials(fields: $trashFields).onDisappear { trashFields = [:] }
+            Button(m.t("Papierkorb leeren", "Empty trash")) { confirm = "purgeAll" }
+          }
           ForEach(rows) { item in
             HStack {
               Text(item.title).lineLimit(1)
               Spacer()
-              Button(m.t("Zurückholen", "Restore")) { m.call("restore", ["id": item.id]) }
+              Button(m.t("Zurückholen", "Restore")) { m.call("restore", takeTrashFields(item.id)) }
               Button(m.t("Entfernen", "Remove")) { confirm = "purge:" + item.id }
             }
           }
@@ -163,7 +187,9 @@ struct Preferences: View {
         } else if action == "backup" {
           m.load("restoreBackup")
         } else if action.hasPrefix("purge:") {
-          m.call("purge", ["id": String(action.dropFirst(6))])
+          m.call("purge", takeTrashFields(String(action.dropFirst(6))))
+        } else if action == "purgeAll" {
+          m.call("purgeAll", takeTrashFields())
         } else if action.hasPrefix("historic:") {
           m.call("historic", ["revision": String(action.dropFirst(9))])
         }

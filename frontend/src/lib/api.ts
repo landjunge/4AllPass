@@ -13,7 +13,7 @@ import type {
 } from "@4allpass/crypto";
 
 import { deviceId } from "./device-identity.ts";
-import { OfflineTransportError, type SidecarOfflineCode } from "./snapshot-cache.ts";
+import { OfflineTransportError, type SidecarOfflineCode, snapshotCache, reconcileTrash, rememberTrashReceipt, forgetTrashReceipt, finishVaultRemoval } from "./snapshot-cache.ts";
 import { readStorageOrigin } from "./storage-origin.ts";
 
 const SIDECAR_API = "http://127.0.0.1:8788/api/v1";
@@ -97,6 +97,12 @@ export interface AccountSession {
   deviceId: string;
 }
 
+export interface TrashedVault {
+  vaultId: string;
+  ticket: string;
+  expiresAt: number;
+}
+
 export interface VaultSummary {
   vaultId: string;
   cryptoProtocolVersion: number;
@@ -143,7 +149,24 @@ export interface DeviceSummary {
   credentials: CredentialSummary[];
 }
 
+export interface HistoryRemoval {
+  automatic?: boolean;
+  accountPassword: string;
+  ids: string[];
+  replacements: {revision: number; original: WireSealedManifest; replacement: WireSealedManifest}[];
+}
+
+export interface ExpiryStep {
+  ids: string[];
+  replacements: HistoryRemoval["replacements"];
+  successor: WireSealedManifest;
+}
+
 export interface SnapshotCommit {
+  expirySteps?: ExpiryStep[];
+  carryExpiry?: boolean;
+  trashedEntryIds?: string[];
+  restoredEntryId?: string;
   expectedRevision?: number;
   revision: number;
   vaultKeyVersion: number;
@@ -179,6 +202,18 @@ export class ApiError extends Error {
 
 let active: { value: string; route: ReturnType<typeof target> } | null = null;
 let generation = 0;
+let accountId: string | null = null;
+let cleanupPending = false;
+
+function trashContext() {
+  const route = target();
+  const epoch = generation;
+  const owner = accountId;
+  const checkSession = () => {
+    if (epoch !== generation || target().scope !== route.scope || accountId !== owner) throw new Error("Session changed");
+  };
+  return { route, scope: JSON.stringify([route.scope, owner]), checkSession };
+}
 
 export function getToken(): string | null {
   const route = target();
@@ -203,6 +238,8 @@ export function setToken(value: string | null): void {
 function storeToken(value: string | null, route: ReturnType<typeof target>): void {
   const key = sessionKey(route);
   generation++;
+  accountId = null;
+  cleanupPending = false;
   active = value ? { value, route } : null;
   const store = route.desktop ? localStorage : sessionStorage;
   if (key === TOKEN_KEY) store.removeItem(`${key}.bound`);
@@ -248,6 +285,10 @@ async function request<T>(
   } else {
     const init: RequestInit = { method, headers, credentials: "omit", redirect: "error" };
     if (body !== undefined) init.body = JSON.stringify(body);
+    // Native transports already have their own bounded request lifetime.
+    if (path === "/vault-trash/restrictions" && typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+      init.signal = AbortSignal.timeout(5000);
+    }
     const response = await fetch(`${route.base}${path}`, init);
     status = response.status;
     text = await response.text();
@@ -274,6 +315,7 @@ async function authenticate(path: string, body?: unknown): Promise<AccountSessio
   const session = await request<AccountSession>("POST", path, body, route);
   if (epoch !== generation || target().scope !== route.scope) throw new Error("Session origin changed");
   storeToken(session.token, route);
+  accountId = session.accountId;
   return session;
 }
 
@@ -295,12 +337,85 @@ export const api = {
     }
   },
 
-  me(): Promise<{ id: string; email: string; createdAt: string }> {
-    return request("GET", "/auth/me");
+  async me(): Promise<{ id: string; email: string; createdAt: string }> {
+    const { route, checkSession } = trashContext();
+    const user = await request<{ id: string; email: string; createdAt: string }>("GET", "/auth/me", undefined, route);
+    checkSession();
+    if (typeof user?.id !== "string" || !user.id) throw new Error("Unconfirmed account");
+    accountId = user.id;
+    return user;
   },
 
-  listVaults(): Promise<VaultSummary[]> {
-    return request("GET", "/vaults");
+  cleanupUnconfirmed(): boolean {
+    return cleanupPending;
+  },
+
+  listTrashedVaults(): Promise<TrashedVault[]> {
+    return request("GET", "/vault-trash");
+  },
+
+  restrictions(): Promise<{vaults: string[]; removedVaults?: {vaultId:string;ticket:string}[]; entries: {vaultId: string; id: string}[]}> {
+    return request("GET", "/vault-trash/restrictions");
+  },
+
+  async emptyVaultTrash(rows: TrashedVault[], accountPassword: string): Promise<{externalCopiesVerified: false}> {
+    const { scope, checkSession } = trashContext();
+    const items = rows.map(({ vaultId, ticket }) => ({ vaultId, ticket }));
+    const result = await request<{ state: string; externalCopiesVerified: false; items: typeof items }>(
+      "POST", "/vault-trash/empty", { items, accountPassword });
+    if (result?.state !== "database_removed" || result.externalCopiesVerified !== false ||
+        result.items?.length !== items.length || items.some((item, index) =>
+          item.ticket !== result.items[index]?.ticket || item.vaultId !== result.items[index]?.vaultId)) {
+      throw new Error("Unconfirmed removal");
+    }
+    for (const row of items) {
+      checkSession();
+      await finishVaultRemoval(scope, row, snapshotCache());
+    }
+    return result;
+  },
+
+  async trashVault(id: string, revision: number, accountPassword: string): Promise<TrashedVault> {
+    const { scope, checkSession } = trashContext();
+    const row = await request<TrashedVault>("POST", `/vault-trash/${encodeURIComponent(id)}/move`, { revision, accountPassword });
+    if (row?.vaultId !== id || !row.ticket || !Number.isSafeInteger(row.expiresAt)) throw new Error("Unconfirmed move");
+    checkSession();
+    rememberTrashReceipt(scope, row);
+    await snapshotCache().remove(id, true);
+    return row;
+  },
+
+  async decideVault(id: string, ticket: string, action: "restore" | "purge", accountPassword: string):
+    Promise<{ state: "database_removed" | "restored" }> {
+    const { scope, checkSession } = trashContext();
+    const result = await request<{ state: "database_removed" | "restored"; externalCopiesVerified?: false;
+      vaultId: string; ticket: string }>("POST", `/vault-trash/${encodeURIComponent(id)}/decide`, { ticket, action, accountPassword });
+    if (result?.vaultId !== id || result.ticket !== ticket || (action === "purge"
+      ? result.state !== "database_removed" || result.externalCopiesVerified !== false
+      : result.state !== "restored")) throw new Error("Unconfirmed action");
+    checkSession();
+    if (action === "restore") forgetTrashReceipt(scope, id, ticket);
+    else await finishVaultRemoval(scope, result, snapshotCache());
+    return result;
+  },
+
+  async listVaults(): Promise<VaultSummary[]> {
+    const { route, scope, checkSession } = trashContext();
+    const rows = await request<VaultSummary[]>("GET", "/vaults", undefined, route);
+    checkSession();
+    let confirmed = false;
+    try {
+      confirmed = await reconcileTrash(scope, rows.map(row => row.vaultId), async () => {
+        const ledger = await api.restrictions();
+        checkSession();
+        return ledger.removedVaults ?? [];
+      }, snapshotCache(), Date.now(), checkSession);
+    } catch {
+      // Keep outstanding receipts. Cleanup failure must not invalidate an authenticated list.
+    }
+    checkSession();
+    cleanupPending = !confirmed;
+    return rows;
   },
 
   createVault(): Promise<VaultSummary> {
@@ -315,7 +430,21 @@ export const api = {
     return request("GET", `/vaults/${vaultId}/snapshot`);
   },
 
-  commitSnapshot(vaultId: string, payload: SnapshotCommit): Promise<WireVaultSnapshot> {
+  bindTrashSession(): () => void {
+    return trashContext().checkSession;
+  },
+
+  trashDeadlines(vaultId: string): Promise<{vaultId:string; revision:number|null; batches:string[][];
+    pending:{id:string; expiresAt:number}[]}> {
+    return request("GET", "/vault-trash/" + encodeURIComponent(vaultId) + "/deadlines");
+  },
+
+  commitSnapshot(vaultId: string, payload: SnapshotCommit, removal?: HistoryRemoval,
+    accountPassword?: string): Promise<WireVaultSnapshot> {
+    if (accountPassword !== undefined && !removal) {
+      return request("POST", "/vault-trash/" + encodeURIComponent(vaultId) + "/arm", {head:payload, accountPassword});
+    }
+    if (removal) return request("POST", `/vault-trash/${encodeURIComponent(vaultId)}/entries`, { ...removal, head: payload });
     return request("POST", `/vaults/${vaultId}/snapshots`, payload);
   },
 

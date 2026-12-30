@@ -43,13 +43,9 @@ fn sidecar_triple() -> &'static str {
 pub fn bundled_core() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    for name in ["fourallpass-core", "fourallpass-core.exe"] {
-        let beside = dir.join(name);
-        if beside.is_file() {
-            return Some(beside);
-        }
-    }
-    None
+    let name = if cfg!(windows) { "fourallpass-core.exe" } else { "fourallpass-core" };
+    let beside = dir.join(name);
+    beside.is_file().then_some(beside)
 }
 
 fn repo_core() -> Option<PathBuf> {
@@ -70,7 +66,7 @@ fn repo_core() -> Option<PathBuf> {
 fn spawn_core_command(bin: PathBuf) -> Command {
     let mut command = Command::new(bin);
     command
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
         .env("FOURALLPASS_SIDECAR", "1");
@@ -88,10 +84,26 @@ fn spawn_core_command(bin: PathBuf) -> Command {
     command
 }
 
+fn is_installed_core(bin: &std::path::Path) -> bool {
+    let (Some(dir), Some(name)) = (bin.parent(), bin.file_name()) else { return false; };
+    let Ok(meta) = bin.symlink_metadata() else { return false; };
+    if !meta.file_type().is_file() { return false; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 { return false; }
+    }
+    let (Ok(parent), Ok(real)) = (dir.canonicalize(), bin.canonicalize()) else { return false; };
+    #[cfg(not(windows))]
+    if parent != dir { return false; }
+    real == parent.join(name)
+}
+
 pub fn spawn_core() -> Result<Child, String> {
-    if cfg!(all(target_os = "macos", not(debug_assertions))) {
+    if cfg!(not(debug_assertions)) {
         let bin = bundled_core().ok_or("Missing installed 4AllPass core")?;
-        if bin.canonicalize().ok().as_ref() != Some(&bin) {
+        if !is_installed_core(&bin) {
             return Err("Redirected 4AllPass core".into());
         }
         return spawn_core_command(bin)
@@ -105,10 +117,15 @@ pub fn spawn_core() -> Result<Child, String> {
             .map_err(|err| format!("spawn bundled core: {err}"));
     }
     let root = repo_root();
-    Command::new("npm")
-        .current_dir(&root)
-        .args(["run", "app:sidecar"])
-        .stdin(Stdio::null())
+    let python = root.join(if cfg!(windows) { "backend/.venv/Scripts/python.exe" } else { "backend/.venv/bin/python" });
+    if !python.is_file() {
+        return Err("Missing development core environment".into());
+    }
+    Command::new(python)
+        .current_dir(root.join("backend"))
+        .args(["-m", "app.local"])
+        .env("FOURALLPASS_SIDECAR", "1")
+        .stdin(Stdio::piped())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
         .spawn()
@@ -130,5 +147,59 @@ pub fn kill_core(app: &tauri::AppHandle) {
                 let _ = child.wait();
             }
         }
+    }
+}
+
+pub(crate) static DESKTOP_PAIR: std::sync::OnceLock<(u32, String)> = std::sync::OnceLock::new();
+
+pub(crate) fn pair_child(child: &mut Child) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut random = [0u8; 32];
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut random)?;
+    }
+    #[cfg(windows)]
+    {
+        #[link(name = "bcrypt")]
+        extern "system" {
+            fn BCryptGenRandom(handle: *mut std::ffi::c_void, data: *mut u8, len: u32, flags: u32) -> i32;
+        }
+        // BCRYPT_USE_SYSTEM_PREFERRED_RNG, output buffer owned by this frame.
+        if unsafe { BCryptGenRandom(std::ptr::null_mut(), random.as_mut_ptr(), 32, 2) } != 0 {
+            return Err(std::io::Error::other("OS random source unavailable"));
+        }
+    }
+    let token: String = random.iter().map(|b| format!("{b:02x}")).collect();
+    child.stdin.take().ok_or_else(|| std::io::Error::other("missing child pipe"))?
+        .write_all(token.as_bytes())?;
+    DESKTOP_PAIR.set((child.id(), token))
+        .map_err(|_| std::io::Error::other("already paired"))
+}
+
+
+#[cfg(test)]
+mod pairing_tests {
+    use super::*;
+
+    #[test]
+    fn installed_sidecar_must_be_a_real_file() {
+        let dir = std::env::temp_dir().join(format!("ap4-pairing-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let dir = dir.canonicalize().unwrap();
+        let bin = dir.join("fixture-core");
+        assert!(!is_installed_core(&bin));
+        std::fs::write(&bin, b"fixture").unwrap();
+        assert!(is_installed_core(&bin));
+        #[cfg(unix)]
+        {
+            let alias = dir.join("alias");
+            std::os::unix::fs::symlink(&bin, &alias).unwrap();
+            assert!(!is_installed_core(&alias));
+            std::fs::remove_file(alias).unwrap();
+        }
+        std::fs::remove_file(bin).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }

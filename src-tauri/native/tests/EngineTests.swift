@@ -27,6 +27,7 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
     var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)" + r.path)!)
     req.httpMethod = r.method
     req.allHTTPHeaderFields = r.headers
+    req.setValue(String(repeating: "a", count: 64), forHTTPHeaderField: "X-4AP-Desktop")
     req.httpBody = r.body?.data(using: .utf8)
     let semaphore = DispatchSemaphore(value: 0)
     final class Box: @unchecked Sendable { var result = "{}" }
@@ -54,11 +55,15 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       var memory = [String: String]()
       var offline = false
       var damaged = 0
+      var cancelOnRead: Engine.Permit?
+      var sends = 0
       let engine = try Engine(
         script: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])),
         transport: { input in
           if offline { return #"{"error":{"code":"offline_network"}}"# }
+          sends += 1
           let response = Fixture.shared.send(input)
+          cancelOnRead?.invalidate()
           // Break only the latest synthetic wire snapshot, including the historic route.
           if damaged > 0, let data = response.data(using: .utf8),
              var reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -72,7 +77,12 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
           return response
         }
       ) { key, val in
-        if !val.isEmpty { memory[key] = val }
+        if key == "4allpass.cache.trash-keys" {
+          guard val.isEmpty else { return nil }
+          let keys = memory.keys.filter { $0.hasPrefix("4allpass.cache.trash.") }
+          return (try? JSONEncoder().encode(keys)).map { String(decoding: $0, as: UTF8.self) }
+        }
+        if !val.isEmpty { memory[key] = val == "{}" ? nil : val }
         return memory[key] ?? "{}"
       }
       typealias Dict = [String: Any]
@@ -119,6 +129,17 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       try rejected("restoreHead", credentials)
       try rejected("restoreHead", choice)
       try run("findHead", credentials)
+      let interrupted = Engine.Permit()
+      cancelOnRead = interrupted
+      let beforeLock = sends
+      do {
+        _ = try engine.call("restoreHead", choice, permit: interrupted)
+        fatalError("accepted cancelled restore")
+      } catch Engine.Failure.rejected(499) {}
+      precondition(sends == beforeLock + 1)
+      cancelOnRead = nil
+      print("PASS lock during native restore blocks all following dispatches")
+      try run("findHead", credentials)
       let repaired = try run("restoreHead", choice)
       precondition(repaired["revision"] as? Int == damaged + 1 && (repaired["rows"] as! [Dict]).count == 1)
       damaged = 0
@@ -152,9 +173,16 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       precondition(entry["password"] == nil)
       let target = ["id": entry["id"] as! String]
       try run("favorite", target)
-      try run("trash", target)
+      try rejected("trash", target)
+      let trashHead = try run("trash", target.merging(["accountPassword":account["password"]!]) { _,new in new })
+      precondition(memory["4allpass.cache.live." + id] == nil)
       try rejected("edit", target)
       try run("restore", target)
+      let oldTrash = ["revision":String(trashHead["revision"] as! Int)]
+      try run("inspectRevision", oldTrash)
+      let repairedRows = try run("historic", oldTrash)["rows"] as! [Dict]
+      precondition(repairedRows.count == 1 && repairedRows[0]["deleted"] as? Bool == false)
+      try run("edit", target)
       try run("lock")
       try rejected("edit", target)
       try rejected("unlock", ["id": id, "master": "wrong-credential"])
@@ -216,19 +244,33 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let previous = String(saved["revision"] as! Int)
       try run("inspectRevision", ["revision": previous])
       try run("historic", ["revision": previous])
-      try run("trash", target)
-      try run("purge", target)
-      try run("inspectRevision", ["revision": previous])
-      try run("restoreItem", ["revision": previous, "id": target["id"]!])
+      let secondSave = try run("save", ["kind":"web","title":"Discard","password":"fixture-remove"])
+      let drop = (secondSave["rows"] as! [Dict]).first { $0["title"] as? String == "Discard" }!["id"] as! String
+      let both = String(secondSave["revision"] as! Int)
+      let oldFile = try run("backup")["file"] as! String
+      try run("trash", ["id":drop,"accountPassword":account["password"]!])
+      try rejected("purge", ["id":drop])
+      try run("purge", ["id":drop,"accountPassword":account["password"]!])
+      let past = try run("inspectRevision", ["revision":both])["past"] as! [Dict]
+      precondition(past.count == 1 && past[0]["id"] as? String == target["id"])
+      try rejected("restoreItem", ["revision":both, "id":drop])
+      let permitted = try run("copyBackup", ["file":oldFile,"key":key,"method":"recovery"])["preview"] as! [Dict]
+      precondition(permitted.count == 1 && permitted[0]["id"] as? String == target["id"])
+      try run("cancel")
+      try run("inspectRevision", ["revision":both])
+      try run("historic", ["revision":both])
       try run("edit", target)
       try run("totp", ["secret": "JBSWY3DPEHPK3PXP"])
       let share = try run("share", target)
       try run("preview", ["file": share["file"] as! String, "key": share["shareKey"] as! String])
       try run("cancel")
       let sample =
-        #"[{"title":"Test","username":"fixture","password":"fixture-only","url":"https://example.org","source":"fixture"}]"#
+        #"{"rows":[{"title":"Test","username":"fixture","password":"fixture-only","url":"https://example.org","source":"fixture"}],"skipped":3}"#
       let browser = try run("browser-preview", ["file": sample])
-      precondition((browser["preview"] as? [Dict])?.count == 1)
+      precondition((browser["preview"] as? [Dict])?.count == 1 && browser["skipped"] as? Int == 3)
+      let unknown = try run("browser-preview", ["file": #"{"rows":[],"skipped":null}"#])
+      precondition(unknown["incomplete"] as? Bool == true)
+      try rejected("browser-preview", ["file": #"{"rows":[],"skipped":-1}"#])
       try run("cancel")
       func browserImport(_ file: String) throws -> [Dict] {
         let preview = try run("browser-preview", ["file": file])["preview"] as! [Dict]
@@ -236,11 +278,16 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
         return try run("import", ["selected":String(decoding:picks, as:UTF8.self)])["rows"] as! [Dict]
       }
       let first = try browserImport(sample)
-      let second = try browserImport(sample.replacingOccurrences(of:"fixture-only",with:"fixture-only-new"))
+      let second = try browserImport(sample)
+      let conflict = sample.replacingOccurrences(of:"fixture-only",with:"fixture-only-new")
+      let conflictPreview = try run("browser-preview", ["file":conflict])["preview"] as! [Dict]
+      let conflictIDs = try JSONEncoder().encode(conflictPreview.map { $0["id"] as! String })
+      try rejected("import", ["selected":String(decoding:conflictIDs,as:UTF8.self)])
+      try run("cancel")
       let importedID = first.first { $0["title"] as? String == "Test" }!["id"] as! String
       precondition(first.count == second.count && second.contains { $0["id"] as? String == importedID })
       let updated = try run("edit", ["id":importedID])["draft"] as! [String:String]
-      precondition(updated["password"] == "fixture-only-new")
+      precondition(updated["password"] == "fixture-only")
       let review = try run(
         "preview",
         ["file": "name,url,username,password\nExample,https://example.org,user,fixture-only-value"])
@@ -251,10 +298,58 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let pack = try run("backup")["file"] as! String
       precondition(!pack.contains("fixture-only"))
       try run("restoreBackup", ["file": pack])
+      try run("copyBackup", ["file":pack,"key":key,"method":"recovery"])
+      try run("cancel")
+      try rejected("copyBackup", ["file":pack,"key":"wrong","method":"recovery"])
       try run("lock")
       try run("recover", ["id": id, "key": key, "master": master + "2"])
       try run("lock")
       try run("unlock", ["id": id, "master": master + "2"])
+      try run("logout")
+      try run("localSession")
+      try run("unlock", credentials)
+      let liveRows = try run("save", ["kind":"web","title":"Delete fixture","password":"fixture-only"])["rows"] as! [Dict]
+      let remove = liveRows.first { $0["title"] as? String == "Delete fixture" }!["id"] as! String
+      try run("trash", ["id":remove])
+      let kept = try run("purge", ["id":remove])["rows"] as! [Dict]
+      precondition(kept.count == liveRows.count-1)
+      try rejected("edit", ["id":remove])
+      let timed = try run("save", ["kind":"web","title":"Timed fixture","password":"fixture-only"])
+      let timedId = (timed["rows"] as! [Dict]).first { $0["title"] as? String == "Timed fixture" }!["id"] as! String
+      let scheduled = try run("trash", ["id":timedId])
+      try run("lock")
+      let marker = URL(fileURLWithPath: ProcessInfo.processInfo.environment["AP4_TEST_MARKER"]!)
+      try Data().write(to: marker, options: .withoutOverwriting)
+      let done = marker.appendingPathExtension("done")
+      let limit = Date().addingTimeInterval(60)
+      while !FileManager.default.fileExists(atPath: done.path) {
+        precondition(Date() < limit)
+        Thread.sleep(forTimeInterval: 0.25)
+      }
+      let resumed = try run("unlock", credentials)
+      let surviving = Set(kept.map { $0["id"] as! String })
+      precondition(Set((resumed["rows"] as! [Dict]).map { $0["id"] as! String }) == surviving)
+      for revision in [timed,scheduled] {
+        let past = try run("inspectRevision", ["revision":String(revision["revision"] as! Int)])["past"] as! [Dict]
+        precondition(Set(past.map { $0["id"] as! String }) == surviving)
+      }
+      print("PASS locked automatic purge, database history and surviving sealed revisions")
+      try run("lock")
+      let moved = try run("moveVault", ["id":local])["bin"] as! [Dict]
+      try rejected("unlock", credentials)
+      let ticket = moved[0]["ticket"] as! String
+      precondition(memory.keys.filter { $0.hasPrefix("4allpass.cache.trash.") }.count == 1)
+      let restored = try run("restoreVault", ["id":local,"ticket":ticket])
+      precondition(restored["cleanupPending"] as? Bool == false)
+      precondition(!memory.keys.contains { $0.hasPrefix("4allpass.cache.trash.") })
+      try run("unlock", credentials)
+      try run("lock")
+      let reTrashed = try run("moveVault", ["id":local])["bin"] as! [Dict]
+      try rejected("purgeVault", ["id":local,"ticket":ticket])
+      let empty = try run("purgeVault", ["id":local,"ticket":reTrashed[0]["ticket"] as! String])
+      precondition((empty["bin"] as! [Dict]).isEmpty)
+      precondition(empty["cleanupPending"] as? Bool == false)
+      precondition(!memory.keys.contains { $0.hasPrefix("4allpass.cache.trash.") })
       try run("logout")
       precondition(!memory.values.contains { $0.contains("fixture-only") })
       print("PASS native engine roundtrip")

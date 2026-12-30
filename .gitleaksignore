@@ -36,3 +36,7 @@
 
 # Historical SQLite test row name "4allpass.pin.fixture" (no credential).
 a4183a77dd0efd5ed700b326d029ffb521357288:src-tauri/native/tests/ProfileTests.swift:generic-api-key:43
+
+# ProfileTests used the literal SQLite row name 4allpass.pin.fixture.
+# Only this historical SQL predicate in the isolated migration test is covered.
+a1c97177305461b86591906a7fbb7b7ffeddd158:src-tauri/native/tests/ProfileTests.swift:generic-api-key:103

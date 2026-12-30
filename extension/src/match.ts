@@ -13,25 +13,6 @@ export interface FillEntry {
 
 const PROVIDER_FILL_MIN = 0.95;
 
-/**
- * Each child label is a different tenant. Not a full Public Suffix List —
- * only the shared parents we refuse to suffix-match.
- */
-const SHARED_PARENT_HOSTS = new Set([
-  "github.io",
-  "githubusercontent.com",
-  "herokuapp.com",
-  "netlify.app",
-  "vercel.app",
-  "appspot.com",
-  "azurewebsites.net",
-  "pages.dev",
-  "web.app",
-  "glitch.me",
-  "tumblr.com",
-  "wordpress.com",
-]);
-
 export function hostnameOf(value: string): string | null {
   try {
     // URL.hostname, not string splits: github.com@evil.com → evil.com;
@@ -48,35 +29,18 @@ function isLoopbackHost(host: string): boolean {
   return bare === "127.0.0.1" || bare === "localhost" || bare === "::1";
 }
 
-/** HTTPS always. HTTP only on loopback, or when the stored URL is itself HTTP. */
-function pageSchemeAllowsFill(pageUrl: string, entryUrl: string): boolean {
-  let page: URL;
+/** URL origins include the port. Never infer permission from a provider or DNS suffix. */
+function fillOrigin(value: string): string | null {
   try {
-    page = new URL(pageUrl);
+    const url = new URL(value);
+    if (url.username || url.password) return null;
+    if (url.protocol === "https:" || (url.protocol === "http:" && isLoopbackHost(url.hostname))) {
+      return url.origin;
+    }
   } catch {
-    return false;
+    // Invalid or absent targets never match.
   }
-  if (page.protocol === "https:") return true;
-  if (page.protocol !== "http:") return false;
-  if (isLoopbackHost(page.hostname)) return true;
-  if (!entryUrl) return false;
-  try {
-    return new URL(entryUrl).protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
-function hostMatch(pageHost: string, entryUrl: string): boolean {
-  const entryHost = hostnameOf(entryUrl);
-  if (!entryHost) return false;
-  if (entryHost === pageHost) return true;
-  // Suffix only when the stored host has at least two labels. Otherwise a
-  // CSV row `https://com/` would match github.com (and every other .com).
-  const labels = entryHost.split(".").filter(Boolean);
-  if (labels.length < 2) return false;
-  if (SHARED_PARENT_HOSTS.has(entryHost)) return false;
-  return pageHost.endsWith(`.${entryHost}`);
+  return null;
 }
 
 /** Overwrite unlocked strings. JS cannot securely zeroize; still clear all of them. */
@@ -86,45 +50,26 @@ export function wipeFillEntry(entry: FillEntry): void {
   entry.totpSecret = "";
 }
 
-/**
- * Same provider only at high confidence. Origin suffix still wins first.
- * A stored URL is the source of truth: a `providerId` tag must not override
- * a conflicting host (evilgithub.com tagged github ≠ github.com).
- */
-function providerMatch(pageUrl: string, entry: FillEntry): boolean {
-  const page = resolveProvider(pageUrl);
-  if (!page.providerId || page.confidence < PROVIDER_FILL_MIN) return false;
-  if (entry.url) {
-    const stored = resolveProvider(entry.url);
-    return stored.providerId === page.providerId && stored.confidence >= PROVIDER_FILL_MIN;
-  }
-  return Boolean(entry.providerId && entry.providerId === page.providerId);
-}
-
 export function entriesForPage(entries: FillEntry[], pageUrl: string): FillEntry[] {
-  const pageHost = hostnameOf(pageUrl);
-  if (!pageHost) return [];
-  return entries.filter((entry) => {
-    if (!pageSchemeAllowsFill(pageUrl, entry.url)) return false;
-    if (entry.url && hostMatch(pageHost, entry.url)) return true;
-    return providerMatch(pageUrl, entry);
-  });
+  const origin = fillOrigin(pageUrl);
+  return origin ? entries.filter((entry) => entry.kind === "web" && fillOrigin(entry.url) === origin) : [];
 }
 
-/**
- * API-key suggestion: only `kind: "api"` rows whose stored URL (or tag)
- * resolves to this provider. A GitHub login password is not an OpenAI key.
- */
-export function entriesForProvider(entries: FillEntry[], providerId: string): FillEntry[] {
-  if (!providerId) return [];
-  return entries.filter((entry) => {
-    if (entry.kind !== "api") return false;
-    if (entry.url) {
-      const stored = resolveProvider(entry.url);
-      return stored.providerId === providerId && stored.confidence >= PROVIDER_FILL_MIN;
-    }
-    return Boolean(entry.providerId && entry.providerId === providerId);
-  });
+/** A detected provider can narrow the allowed set, never expand it. */
+export function entriesForProvider(entries: FillEntry[], providerId: string, pageUrl: string): FillEntry[] {
+  const origin = fillOrigin(pageUrl);
+  if (!origin || !providerId) return [];
+  const page = resolveProvider(origin);
+  if (page.providerId !== providerId || page.confidence < PROVIDER_FILL_MIN) return [];
+  const shape = new Map([
+    ["github", /^(?:ghp_|github_pat_)[a-zA-Z0-9_-]+$/],
+    ["openai", /^sk-(?:proj|svcacct)-[a-zA-Z0-9_-]+$/],
+    ["openrouter", /^sk-or-[a-zA-Z0-9_-]+$/],
+    ["stripe", /^sk_(?:live|test)_[a-zA-Z0-9_-]+$/],
+  ]).get(providerId);
+  if (!shape) return [];
+  return entries.filter((entry) => entry.kind === "api" && entry.providerId === providerId && shape.test(entry.password) &&
+    fillOrigin(entry.url) === origin);
 }
 
 /** Popup list only — never the password. */

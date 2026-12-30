@@ -15,6 +15,7 @@ import {
   encodeVaultSnapshot,
   encryptEntry,
   generateSalt,
+  generateRecoveryKey, formatRecoveryKey, wrapRecoveryEnvelope,
   generateVaultKey,
   kdfParamsFrom,
   sealManifest,
@@ -24,6 +25,7 @@ import {
   type WireVaultSnapshot,
 } from "@4allpass/crypto";
 
+import { planTrash } from "./trash-plan.ts";
 import { api, ApiError } from "./api.ts";
 import { emptyDraft, encodeEntryPlaintext, type VaultEntry } from "./entries.ts";
 import {
@@ -34,6 +36,7 @@ import {
   listBackupEntries,
   openBackupEntries,
   parseBackupPackage,
+  readPortableBackup, assertCopyAllowed, allowedCopyIds,
   resolveSingleEntryFromBackup,
   restoreBackup,
   restoreBackupEntry,
@@ -47,7 +50,7 @@ import { clearTestStorage } from "./test-storage-shim.ts";
 import { savePin } from "./revision-pin.ts";
 import { captureVaultLiveness, VaultLockedError } from "./vault-liveness.ts";
 import {
-  CommitConflict,
+  CommitConflict, commitEntries,
   HistoricRevisionUnreadable,
   lock as lockVault,
   type UnlockedVault,
@@ -59,10 +62,12 @@ const VAULT_ID = "99999999-9999-4999-8999-999999999999";
 const OTHER_VAULT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 const originalGetSnapshot = api.getSnapshot.bind(api);
+const {listRevisions, getRevision, restrictions, trashDeadlines} = api;
 const originalCommit = api.commitSnapshot.bind(api);
 
 afterEach(() => {
   clearTestStorage();
+  Object.assign(api, {listRevisions, getRevision, restrictions, trashDeadlines});
   api.getSnapshot = originalGetSnapshot;
   api.commitSnapshot = originalCommit;
 });
@@ -109,8 +114,9 @@ function sealEntries(entries: readonly VaultEntry[]): EncryptedEntry[] {
   });
 }
 
-function snapshot(revision: number, entries: readonly VaultEntry[]) {
+function snapshot(revision: number, entries: readonly VaultEntry[], recoveryKey?: Uint8Array) {
   const envelopes = [master()];
+  if (recoveryKey) envelopes.push(wrapRecoveryEnvelope({reason: "create", vaultKey, recoveryKey, vaultId: VAULT_ID, vaultKeyVersion: 1}));
   const encrypted = sealEntries(entries);
   return {
     vaultId: VAULT_ID,
@@ -348,6 +354,7 @@ test("restoreBackup: a commit conflict surfaces and wipes", async () => {
 });
 
 test("restoreBackup keeps the CAS conflict contract with real crypto", async () => {
+  api.restrictions = async () => ({vaults:[],entries:[]});
   const current = unlockedVault(5, [A, B]);
   const serialized = serializeBackupPackage({ kind: BACKUP_KIND, createdAt: "", snapshot: encodeVaultSnapshot(snapshot(5, [A, B])) });
   api.commitSnapshot = async () => { throw new ApiError(409, { currentRevision: 6 }); };
@@ -525,4 +532,176 @@ test("restoreBackupEntry keeps the CAS conflict contract with real crypto", asyn
     () => restoreBackupEntry({ current, pack, entryId: A.id, liveness }),
     CommitConflict,
   );
+});
+
+test("portable backup authenticates the source independently, including after destination rotation", () => {
+  const recovery = generateRecoveryKey();
+  const wire = encodeVaultSnapshot(snapshot(7, [A, B], recovery));
+  const pack = { kind: BACKUP_KIND, createdAt: "", snapshot: wire } as const;
+  const file = JSON.stringify(pack);
+  const target = { ...unlockedVault(2, []), vaultId: OTHER_VAULT_ID, vaultKeyVersion: 2 };
+  assert.throws(() => openBackupEntries(target, pack));
+  assert.deepEqual(readPortableBackup(file, "master", PASSWORD).map(e => e.id), [A.id, B.id]);
+  assert.equal(readPortableBackup(file, "recovery", formatRecoveryKey(recovery))[0]?.password, A.password);
+  assert.throws(() => readPortableBackup(file, "master", "incorrect"));
+  assert.throws(() => readPortableBackup(file, "recovery", formatRecoveryKey(generateRecoveryKey())));
+  wire.entries.pop();
+  assert.throws(() => readPortableBackup(JSON.stringify(pack), "recovery", formatRecoveryKey(recovery)));
+  assert.equal(target.entries.length, 0);
+  zeroize(recovery);
+});
+
+
+test("purge opens both authenticated historical survivors and blocks missing, modified or stale history", async () => {
+  const discarded = { ...B, deletedAt: "2026-02-01T00:00:00.000Z" };
+  const vault = unlockedVault(2, [A, discarded]);
+  const live = captureVaultLiveness(vault, () => 0, () => vault);
+  const versions = [encodeVaultSnapshot(snapshot(1, [{...A, password: "older-marker"}, B])),
+    encodeVaultSnapshot(snapshot(2, [A, discarded]))];
+  const summaries = versions.map(v => ({ revision: v.revision, vaultKeyVersion: 1, entryCount: 2,
+    createdAt: A.updatedAt, isActive: v.revision === 2 }));
+  let posted = false;
+  api.commitSnapshot = async (id, payload, plan) => {
+    posted = true;
+    assert.deepEqual(plan?.ids, [B.id]);
+    assert.equal(plan?.replacements.length, 2);
+    for (const change of plan!.replacements) {
+      const prior = versions[change.revision - 1]!;
+      assert.deepEqual(change.original, prior.sealedManifest);
+      const rewritten = { ...prior, sealedManifest: change.replacement, entries: prior.entries.filter(e => e.id !== B.id) };
+      const opened = openBackupEntries(vault, {kind: BACKUP_KIND, createdAt: A.updatedAt, snapshot: rewritten});
+      assert.deepEqual(opened.map(e => e.id), [A.id]);
+      assert.equal(opened[0]!.password, change.revision === 1 ? "older-marker" : A.password);
+    }
+    return {vaultId: id, ...payload};
+  };
+  api.listRevisions = async () => summaries.slice(1);
+  await assert.rejects(commitEntries(vault, [A], live, ""), IntegrityError);
+  api.listRevisions = async () => summaries;
+  api.getRevision = async (_, n) => ({...versions[n-1]!, entries: versions[n-1]!.entries.slice(1)});
+  await assert.rejects(commitEntries(vault, [A], live, ""));
+  api.getRevision = async (_, n) => ({...versions[n-1]!, vaultKeyVersion: 2});
+  await assert.rejects(commitEntries(vault, [A], live, ""));
+  api.getRevision = async (_, n) => versions[n-1]!;
+  await assert.rejects(commitEntries(vault, [A], live), IntegrityError);
+  assert.equal(posted, false);
+  const result = await commitEntries(vault, [A], live, "");
+  assert.equal(posted, true);
+  assert.deepEqual(result.entries.map(e => e.id), [A.id]);
+});
+
+test("portable copies check original IDs before assigning new IDs", async () => {
+  const text = serializeBackupPackage({kind: BACKUP_KIND,createdAt: A.updatedAt,
+    snapshot: encodeVaultSnapshot(snapshot(1,[A,B]))});
+  api.restrictions = async () => ({ vaults: [], entries: [{vaultId: OTHER_VAULT_ID,id: A.id}] });
+  const source = parseBackupPackage(text).snapshot.vaultId;
+  await assertCopyAllowed(source, [A.id,B.id]);
+  api.restrictions = async () => ({ vaults: [], entries: [{vaultId: VAULT_ID,id: A.id}] });
+  assert.deepEqual([...await allowedCopyIds(source,[A.id,B.id])],[B.id]);
+  await assert.rejects(assertCopyAllowed(source, [A.id,B.id]), BackupFormatError);
+  api.restrictions = async () => ({ vaults: [VAULT_ID], entries: [] });
+  await assert.rejects(assertCopyAllowed(source, [B.id]), BackupFormatError);
+});
+
+test("new exports exclude trash and a partial restore keeps unrelated live entries", async () => {
+  const discarded = {...B,deletedAt:A.updatedAt,purgeAfter:"2026-01-15T00:00:00.000Z"};
+  api.getSnapshot = async () => encodeVaultSnapshot(snapshot(2,[A,discarded]));
+  const pack = await buildBackupPackage(unlockedVault(2,[A,discarded]));
+  assert.deepEqual(pack.snapshot.entries.map(e => e.id),[A.id]);
+  assert.equal(openBackupEntries(unlockedVault(2,[A]),pack)[0]!.password,A.password);
+  const old = serializeBackupPackage({...pack,snapshot:encodeVaultSnapshot(snapshot(1,[A,B]))});
+  const C = {...A,id:"entry-c",password:"unchanged"};
+  const current = unlockedVault(3,[C]);
+  const liveness = captureVaultLiveness(current,()=>0,()=>current);
+  api.restrictions = async () => ({vaults:[],entries:[{vaultId:VAULT_ID,id:B.id}]});
+  api.commitSnapshot = async (vaultId,payload) => ({...payload,vaultId});
+  const restored = await restoreBackup({current,text:old,liveness});
+  assert.deepEqual(restored?.entries.map(e => e.id).sort(),[A.id,C.id]);
+  assert.equal(restored?.entries.find(e => e.id===C.id)?.password,C.password);
+  api.restrictions = async () => ({vaults:[VAULT_ID],entries:[]});
+  await assert.rejects(restoreBackup({current,text:old,liveness}),BackupFormatError);
+});
+
+test("two deadlines re-open every surviving version, including a previous key generation", async () => {
+  const C = {...A,id:"entry-c",password:"third-marker"};
+  const kit = generateRecoveryKey();
+  const old = snapshot(1,[{...A,password:"historic-marker"},B,C],kit);
+  const nextKey = generateVaultKey();
+  const master2 = wrapVaultKey({vaultKey:nextKey,wrappingKey:masterKey,vaultId:VAULT_ID,
+    type:"master",vaultKeyVersion:2,kdf:kdfParamsFrom(profile,salt)});
+  function currentRow(revision:number) {
+    const envelopes = [master2];
+    const entries = [A,B,C].map(e => {
+      const plaintext = encodeEntryPlaintext(e);
+      try {
+        return encryptEntry({vaultKey:nextKey,vaultId:VAULT_ID,entryId:e.id,plaintext,vaultKeyVersion:2,schemaVersion:1});
+      } finally { zeroize(plaintext); }
+    });
+    const data = {revision,entries,envelopes,vaultId:VAULT_ID,vaultKeyVersion:2,cryptoProtocolVersion:1 as const};
+    return {...data,sealedManifest:sealManifest({vaultKey:nextKey,manifest:buildManifest(data)})};
+  }
+  const head = currentRow(3);
+  const current = {...unlockedVault(2,[A,B,C]),vaultKeyVersion:2,vaultKey:nextKey,envelopes:[master2]};
+  const rows = [encodeVaultSnapshot(old),encodeVaultSnapshot(currentRow(2)),encodeVaultSnapshot(head)];
+  api.trashDeadlines = async () => ({vaultId:VAULT_ID,revision:2,batches:[[B.id]],pending:[{id:B.id,expiresAt:1}]});
+  api.listRevisions = async () => rows.slice(0,2).map(r => ({revision:r.revision,vaultKeyVersion:r.vaultKeyVersion,
+    createdAt:A.updatedAt,entryCount:3,isActive:r.revision===2}));
+  api.getRevision = async (_,n) => rows[n-1]!;
+  let epoch = 0;
+  const live = captureVaultLiveness(current,()=>epoch,()=>current);
+  const schedule = (secret:string) => planTrash(current,head,nextKey,[C.id,B.id],live,undefined,{
+    trashIds:[C.id], history:async () => ({method:"recovery",secret}), confirmAccount:async () => "account-fixture",
+  });
+  await assert.rejects(schedule(formatRecoveryKey(generateRecoveryKey())));
+  const {steps} = await schedule(formatRecoveryKey(kit));
+  assert.deepEqual(steps.map(s => s.ids),[[B.id],[C.id]]);
+  for (const secret of [formatRecoveryKey(kit),"historic-marker","account-fixture",C.password]) {
+    assert.equal(JSON.stringify(steps).includes(secret),false);
+  }
+  for (const [index,step] of steps.entries()) {
+    assert.equal(step.replacements.length,3+index);
+    for (const change of step.replacements) {
+      const row = rows[change.revision-1]!;
+      assert.deepEqual(change.original,row.sealedManifest);
+      row.entries = row.entries.filter(e => !step.ids.includes(e.id));
+      row.sealedManifest = change.replacement;
+    }
+    rows.push({...rows.at(-1)!,revision:4+index,sealedManifest:step.successor});
+    for (const wire of rows) {
+      const v = wire.revision===1 ? unlockedVault(1,[A]) : current;
+      const opened = openBackupEntries(v,{kind:BACKUP_KIND,snapshot:wire,createdAt:A.updatedAt});
+      assert.deepEqual(opened.map(e=>e.id).sort(),index ? [A.id] : [A.id,C.id]);
+      assert.equal(opened.find(e=>e.id===A.id)?.password,wire.revision===1?"historic-marker":A.password);
+    }
+  }
+  const late = schedule(formatRecoveryKey(kit));
+  epoch++;
+  await assert.rejects(late,VaultLockedError);
+  zeroize(kit,nextKey);
+});
+
+test("restoring the most recent deletion preserves the earlier sealed plan across a key change",async () => {
+  const live = unlockedVault(2,[A,B]);
+  api.trashDeadlines = async () => ({vaultId:VAULT_ID,revision:2,batches:[[B.id],[A.id]],
+    pending:[{id:B.id,expiresAt:1},{id:A.id,expiresAt:2}]});
+  api.listRevisions = async () => { throw Error("must reuse the previously verified prefix"); };
+  const plan=await planTrash(live,snapshot(3,[A,B]),vaultKey,[B.id],undefined,undefined,{restoreId:A.id});
+  assert.equal(plan.carry,true);
+  assert.deepEqual(plan.steps[0]!.replacements.map(r=>r.revision),[3]);
+});
+
+test("restoring content cannot re-arm a historic deletion, and client time cannot shorten retention",async () => {
+  const old = {...B,deletedAt:"2001-01-01T00:00:00.000Z",purgeAfter:"2001-01-15T00:00:00.000Z"};
+  const live = unlockedVault(2,[A,B]);
+  let writes = 0;
+  api.commitSnapshot = async (vaultId,payload) => {
+    writes++;
+    assert.equal(payload.restoredEntryId,B.id);
+    return {...payload,vaultId};
+  };
+  await assert.rejects(commitEntries(live,[A,old],undefined,undefined,{confirmAccount:async()=>""}),IntegrityError);
+  assert.equal(writes,0);
+  const current=unlockedVault(2,[A,old]);
+  await commitEntries(current,[A,{...B,deletedAt:null}],undefined,undefined,{restoreId:B.id});
+  assert.equal(writes,1);
 });

@@ -63,7 +63,7 @@ function apiEntry(
     updatedAt: nowIso(),
     domain: resolved.normalizedDomain,
     providerId: opts.providerId,
-    providerConfidence: 1,
+    providerConfidence: opts.providerId ? 1 : 0,
     providerMatchType: "heuristic",
     favorite: false,
     deletedAt: null,
@@ -77,7 +77,7 @@ export function classifyImportedEntry(fields: ImportFields): VaultEntry {
   const detected = detectCredential(password);
 
   if (detected?.kind === "api") {
-    const named = namedApi(detected.provider) ?? namedApi(hint);
+    const named = namedApi(detected.provider);
     return apiEntry(fields, {
       provider: detected.provider,
       providerId: named?.providerId ?? detected.provider.toLowerCase(),

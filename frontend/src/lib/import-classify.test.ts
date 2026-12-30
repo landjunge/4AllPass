@@ -8,7 +8,7 @@ import {
 } from "./import-classify.ts";
 
 const GITHUB_PAT = "ghp_demotokenvalue1";
-const OPENAI_KEY = "sk-demotokenvalue12ab";
+const OPENAI_KEY = "sk-proj-demotokenvalue12ab";
 const STRIPE_KEY = "sk_test_demokey12";
 
 test("GitHub PAT becomes an API entry, not a website login", () => {
@@ -90,4 +90,13 @@ test("provider JSON map and array import API keys", () => {
 
 test("Bitwarden-shaped JSON is not treated as a provider map", () => {
   assert.equal(entriesFromProviderJson({ items: [] }), null);
+});
+
+test("shared prefixes never silently choose OpenAI or GitHub", () => {
+  for (const [prefix, provider] of [["sk-ant-", "anthropic"], ["sk-or-", "openrouter"], ["sk-", ""]] as const) {
+    const entry = classifyImportedEntry({ nameHint: "OPENAI_API_KEY", password: prefix + "synthetic_value_only" });
+    assert.equal(entry.kind, "api");
+    assert.equal(entry.providerId, provider);
+    if (!provider) assert.equal(entry.url, "");
+  }
 });

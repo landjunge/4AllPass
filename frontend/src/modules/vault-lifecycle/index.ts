@@ -68,7 +68,7 @@ export interface VaultLifecycleActions {
   unlockWithBiometrics(): Promise<DeviceUnlockMechanism>;
   lock(): void;
   pullLocalIntoOpenVault(masterPassword: string, sourceId: string): Promise<void>;
-  saveEntries(entries: VaultEntry[], expected?: UnlockedVault): Promise<void>;
+  saveEntries(entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: import("../../lib/trash-plan.ts").TrashIntent): Promise<void>;
   migrateLegacyVault(): Promise<LegacyMigrationOutcome>;
   restoreSingleEntry(
     vault: UnlockedVault,
@@ -102,6 +102,8 @@ export function useVaultLifecycle(options: UseVaultLifecycleOptions): VaultLifec
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const vaultRef = useRef<UnlockedVault | null>(null);
   const lockEpoch = useRef(0);
+  const selected = useRef(activeVaultId);
+  selected.current = activeVaultId;
 
   const replaceUnlockedVault = useCallback((next: UnlockedVault | null) => {
     vaultRef.current = next;
@@ -245,7 +247,8 @@ export function useVaultLifecycle(options: UseVaultLifecycleOptions): VaultLifec
    */
   const findHeadRecovery = useCallback(async (masterPassword: string) => {
     if (!activeVaultId) throw feedbackError("no_vault_selected");
-    return findRecoverableRevision(activeVaultId, masterPassword);
+    return findRecoverableRevision(activeVaultId, masterPassword,
+      captureVaultLiveness(activeVaultId, () => lockEpoch.current, () => selected.current));
   }, [activeVaultId]);
 
   const restoreHeadRecovery = useCallback(async (
@@ -254,10 +257,11 @@ export function useVaultLifecycle(options: UseVaultLifecycleOptions): VaultLifec
   ) => {
     if (!activeVaultId) throw feedbackError("no_vault_selected");
     const epoch = lockEpoch.current;
+    const live = captureVaultLiveness(activeVaultId, () => lockEpoch.current, () => selected.current);
     await options.runWithStatus(async () => {
       setLockState("UNLOCKING");
       try {
-        const recovered = await restoreRecoveredRevision(activeVaultId, masterPassword, recovery);
+        const recovered = await restoreRecoveredRevision(activeVaultId, masterPassword, recovery, live);
         adoptUnlocked(epoch, recovered);
         writeActiveVaultId(activeVaultId);
       } catch (failure) {
@@ -321,13 +325,13 @@ export function useVaultLifecycle(options: UseVaultLifecycleOptions): VaultLifec
     }, "entries_imported");
   }, [adoptIfLive, captureLiveness, options]);
 
-  const saveEntries = useCallback(async (entries: VaultEntry[], expected?: UnlockedVault) => {
+  const saveEntries = useCallback(async (entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: import("../../lib/trash-plan.ts").TrashIntent) => {
     const current = vaultRef.current;
     if (expected && expected !== current) throw feedbackError("vault_locked");
     if (!current) throw feedbackError("vault_locked");
     const liveness = captureLiveness(current);
     await options.runWithStatus(async () => {
-      const next = await commitEntries(current, entries, liveness);
+      const next = await commitEntries(current, entries, liveness, purgePassword, intent);
       adoptIfLive(liveness, next);
     }, "entries_saved");
   }, [adoptIfLive, captureLiveness, options]);

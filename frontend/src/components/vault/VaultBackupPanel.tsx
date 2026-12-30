@@ -5,12 +5,13 @@ import {
   downloadBackupFile,
   listBackupEntries,
   parseBackupPackage,
+  readPortableBackup, assertCopyAllowed, allowedCopyIds,
   type BackupEntrySummary,
   type BackupPackage,
 } from "../../lib/backup.ts";
 import type { Line } from "../../lib/copy-mode.ts";
 import { EntryAlreadyPresentError } from "../../lib/entry-restore.ts";
-import { entryIdExists } from "../../lib/entries.ts";
+import { entryIdExists, newEntryId, wipeVaultEntry } from "../../lib/entries.ts";
 import { CommitConflict, HistoricRevisionUnreadable } from "../../lib/vault-session.ts";
 import { useApp } from "../../state/app-state.tsx";
 import { useCopy } from "../../state/copy-mode.tsx";
@@ -21,8 +22,8 @@ function describeRestoreError(error: unknown): Line {
   }
   if (error instanceof HistoricRevisionUnreadable) {
     return {
-      de: "Diese Sicherung ist vor einem Schlüsselwechsel und nicht lesbar.",
-      en: "This backup is from before a key change and cannot be read.",
+      de: "Bitte „Aus anderer Sicherung kopieren“ mit dem damaligen Zugang verwenden.",
+      en: "Use “Copy from another backup” with the original credential.",
     };
   }
   if (error instanceof EntryAlreadyPresentError) {
@@ -45,13 +46,15 @@ function describeRestoreError(error: unknown): Line {
  */
 export function VaultBackupPanel(): ReactNode {
   const { t } = useCopy();
-  const { vault, restoreBackup, restoreBackupEntry } = useApp();
+  const { vault, restoreBackup, restoreBackupEntry, saveEntries } = useApp();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Line | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [pack, setPack] = useState<BackupPackage | null>(null);
   const [entries, setEntries] = useState<BackupEntrySummary[] | null>(null);
   const [overlayNotice, setOverlayNotice] = useState<Line | null>(null);
+  const [method, setMethod] = useState<"master" | "recovery">("master");
+  const sourceSecret = useRef<HTMLInputElement>(null);
   const actionGen = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -124,6 +127,41 @@ export function VaultBackupPanel(): ReactNode {
     } catch (error) {
       setNotice(describeRestoreError(error));
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importCopies(file: File): Promise<void> {
+    if (!vault || !sourceSecret.current || busy) return;
+    const generation = actionGen.current;
+    setBusy(true);
+    setNotice(null);
+    try {
+      if (file.size > BACKUP_FILE_LIMIT_BYTES) throw new Error();
+      const raw = await file.text();
+      if (generation !== actionGen.current || !sourceSecret.current) return;
+      const {snapshot} = parseBackupPackage(raw);
+      const permitted = await allowedCopyIds(snapshot.vaultId, snapshot.entries.map(e => e.id));
+      if (generation !== actionGen.current || !sourceSecret.current) return;
+      const copies = readPortableBackup(raw, method, sourceSecret.current.value);
+      sourceSecret.current.value = "";
+      try {
+        const active = copies.filter(entry => !entry.deletedAt && permitted.has(entry.id));
+        if (!active.length) throw new Error();
+        if (!window.confirm(t({
+          de: active.length + " aktive Einträge als Kopien hinzufügen? Vorhandene Einträge bleiben erhalten.",
+          en: "Add " + active.length + " active entries as copies? Existing entries are kept.",
+        }))) return;
+        await assertCopyAllowed(snapshot.vaultId, active.map(e => e.id));
+        if (generation !== actionGen.current) return;
+        await saveEntries([...vault.entries, ...active.map(entry => ({ ...entry, id: newEntryId() }))], vault);
+      } finally {
+        copies.forEach(wipeVaultEntry);
+      }
+    } catch (error) {
+      if (generation === actionGen.current) setNotice(describeRestoreError(error));
+    } finally {
+      if (sourceSecret.current) sourceSecret.current.value = "";
       setBusy(false);
     }
   }
@@ -201,6 +239,31 @@ export function VaultBackupPanel(): ReactNode {
       >
         {t({ de: "Sicherung wiederherstellen", en: "Restore backup" })}
       </button>
+      <details onToggle={event => {
+        if (!event.currentTarget.open && sourceSecret.current) sourceSecret.current.value = "";
+      }}>
+        <summary>{t({ de: "Aus anderer Sicherung kopieren", en: "Copy from another backup" })}</summary>
+        <p>{t({ de: "Für neue Tresore oder nach Schlüsselwechsel. Nur aktive Einträge werden kopiert.",
+          en: "For new vaults or after key rotation. Only active entries are copied." })}</p>
+        <label>{t({ de: "Zugang zur Sicherung", en: "Backup credential" })}
+          <select value={method} disabled={busy} onChange={event => {
+            if (sourceSecret.current) sourceSecret.current.value = "";
+            setMethod(event.target.value === "master" ? "master" : "recovery");
+          }}>
+            <option value="master">{t({ de: "Master-Passwort", en: "Master password" })}</option>
+            <option value="recovery">{t({ de: "Wiederherstellungsschlüssel", en: "Recovery key" })}</option>
+          </select>
+          <input ref={sourceSecret} type="password" autoComplete="off" disabled={busy}
+            aria-label={t({ de: "Passwort oder Schlüssel", en: "Password or key" })} />
+        </label>
+        <label>{t({ de: "Sicherungsdatei auswählen", en: "Select backup file" })}
+          <input type="file" disabled={busy} onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importCopies(file);
+          }} />
+        </label>
+      </details>
       <input
         ref={fileInputRef}
         type="file"

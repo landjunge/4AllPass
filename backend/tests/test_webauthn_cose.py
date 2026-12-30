@@ -259,11 +259,14 @@ async def test_assert_after_hard_revoke_is_not_found(client):
     issued = await _issue(client, token, vault_id, "assert")
     assertion = key.assertion(base64.b64decode(issued["challenge"]))
 
+    from tests.security.helpers import _commit, _sealed_manifest
+    assert (await _commit(client, token, vault_id)).status_code == 200
     rotated = await client.post(
         f"/api/v1/vaults/{vault_id}/snapshots",
         headers=_auth(token),
         json={
-            "revision": 1,
+            "revision": 2,
+            "sealedManifest": _sealed_manifest(),
             "vaultKeyVersion": 2,
             "cryptoProtocolVersion": 1,
             "envelopes": [

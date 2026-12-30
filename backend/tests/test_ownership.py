@@ -155,3 +155,27 @@ async def test_register_device_roundtrip(client):
     assert listed.status_code == 200
     assert len(listed.json()) == 1
     assert listed.json()[0]["hasDeviceEnvelope"] is False
+
+
+async def test_key_generation_is_initial_or_one_step_and_rejection_preserves_head(client):
+    _, token = await _signup(client)
+    headers = _auth(token)
+    created = await client.post("/api/v1/vaults", headers=headers)
+    url = "/api/v1/vaults/" + created.json()["vaultId"]
+
+    async def publish(revision, generation):
+        master = dict(_master_envelope(), vaultKeyVersion=generation)
+        return await client.post(url + "/snapshots", headers=headers, json={
+            "expectedRevision": revision - 1, "revision": revision, "vaultKeyVersion": generation,
+            "cryptoProtocolVersion": 1, "envelopes": [master], "entries": [],
+            "sealedManifest": {key: master[key] for key in ("version", "encryption", "nonce", "ciphertext", "tag")},
+        })
+
+    assert (await publish(1, 2)).status_code == 422
+    assert (await publish(1, 1)).status_code == 200
+    for invalid in [0, 3, 2**31, True, 1.0, "1"]:
+        assert (await publish(2, invalid)).status_code == 422
+    assert (await client.get(url + "/snapshot", headers=headers)).json()["revision"] == 1
+    assert (await publish(2, 2)).status_code == 200
+    assert (await publish(3, 1)).status_code == 422
+    assert (await publish(3, 2)).status_code == 200

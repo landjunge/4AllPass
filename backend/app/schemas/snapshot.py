@@ -83,10 +83,26 @@ class VaultRevisionSummary(CamelModel):
     is_active: bool
 
 
+class ManifestChange(WriteModel):
+    revision: int = Field(strict=True, ge=1)
+    original: WireSealedManifest
+    replacement: WireSealedManifest
+
+
+class ExpiryStep(WriteModel):
+    ids: list[str] = Field(min_length=1, max_length=ENTRIES_MAX)
+    replacements: list[ManifestChange] = Field(min_length=1, max_length=10000)
+    successor: WireSealedManifest
+
+
 class SnapshotCommit(WriteModel):
+    expiry_steps: list[ExpiryStep] = Field(default_factory=list, max_length=ENTRIES_MAX)
+    carry_expiry: bool = Field(default=False, strict=True)
+    trashed_entry_ids: list[str] = Field(default_factory=list, max_length=ENTRIES_MAX)
+    restored_entry_id: str | None = Field(default=None, max_length=ID_CHARS_MAX)
     expected_revision: int | None = None
-    revision: int = Field(ge=1)
-    vault_key_version: int = Field(ge=1)
+    revision: int = Field(ge=1, le=2_147_483_647, strict=True)
+    vault_key_version: int = Field(ge=1, le=2_147_483_647, strict=True)
     crypto_protocol_version: Literal[1, 2]
     envelopes: list[WireKeyEnvelope] = Field(max_length=ENVELOPES_MAX)
     entries: list[WireEncryptedEntry] = Field(default_factory=list, max_length=ENTRIES_MAX)

@@ -9,6 +9,8 @@ re-attached, and that sealedManifest is present after the initial revision.
 
 from __future__ import annotations
 
+import time
+
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -21,7 +23,7 @@ from app.models.entry import EncryptedEntry
 from app.models.enums import EnvelopeType
 from app.models.key_envelope import KeyEnvelope
 from app.models.snapshot import VaultSnapshot
-from app.models.vault import Vault
+from app.models.vault import PendingEntry, RemovedEntry, Vault
 from app.schemas.snapshot import (
     SnapshotCommit,
     VaultRevisionSummary,
@@ -89,7 +91,7 @@ def _sealed_manifest_from_storage(value: dict | None) -> WireSealedManifest | No
     return WireSealedManifest.model_validate(value)
 
 
-def snapshot_to_wire(vault_id, snapshot: VaultSnapshot) -> WireVaultSnapshot:
+def _wire_envelopes(snapshot: VaultSnapshot) -> list[WireKeyEnvelope]:
     envelopes: list[WireKeyEnvelope] = []
     for env in snapshot.envelopes:
         kdf = None
@@ -109,6 +111,11 @@ def snapshot_to_wire(vault_id, snapshot: VaultSnapshot) -> WireVaultSnapshot:
                 kdf=kdf,
             )
         )
+    return envelopes
+
+
+def snapshot_to_wire(vault_id, snapshot: VaultSnapshot) -> WireVaultSnapshot:
+    envelopes = _wire_envelopes(snapshot)
     entries = [
         WireEncryptedEntry(
             id=entry.entry_id,
@@ -218,7 +225,46 @@ async def _lock_vault_and_current(
     return vault, snapshot.scalar_one_or_none()
 
 
-async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommit) -> VaultSnapshot:
+RETENTION_MS = 14 * 86400 * 1000
+
+
+def now_ms() -> int:
+    return time.time_ns() // 1_000_000
+
+
+async def sync_deadlines(db: AsyncSession, vault: Vault, payload: SnapshotCommit, purged: set[str]) -> None:
+    marked = set(payload.trashed_entry_ids)
+    restored = payload.restored_entry_id
+    if vault.crypto_protocol_version != 1:
+        if marked or restored is not None or purged:
+            raise HTTPException(409, "unsupported trash protocol")
+        return
+    present = {row.id for row in payload.entries}
+    if not marked <= present or len(marked) != len(payload.trashed_entry_ids):
+        raise HTTPException(409, "invalid pending set")
+    pending = {row.entry_id: row for row in await db.scalars(
+        select(PendingEntry).where(PendingEntry.vault_id == vault.id))}
+    now = now_ms()
+    if restored is not None:
+        if restored not in pending or restored in marked or restored not in present or purged:
+            raise HTTPException(409, "invalid restore")
+        if pending[restored].expires_at <= now:
+            raise HTTPException(410, "retention expired")
+        await db.delete(pending.pop(restored))
+    for entry_id, row in pending.items():
+        if entry_id in purged:
+            await db.delete(row)
+        elif entry_id not in marked:
+            raise HTTPException(409, "pending trash would be lost")
+        elif not purged and row.expires_at <= now:
+            raise HTTPException(410, "retention expired")
+    for entry_id in marked - pending.keys():
+        db.add(PendingEntry(vault_id=vault.id, entry_id=entry_id, expires_at=now + RETENTION_MS))
+
+
+async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommit,
+                          *, purged: set[str] | None = None, authorized: bool = False,
+                          _expiry_source: VaultSnapshot | None = None) -> VaultSnapshot:
     if payload.crypto_protocol_version not in (1, 2):
         raise HTTPException(status_code=422, detail="unsupported cryptoProtocolVersion")
     if payload.crypto_protocol_version != vault.crypto_protocol_version:
@@ -236,6 +282,16 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
     if payload.vault_key_version < current_vault_key_version:
         raise HTTPException(status_code=422, detail="vaultKeyVersion must not decrease")
 
+    if payload.vault_key_version > current_vault_key_version + 1:
+        raise HTTPException(status_code=422, detail="invalid vaultKeyVersion step")
+
+    if any(row.vault_key_version != payload.vault_key_version for row in (*payload.entries, *payload.envelopes)):
+        raise HTTPException(status_code=422, detail="inconsistent vaultKeyVersion")
+    if payload.entries:
+        removed = set(await db.scalars(select(RemovedEntry.entry_id).where(RemovedEntry.vault_id == vault.id)))
+        if any(row.id in removed for row in payload.entries):
+            raise HTTPException(status_code=409, detail="entry was removed")
+
     # After the first revision, every commit must carry a sealed manifest.
     # The server stores it opaque — it does not open it under the Vault Key.
     if current_revision >= 1 and payload.sealed_manifest is None:
@@ -250,14 +306,24 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
         )
     )
     revoked_ids = set(revoked.scalars().all())
-    if revoked_ids:
-        for env in payload.envelopes:
-            if env.type == "device" and env.device_id in revoked_ids:
-                raise HTTPException(
-                    status_code=422,
-                    detail="snapshot includes envelope for a revoked device",
-                )
+    if any(env.type == "device" and env.device_id in revoked_ids for env in payload.envelopes):
+        # A metadata DELETE can commit before the client removes the envelope.
+        # A presealed expiry manifest authenticates the existing envelope set:
+        # only the offline worker may carry it unchanged from this locked head.
+        # Password-confirmed arm/purge requests also set authorized and must
+        # never inherit this exception. No request field selects the source.
+        unchanged_expiry = (
+            current is not None and _expiry_source is current
+            and payload.crypto_protocol_version == 1 and authorized and bool(purged)
+            and payload.vault_key_version == current.vault_key_version
+            and payload.envelopes == _wire_envelopes(current)
+        )
+        if not unchanged_expiry:
+            raise HTTPException(status_code=422, detail="snapshot includes envelope for a revoked device")
 
+    if payload.crypto_protocol_version != 1 and (payload.expiry_steps or payload.carry_expiry):
+        raise HTTPException(409, "unsupported expiry protocol")
+    await sync_deadlines(db, vault, payload, purged or set())
     snapshot = VaultSnapshot(
         vault_id=vault.id,
         revision=payload.revision,
@@ -269,7 +335,7 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
     try:
         await db.flush()
     except IntegrityError as exc:
-        await db.rollback()
+        # The route rolls back its transaction, the background sweep its own savepoint.
         raise RevisionConflict(current_revision) from exc
 
     try:
@@ -289,4 +355,7 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
         .options(selectinload(VaultSnapshot.envelopes), selectinload(VaultSnapshot.entries))
     )
     stored = result.scalar_one()
+    if payload.crypto_protocol_version == 1:
+        from app.services.expiry import install
+        await install(db, vault, payload, authorized=authorized)
     return stored

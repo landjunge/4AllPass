@@ -59,7 +59,7 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 
 **A local password vault today. Task-specific access for AI is the goal.**
 
-If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. You can try the local vault and browser autofill today. Read the security notice above if you used an older preview.
+If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. This development branch requires a paired desktop client for the local vault. Read the security notice above if you used an older preview.
 
 Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is to let you authorize the use of a service for one task without showing the key to the AI. That protected access is not available for production use, and an independent security audit is still pending.
 
@@ -80,11 +80,17 @@ the vault desk. The browser and Mac app use the same player and keep the last
 verified media available during an interrupted update.
 
 - **Manage logins.** Save credentials in an encrypted vault and find entries when you need them. Review imported items before committing them.
-- **Use autofill when you choose.** With the browser extension configured, you can use saved logins in your browser. [Set up autofill](docs/autofill-extension.md)
+- **Use autofill when you choose.** Autofill requires the saved web origin and a matching credential type. Local extensions without desktop pairing are blocked. [Set up autofill](docs/autofill-extension.md)
 - **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. [Recovery](docs/recovery.md)
 - **Choose where data lives.** The vault can stay local. Encrypted sync is optional and needs a separate setup. There is currently no hosted service.
 
 On macOS, the desktop app saves encrypted backups and share files under `~/Documents/KiraBridge Family/4AllPass/`. The recovery kit still uses the normal download flow.
+
+### Development branch and existing data
+
+This is a test candidate. Use a disposable profile and a separate database. A server upgrade needs the matching Alembic migration and clients. Production registration is closed unless the operator explicitly enables it. Existing release downloads below do not contain these changes.
+
+For new v1 trash items the recovery window is 14 days. Manually emptying trash starts database cleanup immediately. Removing an entry across history requires an open vault and access to every affected revision. Account users also confirm with their account password. Offline copies, exports and backups can survive database cleanup. [What can be verified](docs/trash-and-recovery.md)
 
 ## Downloads
 

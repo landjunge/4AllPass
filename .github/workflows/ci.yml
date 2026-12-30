@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Lets the README download bot start the required checks for its own pull
-  # request (pull requests opened with GITHUB_TOKEN start no workflows).
+  # A maintainer can start checks for a bot pull request.
   workflow_dispatch:
 
 # Cancel outdated runs on the same branch/PR
@@ -186,13 +185,15 @@ jobs:
       - name: Pytest (SQLite default)
         working-directory: backend
         run: pytest
+      - name: Release provenance tests
+        run: python -m unittest discover -s scripts -p 'test_verify_release.py' -v
       - name: Protected executor contract (no real credentials)
         run: python -m pytest -q protected_executor/tests/test_core.py protected_executor/tests/test_binding.py protected_executor/tests/test_cap1.py
       - name: Check out TollGate for synthetic integration tests
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: landjunge/TollGate
-          ref: fcbdd93700811266a6651fdd4006d115a0191719
+          ref: c1fcb810ff19e9526cde504538f9c81d3b34bb64
           path: .ci-deps/tollgate
           persist-credentials: false
       - name: Protected executor and TollGate integration (synthetic only)
@@ -200,5 +201,5 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/.ci-deps/tollgate/src
         run: |
           # TollGate is optional locally. In CI a missing import must fail the job.
-          python -c 'import tollgate.workflow_control'
-          python -m pytest -q protected_executor/tests/test_tollgate.py
+          python -c 'import tollgate.workflow_control; from tollgate.accounting import accounts, db'
+          python -m pytest -q -rs protected_executor/tests

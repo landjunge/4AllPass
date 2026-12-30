@@ -10,11 +10,13 @@ import {
   classifySidecarRequestError,
   classifySidecarTransportRejection,
   getToken,
+  setToken,
 } from "./api.ts";
 import {
   OfflineTransportError,
   isOfflineError,
   setSnapshotCacheForTests,
+  rememberTrashReceipt,
   type SnapshotCache,
 } from "./snapshot-cache.ts";
 import { clearTestStorage } from "./test-storage-shim.ts";
@@ -184,4 +186,53 @@ test("Tauri request route keeps validation/protocol/capability rejection non-off
       return true;
     },
   );
+});
+
+test("due receipts are account-specific and an unavailable ledger cannot reject a valid vault list", async () => {
+  const { calls, cache } = cacheSpy();
+  setSnapshotCacheForTests(cache);
+  const row = { vaultId: "gone", ticket: "receipt", expiresAt: 1 };
+  const visible = [{ vaultId: "live" }];
+  let owner = "B", attempts = 0;
+  installTauri(async (_, args) => {
+    const path = args?.path;
+    if (path === "/api/v1/auth/local") return { status: 200, body: JSON.stringify({ accountId: owner, token: "fixture" }) };
+    if (path === "/api/v1/vaults") return { status: 200, body: JSON.stringify(visible) };
+    assert.equal(path, "/api/v1/vault-trash/restrictions");
+    attempts++;
+    return attempts === 1 ? { status: 503, body: "{}" }
+      : { status: 200, body: JSON.stringify({ removedVaults: [row] }) };
+  });
+  try {
+    rememberTrashReceipt(JSON.stringify(["sidecar", "A"]), row, 0);
+    await api.localSession();
+    assert.deepEqual(await api.listVaults(), visible);
+    assert.equal(attempts, 0);
+    owner = "A";
+    await api.localSession();
+    assert.deepEqual(await api.listVaults(), visible);
+    assert.equal(api.cleanupUnconfirmed(), true);
+    assert.equal(calls.remove, 0);
+    assert.deepEqual(await api.listVaults(), visible);
+    assert.equal(calls.remove, 1);
+    assert.equal(api.cleanupUnconfirmed(), false);
+    await api.listVaults();
+    assert.equal(attempts, 2);
+  } finally { setToken(null); }
+});
+
+test("web recovery ledger requests carry a deadline and abort without a confirmed cleanup", async () => {
+  const original = globalThis.fetch;
+  let bounded = false;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/vaults")) return new Response("[]");
+    bounded = init?.signal instanceof AbortSignal;
+    throw new DOMException("fixture timeout", "TimeoutError");
+  };
+  try {
+    rememberTrashReceipt(JSON.stringify(["/api/v1", null]), {vaultId:"sample", ticket:"fake", expiresAt:1}, 0);
+    assert.deepEqual(await api.listVaults(), []);
+    assert.equal(bounded, true);
+    assert.equal(api.cleanupUnconfirmed(), true);
+  } finally { globalThis.fetch = original; setToken(null); }
 });

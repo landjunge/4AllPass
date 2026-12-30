@@ -288,6 +288,22 @@ fn check_against(provider: CheckedProvider, key: &str, base: &str) -> (KeyCheckS
     }
 }
 
+// A provider label is not sufficient authority to send an arbitrary bearer.
+// Opaque or ambiguous values remain usable in the vault, never auto-tested.
+fn matches_provider(provider: CheckedProvider, key: &str) -> bool {
+    let prefixes: &[&str] = match provider {
+        CheckedProvider::GitHub => &["ghp_", "github_pat_"],
+        CheckedProvider::OpenAi => &["sk-proj-", "sk-svcacct-"],
+        CheckedProvider::OpenRouter => &["sk-or-"],
+        CheckedProvider::Stripe => &["sk_live_", "sk_test_"],
+    };
+    prefixes.iter().any(|prefix| {
+        key.strip_prefix(prefix).is_some_and(|suffix| {
+            !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        })
+    })
+}
+
 /// Shared by the real command and its tests. `base_for` resolves the host to
 /// talk to for a given provider — the real provider domain in production,
 /// a synthetic loopback fixture under test. Each item is independent: one
@@ -300,7 +316,7 @@ fn run_checks(items: Vec<KeyCheckRequest>, base_for: impl Fn(CheckedProvider) ->
             let (status, scope_hint, expiry) = match CheckedProvider::from_id(&item.provider_id) {
                 Some(_) if key.is_empty() => (KeyCheckStatus::NotCheckable, None, KeyExpiry::Unknown),
                 // Imported entries can carry a stale OpenAI tag. Never reroute a key.
-                Some(provider) if key.starts_with("sk-or-") != (provider == CheckedProvider::OpenRouter) => {
+                Some(provider) if !matches_provider(provider, key) => {
                     (KeyCheckStatus::NotCheckable, None, KeyExpiry::Unknown)
                 }
                 Some(provider) => check_against(provider, key, &base_for(provider)),

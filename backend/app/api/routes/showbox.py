@@ -16,7 +16,9 @@ from urllib.request import (
     build_opener,
 )
 
-from fastapi import APIRouter, HTTPException, Request as IncomingRequest
+from fastapi import APIRouter, Depends, HTTPException, Request as IncomingRequest
+from app.api.deps import get_session_store
+from app.api.rate_limit import enforce_rate_limit
 from fastapi.responses import Response
 
 from app.core.config import get_settings
@@ -96,7 +98,11 @@ def read_public_asset(side: str, asset: str, mime: str, limit: int) -> bytes:
         raise HTTPException(502, "Showbox asset unavailable") from None
 
 
-@router.get("/showbox/v1/4allpass/{side}/{asset:path}")
+async def limit_assets(request: IncomingRequest, store=Depends(get_session_store)):
+    await enforce_rate_limit(store, request, "public-asset", limit=120, window_seconds=60)
+
+
+@router.get("/showbox/v1/4allpass/{side}/{asset:path}", dependencies=[Depends(limit_assets)])
 def showbox_asset(side: str, asset: str, request: IncomingRequest) -> Response:
     story = side == "story" and asset in {"de.json", "en.json"}
     if (not story and side not in {"links", "rechts"}) or request.url.query:

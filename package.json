@@ -38,5 +38,10 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.4",
     "tsx": "^4.20.0"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "15.0.20"
+    }
   }
 }

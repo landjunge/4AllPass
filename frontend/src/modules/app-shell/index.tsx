@@ -73,7 +73,7 @@ interface AppActions {
   unlockWithBiometrics(): Promise<DeviceUnlockMechanism>;
   lock(): void;
   pullLocalIntoOpenVault(masterPassword: string, sourceId: string): Promise<void>;
-  saveEntries(entries: VaultEntry[], expected?: UnlockedVault): Promise<void>;
+  saveEntries(entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: import("../../lib/trash-plan.ts").TrashIntent): Promise<void>;
   migrateLegacyVault(): Promise<LegacyMigrationOutcome>;
   restoreSingleEntry(
     vault: UnlockedVault,
@@ -289,8 +289,8 @@ export function AppProvider({ children }: { children: ReactNode }): ReactNode {
       async pullLocalIntoOpenVault(masterPassword, sourceId) {
         await vaultLifecycle.pullLocalIntoOpenVault(masterPassword, sourceId);
       },
-      async saveEntries(entries, expected) {
-        await vaultLifecycle.saveEntries(entries, expected);
+      async saveEntries(entries, expected, purgePassword, intent) {
+        await vaultLifecycle.saveEntries(entries, expected, purgePassword, intent);
       },
       async migrateLegacyVault() {
         return vaultLifecycle.migrateLegacyVault();

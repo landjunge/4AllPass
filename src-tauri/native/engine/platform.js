@@ -19,6 +19,9 @@ globalThis.crypto = {
 globalThis.window = {__TAURI_INTERNALS__:true}
 const sessions = new Map()
 globalThis.localStorage = {
+  trashKeys() {
+    return JSON.parse(checked(nativeStore("4allpass.cache.trash-keys", "")))
+  },
   getItem(key) {
     if (key.startsWith("4allpass.session")) return sessions.get(key) ?? null
     return JSON.parse(checked(nativeStore(key, ""))).value ?? null

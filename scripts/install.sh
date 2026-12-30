@@ -5,8 +5,8 @@
 # curl -fsSL https://raw.githubusercontent.com/landjunge/4AllPass/main/scripts/install.sh | sh
 #
 # Channel: GitHub release tag `v0.1.2-rc.3` (override: FOURALLPASS_RELEASE=tag).
-# SHA-256 sidecar is required. Not notarized. Alternative: save this file,
-# read it, then: sh install.sh
+# SHA-256 sidecar is required. Mac terminal updates require an approved PKG.
+# Save and review the script before running it.
 #
 # Unlock is still the vault password. FastAPI mints no tokens.
 
@@ -27,9 +27,9 @@ arch=$(uname -m)
 
 asset_suffix() {
   if [ "$os" = Darwin ] && [ "$arch" = x86_64 ]; then
-    printf '%s\n' "_x64.dmg"
+    printf '%s\n' "_x64.pkg"
   elif [ "$os" = Darwin ] && [ "$arch" = arm64 ]; then
-    printf '%s\n' "_aarch64.dmg"
+    printf '%s\n' "_aarch64.pkg"
   elif [ "$os" = Linux ] && [ "$arch" = x86_64 ]; then
     printf '%s\n' "_amd64.AppImage"
   elif [ "$os" = Linux ] && [ "$arch" = amd64 ]; then
@@ -44,8 +44,27 @@ asset_suffix() {
 }
 
 # Only assets[].browser_download_url — never the release body, which GitHub
-# serializes first and may contain an older DMG link.
+# serializes first and may contain a previous installer link.
 pick_asset_url() {
+  case "$2" in
+    _x64.pkg|_aarch64.pkg)
+      printf '%s\n' "$1" | python3 -I -c '
+import json, sys
+release = json.load(sys.stdin)
+tag, suffix = sys.argv[1:]
+if release["tag_name"] != tag or release["draft"]:
+    sys.exit(1)
+name = "4AllPass_" + tag[1:] + suffix
+url = f"https://github.com/landjunge/4AllPass/releases/download/{tag}/{name}"
+assets = [a for a in release["assets"] if a["name"] == name]
+if len(assets) != 1 or assets[0]["state"] != "uploaded" or assets[0]["browser_download_url"] != url:
+    sys.exit(1)
+print(url)
+' "$CHANNEL" "$2"
+      return ;;
+    _amd64.AppImage) ;;
+    *) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -o '"browser_download_url":[[:space:]]*"[^"]*"' | sed 's/.*"\(https:\/\/[^"]*\)".*/\1/' | grep "${2}$" | head -n 1
 }
 
@@ -64,13 +83,18 @@ if [ "${1:-}" = "--pick-from-json" ]; then
   file=${3:-}
   [ -n "$suffix" ] && [ -n "$file" ] || die "usage: install.sh --pick-from-json SUFFIX FILE"
   json=$(cat "$file") || die "Could not read ${file}"
-  url=$(pick_asset_url "$json" "$suffix")
+  url=$(pick_asset_url "$json" "$suffix") || die "No matching verified release asset. Use the direct download for this platform."
   [ -n "$url" ] || die "No release asset matching *${suffix}."
   printf '%s\n' "$url"
   exit 0
 fi
 
 suffix=$(asset_suffix)
+
+if [ "$os" = Darwin ]; then
+  command -v python3 >/dev/null || die "Python 3.8 or later required."
+  printf '%s\n' "$CHANNEL" | grep -Eq '^v[0-9][0-9A-Za-z._-]*$' || die "Invalid tag."
+fi
 
 printf '%s\n' "4AllPass install"
 printf '%s\n' "Channel ${CHANNEL} · GitHub ${REPO}"
@@ -79,8 +103,8 @@ printf '%s\n' "Vault folders are never deleted."
 
 json=$(curl -fsSL "$API") || die "Could not load GitHub release tag ${CHANNEL}."
 
-# Must end with the suffix so *.dmg.sha256 is not picked as the installer.
-url=$(pick_asset_url "$json" "$suffix")
+# Must end with the suffix so *.pkg.sha256 is not picked as the installer.
+url=$(pick_asset_url "$json" "$suffix") || die "No matching verified release asset. Use the direct download for this platform."
 [ -n "$url" ] || die "No ${CHANNEL} asset matching *${suffix}. See https://github.com/${REPO}/releases/tag/${CHANNEL}"
 
 asset=$(printf '%s\n' "$url" | sed 's|.*/||')
@@ -114,22 +138,34 @@ printf '%s\n' "SHA-256 ok."
 if [ "$os" = Darwin ]; then
   # macOS package transaction. Keep this section self-contained for curl | sh.
   dest=/Applications/4AllPass.app
-  [ -w /Applications ] || die "No permission for /Applications. No copy installed."
-  command -v python3 >/dev/null || die "Python 3 required for atomic macOS update."
-  mnt=$(mktemp -d)
-  trap 'rm -f "$tmp"; hdiutil detach "$mnt" >/dev/null 2>&1 || true; rmdir "$mnt" 2>/dev/null || true' EXIT
-  hdiutil attach "$tmp" -readonly -nobrowse -quiet -mountpoint "$mnt" || die "Could not mount DMG."
-  python3 -I - "$mnt" "$dest" "$arch" <<'PY'
-import ctypes, os, shutil, subprocess, sys, tempfile
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  mv "$tmp" "$work/$asset" || { rm -f "$tmp"; exit 1; }
+  /usr/sbin/spctl --assess --type install "$work/$asset" || die "macOS did not approve this installer. Stopping."
+  /usr/sbin/pkgutil --expand-full "$work/$asset" "$work/expanded"
+  python3 -I - "$work/expanded" "$dest" "$arch" "$work/$asset" "$got" <<'PY'
+import hashlib, os, subprocess, sys, tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-mount, app = map(Path, sys.argv[1:3])
+expanded, app = map(Path, sys.argv[1:3])
 arch = sys.argv[3]
-mount = mount.resolve(strict=True)
+package = Path(sys.argv[4])
+if os.geteuid() == 0:
+    sys.exit("Use a regular account")
+expanded = expanded.resolve(strict=True)
+if {p.name for p in expanded.iterdir()} != {"Bom", "PackageInfo", "Payload"}:
+    sys.exit("Expected a scriptless component package")
+info = ET.parse(expanded / "PackageInfo").getroot()
+if (info.get("identifier") != "de.netzwerkpunkt.fourallpass"
+        or info.get("install-location") != "/Applications" or info.get("relocatable") != "false"
+        or info.find("scripts") is not None):
+    sys.exit("Unexpected installation target")
+mount = expanded / "Payload"
 source = mount / "4AllPass.app"
 if app != Path("/Applications/4AllPass.app") or app.parent.resolve() != app.parent:
     sys.exit("Unexpected installation root")
-if list(mount.glob("*.app")) != [source]:
+if list(mount.iterdir()) != [source]:
     sys.exit("Expected exactly one 4AllPass.app")
 def call(*args):
     subprocess.run([str(x) for x in args], check=True)
@@ -155,11 +191,6 @@ def verify(bundle):
         call("/usr/bin/lipo", binary, "-verify_arch", arch)
     call("/usr/bin/codesign", "--verify", "--deep", "--strict", bundle)
 
-def exchange(a, b):
-    rename = ctypes.CDLL(None, use_errno=True).renamex_np
-    if rename(os.fsencode(a), os.fsencode(b), 2):  # RENAME_SWAP
-        raise OSError(ctypes.get_errno(), "Atomic exchange failed")
-
 idle()
 verify(source)
 old = os.path.lexists(app)
@@ -181,31 +212,17 @@ if old:
     call("/usr/bin/diff", "-qr", app, backup)
     print("Verified application backup:", backup, flush=True)
 
-stage = Path(tempfile.mkdtemp(prefix=".4allpass-", dir=app.parent)) / app.name
-try:
-    call("/usr/bin/ditto", source, stage)
-    verify(stage)
-    call("/usr/bin/diff", "-qr", source, stage)
-    idle()
-    if old:
-        call("/usr/bin/diff", "-qr", app, backup)
-        exchange(app, stage)
-    else:
-        if os.path.lexists(app):
-            sys.exit("Installation changed during staging")
-        stage.rename(app)
-    try:
-        verify(app)
-        call("/usr/bin/diff", "-qr", source, app)
-    except BaseException:
-        if old:
-            exchange(app, stage)
-        else:
-            app.rename(stage)
-        raise
-finally:
-    shutil.rmtree(stage.parent)
-print("Installed and verified", app, "without starting it. Vault location unchanged.")
+idle()
+if hashlib.sha256(package.read_bytes()).hexdigest() != sys.argv[5]:
+    sys.exit("Installer changed before launch")
+if old:
+    call("/usr/bin/diff", "-qr", app, backup)
+elif os.path.lexists(app):
+    sys.exit("Installation changed during staging")
+call("/usr/bin/open", "-W", "-n", "-a", "/System/Library/CoreServices/Installer.app", package)
+verify(app)
+call("/usr/bin/diff", "-qr", source, app)
+print("Verified", app, "without starting it. Vault location unchanged.")
 PY
 elif [ "$os" = Linux ]; then
   bin="${HOME}/.local/bin"

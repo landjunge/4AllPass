@@ -35,12 +35,13 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="4AllPass_0.1.2-rc.4_aarch64.dmg herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon 0.1.2-rc.4" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="macOS Apple Silicon DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon DMG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="4AllPass_0.1.2-rc.4_x64.dmg herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel 0.1.2-rc.4" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="macOS Intel DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel DMG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_amd64.AppImage" title="4AllPass_0.1.2-rc.4_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.4" width="190" height="52"></a>
 </p>
+<p align="center">DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.</p>
 <!-- AUTO-DOWNLOADS:END -->
 
 <p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Server guide</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS-2">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json">Manifest</a></p>
@@ -112,7 +113,7 @@ RC4 package checks cover isolated core startup, denied machine handoffs and bund
 
 1. If upgrading from an earlier preview, read the security notice above first. Create an encrypted backup before updating.
 2. Choose a package listed in the release and verify its SHA-256 against the manifest. If your system blocks it, stop.
-3. Use a disposable test profile and synthetic data. Use the direct downloads for RC4. The [terminal scripts](docs/install-terminal.md) still default to RC3.
+3. Use a disposable test profile and synthetic data. Use the direct downloads for RC4. The [terminal scripts](docs/install-terminal.md) default to RC3 and cannot install the Mac preview.
 
 Changing the storage server requires signing out at the previous server first. Sessions without a recorded server binding require a new sign-in.
 
@@ -145,4 +146,4 @@ See the [full German license and English translation](LICENSE); the German text 
 
 ### Existing 4AllPass installations
 
-On macOS, close 4AllPass before updating. The terminal installer requires Python 3 and write access to /Applications. It validates the bundle and keeps a private rollback copy. Start only /Applications/4AllPass.app. The app preserves an existing local database and stops if both supported locations contain databases. See [deployment and recovery](deploy/LAYOUT.md) before updating an existing server.
+On macOS, close 4AllPass before updating. Use the direct download for your Mac’s processor. Keep a separate copy of the previous app and an encrypted backup of your data. Start only /Applications/4AllPass.app. The app preserves an existing local database and stops if both supported locations contain databases. See [deployment and recovery](deploy/LAYOUT.md) before updating an existing server.

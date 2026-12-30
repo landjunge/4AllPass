@@ -25,7 +25,7 @@ from package_machine_deny import (
     reusable_startup_evidence,
 )
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get("FOURALLPASS_CHECKOUT", Path(__file__).resolve().parent.parent)).resolve()
 
 
 def package_icon_checks(folder, result):
@@ -107,7 +107,18 @@ def built_checks(license_bytes, config, *, sidecar_only=False):
     with tempfile.TemporaryDirectory(prefix="4allpass-package-check-") as temporary:
         tmp = Path(temporary).resolve()
         if not sidecar_only and sys.platform == "darwin":
-            app = ROOT / "src-tauri/target/release/bundle/macos/4AllPass.app"
+            import mac_pkg
+            import make_pkg
+            arch = make_pkg.host()
+            original, pkg = make_pkg.locations(ROOT, config["version"], arch)
+            app = mac_pkg.verify(pkg, tmp / "pkg", original, make_pkg.IDENTIFIER, config["version"],
+                                 config["identifier"], arch)
+            make_pkg.check_app(app, ROOT, config["version"], arch)
+            result["pkg_sha256"] = hashlib.sha256(pkg.read_bytes()).hexdigest()
+            result["pkg_bom_verified"] = True
+            result["pkg_install_location"] = "/Applications"
+            result["pkg_license"] = True
+            result["pkg_nonroot_uid"] = os.geteuid()
             same_license(app / "Contents/Resources", license_bytes)
             package_icon_checks(app / "Contents/Resources", result)
             assert any(
@@ -133,29 +144,12 @@ def built_checks(license_bytes, config, *, sidecar_only=False):
                 if "Signature=adhoc" in signature.stderr
                 else "codesigned; see release evidence"
             )
-            dmg = next((ROOT / "src-tauri/target/release/bundle/dmg").glob("*.dmg"))
-            mount = tmp / "mounted"
-            mount.mkdir()
-            subprocess.run(
-                [
-                    "hdiutil",
-                    "attach",
-                    "-readonly",
-                    "-nobrowse",
-                    "-mountpoint",
-                    str(mount),
-                    str(dmg),
-                ],
-                check=True,
-                capture_output=True,
-            )
-            try:
-                assert (mount / "LICENSE").read_bytes() == license_bytes
-            finally:
-                subprocess.run(
-                    ["hdiutil", "detach", str(mount)], check=True, capture_output=True
-                )
-            result["dmg_root_license"] = True
+            sidecar = app / "Contents/MacOS/fourallpass-core"
+            assert os.access(sidecar, os.X_OK)
+            result["pkg_core_sha256"] = hashlib.sha256(sidecar.read_bytes()).hexdigest()
+            assert result["macos_runtime_policy"]["bundled_core"]["sha256"] == result["pkg_core_sha256"]
+            result["pkg_signed_notarized"] = os.getenv("MAC_SIGNED_AND_NOTARIZED") == "1"
+            result["pkg_core_startup"] = True
         elif not sidecar_only and sys.platform == "linux":
             image = next(
                 (ROOT / "src-tauri/target/release/bundle/appimage").glob("*.AppImage")
@@ -232,7 +226,7 @@ def built_checks(license_bytes, config, *, sidecar_only=False):
             if prior.exists() and not sidecar_only
             else None
         )
-        if reusable_startup_evidence(reused, result):
+        if not result.get("pkg_core_startup") and reusable_startup_evidence(reused, result):
             result["isolated_packaged_sidecar_database_startup"] = True
             result["packaged_ui_and_ap4_favicon_served"] = True
             result["packaged_machine_handoff_deny_v1"] = True

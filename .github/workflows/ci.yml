@@ -186,7 +186,12 @@ jobs:
         working-directory: backend
         run: pytest
       - name: Release provenance tests
-        run: python -m unittest discover -s scripts -p 'test_verify_release.py' -v
+        run: |
+          python -m unittest discover -s scripts -p 'test_verify_release.py' -v
+          python -m unittest discover -s scripts -p 'test_mac_pkg.py' -v
+          python -I scripts/update_readme_downloads.py --self-test
+          python -I scripts/check_readme_links.py
+          sh scripts/install-pick.test.sh
       - name: Protected executor contract (no real credentials)
         run: python -m pytest -q protected_executor/tests/test_core.py protected_executor/tests/test_binding.py protected_executor/tests/test_cap1.py
       - name: Check out TollGate for synthetic integration tests

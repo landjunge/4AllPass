@@ -176,7 +176,36 @@ def newest_lane(releases, wanted, required=None):
     return None
 
 
-def choose(releases):
+# Retain the two already published disk images until each CPU has a reviewed PKG.
+# Add new PKG digests only after native checks and an anonymous byte-for-byte readback.
+LEGACY_RC4 = {
+    "4AllPass_0.1.2-rc.4_aarch64.dmg": "74f93ec639e7c9060600095f2695491b8697e6ab8c8ab392f91e22bd64fe5bb9",
+    "4AllPass_0.1.2-rc.4_x64.dmg": "a0814fb2cd356d0df04bb4d8951b04ef08b39ea9a128c8f856e2615f0f13c7d0",
+}
+REVIEWED_PKGS = {}
+
+
+def verified_mac(tag, asset):
+    name = asset.get("name", "")
+    if not re.fullmatch(r"v[0-9][0-9a-z.-]*", tag):
+        return None
+    if name.endswith(".pkg"):
+        digest = REVIEWED_PKGS.get(name)
+    else:
+        digest = LEGACY_RC4.get(name)
+    if not digest or asset.get("digest") != "sha256:" + digest:
+        return None
+    if (asset.get("state") != "uploaded" or not asset.get("size")
+            or asset.get("browser_download_url") != f"https://github.com/landjunge/4AllPass/releases/download/{tag}/{name}"):
+        return None
+    for arch, label in (("x64", "macOS Intel"), ("aarch64", "macOS Apple Silicon")):
+        ext = "pkg" if name.endswith(".pkg") else "dmg"
+        if name == f"4AllPass_{tag[1:]}_{arch}.{ext}":
+            return label
+    return None
+
+
+def choose(releases, repo=None):
     """Newest desktop release plus newest linux-* Debian Remote, independently.
 
     Desktop (unprefixed v*) still offers only that one release: missing
@@ -188,6 +217,16 @@ def choose(releases):
     desktop = newest_lane(releases, "desktop")
     if desktop:
         chosen.update(pick_from(desktop))
+    if repo and repo.lower() == "landjunge/4allpass":
+        for key in ("macOS Apple Silicon", "macOS Intel"):
+            chosen.pop(key, None)
+        for release in published(releases):
+            for asset in release.get("assets", []):
+                tag = release["tag_name"]
+                label = verified_mac(tag, asset)
+                if label and (label not in chosen or (asset["name"].endswith(".pkg")
+                              and chosen[label][1]["name"].endswith(".dmg"))):
+                    chosen[label] = (tag, asset)
     remote = newest_lane(releases, "remote", required="Linux")
     if remote:
         linux = pick_from(remote).get("Linux")
@@ -263,6 +302,10 @@ def verify(repo, private, chosen):
         if current.get("state") != "uploaded" or not current.get("size"):
             problems.append(f"{label}: asset {asset['name']} is not a complete upload")
             continue
+        if repo.lower() == "landjunge/4allpass" and label.startswith("macOS "):
+            if private or verified_mac(_tag, current) != label:
+                problems.append(f"Unverified Mac installer for {label}")
+                continue
         if current.get("browser_download_url") != asset["browser_download_url"]:
             problems.append(f"{label}: asset {asset['name']} changed while checking")
             continue
@@ -283,16 +326,32 @@ def render(repo, chosen):
             continue
         tag, asset = chosen[label]
         version = version_of(tag)
+        if repo.lower() == "landjunge/4allpass" and label.startswith("macOS "):
+            if verified_mac(tag, asset) != label:
+                raise ValueError("Unverified Mac installer")
+            version = Path(asset["name"]).suffix[1:].upper() + " · " + version
         path = BUTTON_DIR / f"download-{slug(label)}.svg"
         buttons[path] = button_svg(label, version, color)
         url = escape(asset["browser_download_url"], quote=True)
         title = escape(f"{asset['name']} herunterladen / download", quote=True)
+        if label.startswith("macOS "):
+            title = escape(f"{label} {version} herunterladen / download", quote=True)
         alt = escape(f"Download {label} {version}", quote=True)
         links.append(
             f'<a href="{url}" title="{title}"><img src="{path.as_posix()}" '
             f'alt="{alt}" width="190" height="52"></a>'
         )
     block = '<p align="center">\n  ' + "\n  &nbsp;\n  ".join(links) + "\n</p>"
+    if repo.lower() == "landjunge/4allpass":
+        formats = [ext for ext in ("dmg", "pkg") if any(
+            label.startswith("macOS ") and asset["name"].endswith("." + ext)
+            for label, (_, asset) in chosen.items())]
+        notes = {
+            "dmg": "DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.",
+            "pkg": "PKG mit dem macOS-Installationsprogramm öffnen. / Open the PKG in macOS Installer.",
+        }
+        if formats:
+            block += '\n<p align="center">' + "<br>".join(notes[ext] for ext in formats) + "</p>"
     return buttons, block
 
 
@@ -314,7 +373,7 @@ def write(buttons, block):
     for path, svg in buttons.items():
         if not path.exists() or path.read_text(encoding="utf-8") != svg:
             path.write_text(svg, encoding="utf-8")
-    for name in MANAGED - {p.name for p in buttons}:
+    for name in MANAGED - {p.name for p in buttons} - {"download-windows.svg", "download-debian-remote.svg"}:
         (BUTTON_DIR / name).unlink(missing_ok=True)
     for page, text in updated.items():
         if page.read_text(encoding="utf-8") != text:
@@ -453,7 +512,7 @@ def main(argv):
     if not repo:
         raise SystemExit("GITHUB_REPOSITORY (owner/name) is required")
     private = bool(api(f"/repos/{repo}").get("private"))
-    chosen = choose(all_releases(repo))
+    chosen = choose(all_releases(repo), repo)
     if not chosen:
         print("No platform-specific release assets; keeping existing buttons unchanged.")
         summary(["### README downloads", "", "No platform release assets; nothing changed."])

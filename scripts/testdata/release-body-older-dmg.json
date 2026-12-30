@@ -1,12 +1,17 @@
-[
-  {
-    "tag_name": "desktop",
-    "body": "Previous Intel build: https://github.com/landjunge/4AllPass/releases/download/v0.0.1/4AllPass_0.0.1_x64.dmg",
-    "assets": [
-      {
-        "name": "4AllPass_0.1.1_x64.dmg",
-        "browser_download_url": "https://github.com/landjunge/4AllPass/releases/download/desktop/4AllPass_0.1.1_x64.dmg"
-      }
-    ]
-  }
-]
+{
+  "tag_name": "v0.1.2-rc.4",
+  "draft": false,
+  "body": "Previous Intel build: https://github.com/landjunge/4AllPass/releases/download/v0.0.1/4AllPass_0.0.1_x64.dmg",
+  "assets": [
+    {
+      "name": "4AllPass_0.1.2-rc.4_x64.dmg",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg"
+    },
+    {
+      "name": "4AllPass_0.1.2-rc.4_x64.pkg",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg"
+    }
+  ]
+}

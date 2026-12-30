@@ -33,12 +33,13 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="4AllPass_0.1.2-rc.4_aarch64.dmg herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon 0.1.2-rc.4" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="macOS Apple Silicon DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon DMG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="4AllPass_0.1.2-rc.4_x64.dmg herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel 0.1.2-rc.4" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="macOS Intel DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel DMG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_amd64.AppImage" title="4AllPass_0.1.2-rc.4_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.4" width="190" height="52"></a>
 </p>
+<p align="center">DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.</p>
 <!-- AUTO-DOWNLOADS:END -->
 
 <p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian-Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Serverhinweise</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS-2">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json">Manifest</a></p>
@@ -110,7 +111,7 @@ Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von M
 
 1. Lies bei einem Wechsel von einer älteren Vorabversion zuerst den Sicherheitshinweis oben. Lege vor der Aktualisierung eine verschlüsselte Sicherung an.
 2. Wähle ein im Release aufgeführtes Paket und vergleiche seine SHA-256 mit dem Manifest. Brich ab, wenn das System die Ausführung blockiert.
-3. Verwende ein eigenes Testprofil mit synthetischen Daten. Nutze für RC4 die direkten Downloads. Die [Terminal-Skripte](docs/install-terminal.md) wählen standardmäßig RC3.
+3. Verwende ein eigenes Testprofil mit synthetischen Daten. Nutze für RC4 die direkten Downloads. Die [Terminal-Skripte](docs/install-terminal.md) wählen standardmäßig RC3 und installieren die Mac-Vorabversion nicht.
 
 Beim Serverwechsel meldet dich die App zuerst am bisherigen Server ab. Bei einer Sitzung ohne gespeicherte Serverzuordnung musst du dich erneut anmelden.
 
@@ -143,4 +144,4 @@ Maßgeblich ist die [vollständige Lizenz auf Deutsch mit englischer Übersetzun
 
 ### Bestehende 4AllPass-Installationen
 
-Vor dem Update auf dem Mac 4AllPass schließen. Der Terminal-Installer benötigt Python 3 und Schreibzugriff auf /Applications. Er prüft das Paket und sichert die bisherige App privat. Nur /Applications/4AllPass.app starten. Bei zwei Datenbanken in den unterstützten Verzeichnissen stoppt die App zur Klärung. Vor Serverupdates die [Hinweise zu Installation und Rückweg](deploy/LAYOUT.md) beachten.
+Vor dem Update auf dem Mac 4AllPass schließen. Verwende den Direktdownload für deinen Prozessor. Sichere die bisherige App und deine verschlüsselten Daten getrennt. Nur /Applications/4AllPass.app starten. Bei zwei Datenbanken in den unterstützten Verzeichnissen stoppt die App zur Klärung. Vor Serverupdates die [Hinweise zu Installation und Rückweg](deploy/LAYOUT.md) beachten.

@@ -50,7 +50,10 @@ with tempfile.TemporaryDirectory(prefix="ap4-fixture-") as home:
         with subprocess.Popen([directory/"test",directory/"VaultService.js",str(port)],
                               env=dict(env, AP4_TEST_MARKER=str(marker))) as test:
             try:
-                until = time.monotonic() + 900
+                # Hosted Apple Silicon can spend a minute per native unlock.
+                # This budget ends at the locked marker, before the expiry checks.
+                marker_timeout = 2700 if os.uname().machine == "arm64" else 900
+                until = time.monotonic() + marker_timeout
                 while not marker.exists():
                     if test.poll() is not None or time.monotonic() > until:
                         raise RuntimeError("locked fixture missing")

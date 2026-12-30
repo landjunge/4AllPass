@@ -22,6 +22,7 @@ struct Reply: Decodable {
   var bin: [BinVault]?
   var localAccount: Bool?
   var cleanupPending: Bool?
+  var keyGeneration: Int?
   var authenticated = false, open = false
   var ids: [String] = [], rows: [Row] = []
   var selected, kit, generated, file, shareKey: String?
@@ -33,6 +34,7 @@ struct Reply: Decodable {
   var endpoint: String?
   var revisions: [Revision]?
   var preview: [Row]?
+  var skipped: Int?
   var past: [Row]?
   var inspected: Int?
   var candidate, broken, count: Int?
@@ -90,6 +92,7 @@ final class Desktop: ObservableObject {
   @Published var shuffle = false
   var savedAPI: [String: String]?
   private(set) var epoch = 0
+  private var permit = Engine.Permit()
   private var clipChange: Int?
   let queue = DispatchQueue(label: "4allpass.native.session", qos: .userInitiated)
   private let engine: Engine
@@ -161,16 +164,18 @@ final class Desktop: ObservableObject {
       CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
     }.min() ?? 0
     if idle >= 300 { lock(); return }
-    guard !state.busy, page == .home, info.localAccount == true, let revision = info.revision,
-      info.rows.contains(where: { $0.deleted && ($0.expiresAt ?? .infinity) <= Date().timeIntervalSince1970 * 1000 })
+    guard !state.busy, page == .home, let revision = info.revision,
+      info.rows.contains(where: { $0.deleted && $0.expiresAt != nil })
     else { return }
     let key = selected + "/" + String(revision)
-    guard key != lastSweep || Date().timeIntervalSince(lastSweepTime) >= 300 else { return }
+    guard key != lastSweep || Date().timeIntervalSince(lastSweepTime) >= 30 else { return }
     lastSweep = key
     lastSweepTime = Date()
     call("sweep")
   }
   func lock() {
+    permit.invalidate()
+    permit = Engine.Permit()
     awaitingLock = true
     epoch += 1
     go(info.authenticated ? .unlock : .login)
@@ -282,10 +287,10 @@ final class Desktop: ObservableObject {
     message = ""
     let remote = !endpoint.isEmpty
     let privateOrigin = !remote && op == "health" ? statusOrigin : nil
-    queue.async { [self, engine, host] in
+    queue.async { [self, engine, host, permit] in
       let server = privateOrigin.map(PrivateServerStatus.probe)
       let local = op == "health" && remote ? Self.localHealth(host) : nil
-      let result = Result { try JSONDecoder().decode(Reply.self, from: engine.call(op, args)) }
+      let result = Result { try JSONDecoder().decode(Reply.self, from: engine.call(op, args, permit: permit)) }
       DispatchQueue.main.async {
         guard ticket == self.epoch else { return }
         self.state.busy = false
@@ -327,12 +332,9 @@ final class Desktop: ObservableObject {
           if op == "lock" { self.awaitingLock = next.open }
           if op == "sweep" {
             if next.noChange == true { return }
-            self.info.rows = next.rows
-            self.info.revision = next.revision
-            self.info.past = nil
-            self.info.inspected = nil
-            self.info.revisions = nil
-            self.message = self.t("Datenbank bereinigt. Kopien ungeprüft.", "Database cleaned. Copies unverified.")
+            self.info = next
+            self.lock()
+            self.message = self.t("Tresor aktualisiert. Bitte erneut entsperren.", "Vault updated. Please unlock again.")
             return
           }
           if op == "vaultBin", next.ids.contains(self.selected) { next.selected = self.selected }

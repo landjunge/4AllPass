@@ -67,7 +67,7 @@ function row(e:VaultEntry) {
 }
 function present(extra:object={}) {
   return {authenticated,ids,localAccount,cleanupPending:api.cleanupUnconfirmed(),selected:vault?.vaultId??readActiveVaultId(),open:!!vault&&!kit,
-    revision:vault?.revision,rows:!kit&&vault?vault.entries.map(row):[],...extra}
+    revision:vault?.revision,keyGeneration:vault?.vaultKeyVersion,rows:!kit&&vault?vault.entries.map(row):[],...extra}
 }
 async function run(op:string, p:Record<string,string>) {
   if(op==="endpoint"&&!authenticated){
@@ -133,7 +133,8 @@ async function run(op:string, p:Record<string,string>) {
   if(kit)throw Error()
   if(op!=="restoreHead"&&op!=="health")recovery=null
   if(!vault&&ids.includes(p.id)&&op==="findHead"){
-    const found=await session.findRecoverableRevision(p.id,p.master)
+    const live=captureVaultLiveness(p.id,()=>epoch,()=>!vault&&ids.includes(p.id)?p.id:null)
+    const found=await session.findRecoverableRevision(p.id,p.master,live)
     if(!found)throw Error()
     const count=found.entries.length
     found.entries.forEach(wipeVaultEntry)
@@ -151,9 +152,11 @@ async function run(op:string, p:Record<string,string>) {
     recovery=null
     if(vault||!chosen||!ids.includes(p.id)||chosen.vaultId!==p.id||
        String(chosen.revision)!==p.candidate||String(chosen.brokenRevision)!==p.broken)throw Error()
+    const live=captureVaultLiveness(p.id,()=>epoch,()=>!vault&&ids.includes(p.id)?p.id:null)
     const head=await api.getVault(p.id)
+    live.assertLive()
     if(head.activeRevision!==chosen.brokenRevision||head.activeVaultKeyVersion!==chosen.vaultKeyVersion)throw Error()
-    vault=await session.restoreRecoveredRevision(p.id,p.master,chosen)
+    vault=await session.restoreRecoveredRevision(p.id,p.master,chosen,live)
     if(session.isLegacyVault(vault)){close();throw new ApiError(428,{})}
     writeActiveVaultId(p.id)
     return present()
@@ -187,7 +190,15 @@ async function run(op:string, p:Record<string,string>) {
   const entries=current.entries
   const entry=entries.find(x=>x.id===p.id)
   async function commit(next:VaultEntry[],purgePassword?:string){
-    const updated=await session.commitEntries(current,next,live,purgePassword,op==="restore"?{restoreId:p.id}:{automatic:op==="sweep"})
+    const updated=await session.commitEntries(current,next,live,purgePassword,{
+      ...(op==="restore"?{restoreId:p.id}:op==="trash"?{trashIds:[p.id]}:{}),
+      confirmAccount:async()=>localAccount?"":p.accountPassword??"",
+      history:async generation=>{
+        const secret=p["history"+generation]??p.history
+        if(!secret)throw new ApiError(428,{})
+        return {method:(p["method"+generation]??p.historyMethod)==="recovery"?"recovery":"master",secret}
+      },
+    })
     live.assertLive()
     vault=updated
     return present()
@@ -196,9 +207,11 @@ async function run(op:string, p:Record<string,string>) {
     case "purgeAll":
       return commit(items.activeEntries(entries),localAccount?"":p.accountPassword??"")
     case "sweep":{
-      if(!localAccount)throw Error()
-      const next=items.retainPending(entries)
-      return next.length===entries.length?present({noChange:true}):commit(next,"")
+      const active=await api.getVault(current.vaultId)
+      live.assertLive()
+      if(active.vaultId!==current.vaultId || (active.activeRevision??0)<=current.revision)return present({noChange:true})
+      close()
+      return present()
     }
     case "demo":{
       const next=items.withAutofillDemoEntry(entries)
@@ -244,7 +257,14 @@ async function run(op:string, p:Record<string,string>) {
       const snapshot=decodeVaultSnapshot(wire)
       assertHistoricSelection(snapshot,historic,current.vaultId)
       const records=session.openHistoricEntries(snapshot,current)
-      try{return await commit(records)}finally{records.forEach(wipeVaultEntry);historic=null}
+      try{
+        // A historical trash flag is never a new deletion order. Preserve
+        // today's version of that entry, including any current pending state.
+        const oldTrash=new Set(records.filter(e=>e.deletedAt).map(e=>e.id))
+        const keep=entries.filter(e=>e.deletedAt||oldTrash.has(e.id))
+        const protectedIds=new Set(keep.map(e=>e.id))
+        return await commit([...records.filter(e=>!e.deletedAt&&!protectedIds.has(e.id)),...keep])
+      }finally{records.forEach(wipeVaultEntry);historic=null}
     }
     case "backup":return present({file:serializeBackupPackage(await buildBackupPackage(current))})
     case "restoreBackup":{
@@ -272,11 +292,14 @@ async function run(op:string, p:Record<string,string>) {
       pendingSource=p.source
       return present({preview:pending.map(row)})
     }
-    case "browser-preview":
+    case "browser-preview":{
       clearPending()
-      pending=entriesFromBrowserLogins(JSON.parse(p.file))
+      const {rows,skipped}=JSON.parse(p.file)
+      if(!Array.isArray(rows)||(skipped!==null&&(!Number.isSafeInteger(skipped)||skipped<0)))throw Error()
+      pending=entriesFromBrowserLogins(rows)
       browserPending=true
-      return present({preview:pending.map(row)})
+      return present({preview:pending.map(row),skipped:(skipped??0)+rows.length-pending.length})
+    }
     case "preview":
       clearPending()
       pending=p.key?openSharePackage(p.file,p.key):parsePlaintextExport(p.file).entries
@@ -316,7 +339,7 @@ async function run(op:string, p:Record<string,string>) {
     }
   }
   if(!entry)throw Error()
-  if(op==="restore"&&entry.deletedAt&&items.retainPending([entry]).length)return commit(items.restoreEntryFromTrashById(entries,p.id))
+  if(op==="restore"&&entry.deletedAt)return commit(items.restoreEntryFromTrashById(entries,p.id))
   if(op==="purge"&&entry.deletedAt)return commit(items.purgeTrashedEntryById(entries,p.id),localAccount?"":p.accountPassword??"")
   if(entry.deletedAt)throw Error()
   switch(op){

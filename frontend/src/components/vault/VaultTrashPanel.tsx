@@ -43,8 +43,8 @@ export function VaultTrashPanel({
       <h3>{t({ de: "Papierkorb", en: "Trash" })}</h3>
       <p className="hint">
         {t({
-          de: "14 Tage wiederherstellbar. Bereinigung benötigt einen geöffneten Tresor, bei Serverkonten zusätzlich das Kontopasswort. Externe Kopien ungeprüft.",
-          en: "Restorable for 14 days. Cleanup requires an open vault and, for server accounts, the account password. External copies unverified.",
+          de: "14 Tage wiederherstellbar. Neue Löschaufträge gelten auch bei gesperrtem Tresor. Der Dienst arbeitet sie bei Betrieb oder nach Neustart ab. Externe Kopien ungeprüft.",
+          en: "Restorable for 14 days. New removal orders remain active while locked. The service processes them while running or after restart. External copies unverified.",
         })}
       </p>
 
@@ -104,7 +104,7 @@ export function VaultTrashPanel({
                     type="button"
                     className="link"
                     data-testid={`trash-restore-${entry.id}`}
-                    disabled={busy || Date.parse(entry.purgeAfter ?? "") <= Date.now()}
+                    disabled={busy}
                     onClick={() => onRestore(entry)}
                   >
                     {t({ de: "Wiederherstellen", en: "Restore" })}

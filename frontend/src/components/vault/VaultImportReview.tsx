@@ -35,6 +35,7 @@ export function VaultImportReview({
                 })
               : t({ de: "Klartextdatei übernehmen", en: "Import plaintext file" })}
         </h2>
+        {!!pending.skipped && <p role="status">{t({de:"Übersprungene Zeilen", en:"Skipped rows"})} · {pending.skipped}</p>}
         <p>
           {pending.source === "share"
             ? t({

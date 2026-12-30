@@ -45,7 +45,7 @@ export function BrowserCards({
   onEnsureDemoLogin,
 }: {
   vaultId: string;
-  onLogins: (rows: BrowserLoginRow[]) => void;
+  onLogins: (rows: BrowserLoginRow[], skipped?: number) => void;
   onEnsureDemoLogin: () => Promise<void>;
 }): ReactNode {
   const { t } = useCopy();
@@ -167,6 +167,7 @@ export function BrowserCards({
     setError(null);
     setBusy(true);
     const rows: BrowserLoginRow[] = [];
+    let skipped = 0;
     try {
       for (const key of selected) {
         const split = key.indexOf(":");
@@ -175,9 +176,10 @@ export function BrowserCards({
         const profileId = key.slice(split + 1);
         if (!isImportable(key)) continue;
         const part = await importBrowserLogins(browserId, profileId);
-        rows.push(...part);
+        rows.push(...part.rows);
+        skipped += part.skipped ?? 0;
       }
-      onLogins(rows);
+      onLogins(rows, skipped);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

@@ -73,7 +73,7 @@ interface AppActions {
   unlockWithBiometrics(): Promise<DeviceUnlockMechanism>;
   lock(): void;
   pullLocalIntoOpenVault(masterPassword: string, sourceId: string): Promise<void>;
-  saveEntries(entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: {restoreId?: string; automatic?: boolean}): Promise<void>;
+  saveEntries(entries: VaultEntry[], expected?: UnlockedVault, purgePassword?: string, intent?: import("../../lib/trash-plan.ts").TrashIntent): Promise<void>;
   migrateLegacyVault(): Promise<LegacyMigrationOutcome>;
   restoreSingleEntry(
     vault: UnlockedVault,

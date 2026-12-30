@@ -16,6 +16,7 @@ export type SettingsPane = "general" | "devices" | "security" | "trash";
 export type ImportSource = "plaintext" | "share" | "browser";
 
 export interface ImportPending {
+  skipped?: number;
   count: number;
   entries: VaultEntry[];
   source: ImportSource;

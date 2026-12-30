@@ -69,7 +69,7 @@ export function VaultBin() {
         });
       }}>{t({ de: "Tresor-Papierkorb leeren", en: "Empty vault trash" })}</button>}
       {rows.map(v => <p key={v.ticket}>{v.vaultId} · {new Date(v.expiresAt).toLocaleString()}{" "}
-        <button disabled={busy || Date.now() >= v.expiresAt} onClick={() => decide("restore", v.vaultId, v.ticket, 0)}>
+        <button disabled={busy} onClick={() => decide("restore", v.vaultId, v.ticket, 0)}>
           {t({ de: "Wiederherstellen", en: "Restore" })}</button>
         <button disabled={busy} onClick={() => decide("purge", v.vaultId, v.ticket, 0)}>
           {t({ de: "Jetzt entfernen", en: "Remove now" })}</button></p>)}

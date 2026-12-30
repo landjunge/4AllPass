@@ -76,14 +76,66 @@ struct Entries: View {
           }
         }
       }
-    }.alert(
-      m.t("In den Papierkorb legen?", "Move to trash?"),
-      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-      presenting: removing
-    ) { row in
-      Button(m.t("Löschen", "Delete"), role: .destructive) { m.call("trash", ["id": row.id]) }
-      Button(m.t("Abbrechen", "Cancel"), role: .cancel) {}
+    }.sheet(item: $removing) { row in
+      EntryTrashPrompt(row: row).environmentObject(m)
     }
+  }
+}
+
+struct TrashCredentials: View {
+  @EnvironmentObject var m: Desktop
+  @Binding var fields: [String:String]
+  func field(_ name: String, _ fallback: String = "") -> Binding<String> {
+    Binding(get: { fields[name] ?? fallback }, set: { fields[name] = $0 })
+  }
+  var body: some View {
+    if m.info.localAccount != true {
+      SecureField(m.t("Kontopasswort", "Account password"), text: field("accountPassword"))
+    }
+    if let version = m.info.keyGeneration, version > 1 {
+      DisclosureGroup(m.t("Bei früheren Schlüsselwechseln", "For earlier key rotations")) {
+        Text(m.t("Nur betroffene Versionen. Prüfung auf diesem Mac.",
+                 "Affected versions only. Checked on this Mac."))
+        ScrollView {
+          LazyVStack {
+            ForEach(1..<version, id: \.self) { i in
+              Picker(String(i), selection: field("method" + String(i), "master")) {
+                Text(m.t("Masterpasswort", "Master password")).tag("master")
+                Text(m.t("Wiederherstellungsschlüssel", "Recovery key")).tag("recovery")
+              }
+              SecureField(m.t("Frühere Version ", "Earlier version ") + String(i),
+                          text: field("history" + String(i)))
+            }
+          }
+        }.frame(height: 130)
+      }
+    }
+  }
+}
+
+struct EntryTrashPrompt: View {
+  @EnvironmentObject var m: Desktop
+  @Environment(\.dismiss) private var dismiss
+  @State private var fields = [String:String]()
+  let row: Row
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text(m.t("In den Papierkorb legen?", "Move to trash?")).font(.headline)
+      Text(row.title).lineLimit(1)
+      Text(m.t("Nach 14 Tagen auch aus früheren Datenbankständen entfernen. Externe Kopien ungeprüft.",
+               "Remove from database history after 14 days. External copies unverified."))
+      TrashCredentials(fields: $fields)
+      HStack {
+        Button(m.t("Abbrechen", "Cancel")) { dismiss() }
+        Button(m.t("In den Papierkorb", "Move to trash"), role: .destructive) {
+          var input = fields
+          input["id"] = row.id
+          fields = [:]
+          dismiss()
+          m.call("trash", input)
+        }.disabled(m.info.localAccount != true && fields["accountPassword", default: ""].isEmpty)
+      }
+    }.padding(20).frame(width: 420).onDisappear { fields = [:] }
   }
 }
 
@@ -170,6 +222,9 @@ struct ImportReview: View {
   var body: some View {
     let entries = m.info.preview ?? []
     Text(m.t("Import prüfen", "Review import")).font(.title2.bold())
+    if let skipped = m.info.skipped, skipped > 0 {
+      Text(m.t("Übersprungene Zeilen", "Skipped rows") + " · " + String(skipped))
+    }
     Text(
       m.t(
         "Einträge werden hinzugefügt. Unverschlüsselte Quelldateien anschließend sicher entfernen.",

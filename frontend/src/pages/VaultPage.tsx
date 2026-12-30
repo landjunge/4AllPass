@@ -56,6 +56,7 @@ export function VaultPage(): ReactNode {
 
   return (
     <ReviewHost><div className="vault">
+      {vault.trashConfirmation}
       {app.recoveryMasterOffer?.vaultId === vault.vault.vaultId ? <RecoveryMasterDialog
         offer={app.recoveryMasterOffer} error={app.error} passwordsCollide={app.passwordsCollide}
         complete={app.completeRecoveryMasterOffer} dismiss={app.dismissRecoveryMasterOffer}

@@ -55,11 +55,15 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       var memory = [String: String]()
       var offline = false
       var damaged = 0
+      var cancelOnRead: Engine.Permit?
+      var sends = 0
       let engine = try Engine(
         script: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])),
         transport: { input in
           if offline { return #"{"error":{"code":"offline_network"}}"# }
+          sends += 1
           let response = Fixture.shared.send(input)
+          cancelOnRead?.invalidate()
           // Break only the latest synthetic wire snapshot, including the historic route.
           if damaged > 0, let data = response.data(using: .utf8),
              var reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -125,6 +129,17 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       try rejected("restoreHead", credentials)
       try rejected("restoreHead", choice)
       try run("findHead", credentials)
+      let interrupted = Engine.Permit()
+      cancelOnRead = interrupted
+      let beforeLock = sends
+      do {
+        _ = try engine.call("restoreHead", choice, permit: interrupted)
+        fatalError("accepted cancelled restore")
+      } catch Engine.Failure.rejected(499) {}
+      precondition(sends == beforeLock + 1)
+      cancelOnRead = nil
+      print("PASS lock during native restore blocks all following dispatches")
+      try run("findHead", credentials)
       let repaired = try run("restoreHead", choice)
       precondition(repaired["revision"] as? Int == damaged + 1 && (repaired["rows"] as! [Dict]).count == 1)
       damaged = 0
@@ -158,9 +173,16 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       precondition(entry["password"] == nil)
       let target = ["id": entry["id"] as! String]
       try run("favorite", target)
-      try run("trash", target)
+      try rejected("trash", target)
+      let trashHead = try run("trash", target.merging(["accountPassword":account["password"]!]) { _,new in new })
+      precondition(memory["4allpass.cache.live." + id] == nil)
       try rejected("edit", target)
       try run("restore", target)
+      let oldTrash = ["revision":String(trashHead["revision"] as! Int)]
+      try run("inspectRevision", oldTrash)
+      let repairedRows = try run("historic", oldTrash)["rows"] as! [Dict]
+      precondition(repairedRows.count == 1 && repairedRows[0]["deleted"] as? Bool == false)
+      try run("edit", target)
       try run("lock")
       try rejected("edit", target)
       try rejected("unlock", ["id": id, "master": "wrong-credential"])
@@ -226,7 +248,7 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let drop = (secondSave["rows"] as! [Dict]).first { $0["title"] as? String == "Discard" }!["id"] as! String
       let both = String(secondSave["revision"] as! Int)
       let oldFile = try run("backup")["file"] as! String
-      try run("trash", ["id":drop])
+      try run("trash", ["id":drop,"accountPassword":account["password"]!])
       try rejected("purge", ["id":drop])
       try run("purge", ["id":drop,"accountPassword":account["password"]!])
       let past = try run("inspectRevision", ["revision":both])["past"] as! [Dict]
@@ -243,9 +265,10 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       try run("preview", ["file": share["file"] as! String, "key": share["shareKey"] as! String])
       try run("cancel")
       let sample =
-        #"[{"title":"Test","username":"fixture","password":"fixture-only","url":"https://example.org","source":"fixture"}]"#
+        #"{"rows":[{"title":"Test","username":"fixture","password":"fixture-only","url":"https://example.org","source":"fixture"}],"skipped":3}"#
       let browser = try run("browser-preview", ["file": sample])
-      precondition((browser["preview"] as? [Dict])?.count == 1)
+      precondition((browser["preview"] as? [Dict])?.count == 1 && browser["skipped"] as? Int == 3)
+      try rejected("browser-preview", ["file": #"{"rows":[],"skipped":-1}"#])
       try run("cancel")
       func browserImport(_ file: String) throws -> [Dict] {
         let preview = try run("browser-preview", ["file": file])["preview"] as! [Dict]
@@ -289,6 +312,26 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
       let kept = try run("purge", ["id":remove])["rows"] as! [Dict]
       precondition(kept.count == liveRows.count-1)
       try rejected("edit", ["id":remove])
+      let timed = try run("save", ["kind":"web","title":"Timed fixture","password":"fixture-only"])
+      let timedId = (timed["rows"] as! [Dict]).first { $0["title"] as? String == "Timed fixture" }!["id"] as! String
+      let scheduled = try run("trash", ["id":timedId])
+      try run("lock")
+      let marker = URL(fileURLWithPath: ProcessInfo.processInfo.environment["AP4_TEST_MARKER"]!)
+      try Data().write(to: marker, options: .withoutOverwriting)
+      let done = marker.appendingPathExtension("done")
+      let limit = Date().addingTimeInterval(60)
+      while !FileManager.default.fileExists(atPath: done.path) {
+        precondition(Date() < limit)
+        Thread.sleep(forTimeInterval: 0.25)
+      }
+      let resumed = try run("unlock", credentials)
+      let surviving = Set(kept.map { $0["id"] as! String })
+      precondition(Set((resumed["rows"] as! [Dict]).map { $0["id"] as! String }) == surviving)
+      for revision in [timed,scheduled] {
+        let past = try run("inspectRevision", ["revision":String(revision["revision"] as! Int)])["past"] as! [Dict]
+        precondition(Set(past.map { $0["id"] as! String }) == surviving)
+      }
+      print("PASS locked automatic purge, database history and surviving sealed revisions")
       try run("lock")
       let moved = try run("moveVault", ["id":local])["bin"] as! [Dict]
       try rejected("unlock", credentials)

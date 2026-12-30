@@ -15,6 +15,7 @@
  * and commits the recovered entries forward via the existing liveness/CAS path.
  */
 import {
+  buildManifest, encodeVaultSnapshot, sealManifest,
   deriveMasterKeyFromEnvelope,
   deriveRecoveryWrappingKey,
   parseRecoveryKey,
@@ -98,7 +99,21 @@ export async function buildBackupPackage(vault: UnlockedVault): Promise<BackupPa
   // Do not back up a rolled-back state: the fetched snapshot must not be older
   // than the freshness pin. Reading it must not move the pin.
   assertFreshSnapshot(loadPin(vault.vaultId), revisionFromManifest(verified));
-  return { kind: BACKUP_KIND, createdAt: new Date().toISOString(), snapshot: wire };
+  if (snapshot.revision !== vault.revision) throw new IntegrityError("refresh before export");
+  const opened = openHistoricSnapshot(snapshot, vault);
+  try {
+    const removed = new Set(opened.entries.filter(e => e.deletedAt).map(e => e.id));
+    if (!removed.size) return { kind: BACKUP_KIND, createdAt: new Date().toISOString(), snapshot: wire };
+    // A standalone export cannot be recalled after its deadline. Exclude trash
+    // and authenticate precisely the retained ciphertext under the same key.
+    const entries = verified.entries.filter(e => !removed.has(e.id));
+    const { vaultId, revision, vaultKeyVersion } = snapshot;
+    const envelopes = verified.envelopes;
+    const manifest = buildManifest({vaultId, revision, vaultKeyVersion, envelopes, entries});
+    const sealedManifest = sealManifest({vaultKey:vault.vaultKey, manifest});
+    return { kind: BACKUP_KIND, createdAt: new Date().toISOString(),
+      snapshot: encodeVaultSnapshot({...snapshot, envelopes, entries, sealedManifest}) };
+  } finally { opened.entries.forEach(wipeVaultEntry); }
 }
 
 export function serializeBackupPackage(pack: BackupPackage): string {
@@ -280,6 +295,7 @@ export function downloadBackupFile(pack: BackupPackage): void {
 export interface RestoreBackupDependencies {
   parse(text: string): BackupPackage;
   open(vault: UnlockedVault, pack: BackupPackage): VaultEntry[];
+  allowed?: typeof allowedCopyIds;
   commitEntries(vault: UnlockedVault, entries: VaultEntry[], liveness: VaultLiveness): Promise<UnlockedVault>;
   lock(vault: UnlockedVault): void;
 }
@@ -287,6 +303,7 @@ export interface RestoreBackupDependencies {
 const restoreDefaults: RestoreBackupDependencies = {
   parse: (text) => parseBackupPackage(text),
   open: openBackupEntries,
+  allowed: allowedCopyIds,
   commitEntries: (vault, entries, liveness) => commitEntries(vault, entries, liveness),
   lock: lockVault,
 };
@@ -315,7 +332,23 @@ export async function restoreBackup(
   try {
     if (input.isCancelled?.() === true) return null;
     input.liveness.assertLive();
-    const committed = await dependencies.commitEntries(input.current, entries, input.liveness);
+    let candidate = entries;
+    if (dependencies.allowed) {
+      const check = api.bindTrashSession();
+      const allowed = await dependencies.allowed(input.current.vaultId, entries.map(e => e.id));
+      check();
+      if (input.isCancelled?.() === true) return null;
+      input.liveness.assertLive();
+      const pending = input.current.entries.filter(e => e.deletedAt);
+      const safe = entries.filter(e => !e.deletedAt && allowed.has(e.id) && !pending.some(p => p.id === e.id));
+      if (!safe.length && entries.length) throw new BackupFormatError("no restorable entries");
+      // A partial import must never wipe the rest of the destination.
+      if (safe.length !== entries.length || pending.length) {
+        const ids = new Set(safe.map(e => e.id));
+        candidate = [...safe, ...input.current.entries.filter(e => !ids.has(e.id))];
+      }
+    }
+    const committed = await dependencies.commitEntries(input.current, candidate, input.liveness);
     if (!input.liveness.isLive()) {
       dependencies.lock(committed);
       throw new VaultLockedError();

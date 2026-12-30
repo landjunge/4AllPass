@@ -292,7 +292,7 @@ struct VaultBinActions: View {
             ticket = row.ticket
             decision = "restoreVault"
             showing = true
-          }.disabled(deadline <= Date())
+          }
           Button(m.t("Jetzt entfernen", "Remove now"), role: .destructive) {
             id = row.vaultId
             ticket = row.ticket

@@ -156,7 +156,15 @@ export interface HistoryRemoval {
   replacements: {revision: number; original: WireSealedManifest; replacement: WireSealedManifest}[];
 }
 
+export interface ExpiryStep {
+  ids: string[];
+  replacements: HistoryRemoval["replacements"];
+  successor: WireSealedManifest;
+}
+
 export interface SnapshotCommit {
+  expirySteps?: ExpiryStep[];
+  carryExpiry?: boolean;
   trashedEntryIds?: string[];
   restoredEntryId?: string;
   expectedRevision?: number;
@@ -422,7 +430,20 @@ export const api = {
     return request("GET", `/vaults/${vaultId}/snapshot`);
   },
 
-  commitSnapshot(vaultId: string, payload: SnapshotCommit, removal?: HistoryRemoval): Promise<WireVaultSnapshot> {
+  bindTrashSession(): () => void {
+    return trashContext().checkSession;
+  },
+
+  trashDeadlines(vaultId: string): Promise<{vaultId:string; revision:number|null; batches:string[][];
+    pending:{id:string; expiresAt:number}[]}> {
+    return request("GET", "/vault-trash/" + encodeURIComponent(vaultId) + "/deadlines");
+  },
+
+  commitSnapshot(vaultId: string, payload: SnapshotCommit, removal?: HistoryRemoval,
+    accountPassword?: string): Promise<WireVaultSnapshot> {
+    if (accountPassword !== undefined && !removal) {
+      return request("POST", "/vault-trash/" + encodeURIComponent(vaultId) + "/arm", {head:payload, accountPassword});
+    }
     if (removal) return request("POST", `/vault-trash/${encodeURIComponent(vaultId)}/entries`, { ...removal, head: payload });
     return request("POST", `/vaults/${vaultId}/snapshots`, payload);
   },

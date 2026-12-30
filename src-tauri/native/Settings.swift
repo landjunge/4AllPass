@@ -3,6 +3,13 @@ import SwiftUI
 struct Preferences: View {
   @EnvironmentObject var m: Desktop
   @State private var confirm = ""
+  @State private var trashFields = [String:String]()
+  func takeTrashFields(_ id: String? = nil) -> [String:String] {
+    var payload = trashFields
+    trashFields = [:]
+    payload["id"] = id
+    return payload
+  }
   var confirmation: String {
     if confirm.hasPrefix("item:") {
       return m.t("Diesen Eintrag zurückholen?", "Restore this entry?")
@@ -95,17 +102,14 @@ struct Preferences: View {
           Text(m.t("14 Tage wiederherstellbar. Externe Kopien und Backups ungeprüft.",
                    "Restorable for 14 days. External copies and backups unverified."))
           if !rows.isEmpty {
-            if m.info.localAccount != true {
-              SecureField(m.t("Kontopasswort für das Entfernen", "Account password for removal"), text: m.binding("accountPassword"))
-            }
+            TrashCredentials(fields: $trashFields).onDisappear { trashFields = [:] }
             Button(m.t("Papierkorb leeren", "Empty trash")) { confirm = "purgeAll" }
           }
           ForEach(rows) { item in
             HStack {
               Text(item.title).lineLimit(1)
               Spacer()
-              Button(m.t("Zurückholen", "Restore")) { m.call("restore", ["id": item.id]) }
-                .disabled((item.expiresAt ?? .infinity) <= Date().timeIntervalSince1970 * 1000)
+              Button(m.t("Zurückholen", "Restore")) { m.call("restore", takeTrashFields(item.id)) }
               Button(m.t("Entfernen", "Remove")) { confirm = "purge:" + item.id }
             }
           }
@@ -183,9 +187,9 @@ struct Preferences: View {
         } else if action == "backup" {
           m.load("restoreBackup")
         } else if action.hasPrefix("purge:") {
-          m.call("purge", ["id": String(action.dropFirst(6)), "accountPassword": m.values.removeValue(forKey: "accountPassword") ?? ""])
+          m.call("purge", takeTrashFields(String(action.dropFirst(6))))
         } else if action == "purgeAll" {
-          m.call("purgeAll", ["accountPassword": m.values.removeValue(forKey: "accountPassword") ?? ""])
+          m.call("purgeAll", takeTrashFields())
         } else if action.hasPrefix("historic:") {
           m.call("historic", ["revision": String(action.dropFirst(9))])
         }

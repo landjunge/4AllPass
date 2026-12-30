@@ -7,6 +7,7 @@
  * head and the freshness pin only ever moves up.
  */
 import "./test-storage-shim.ts";
+import { captureVaultLiveness, VaultLockedError } from "./vault-liveness.ts";
 
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
@@ -19,7 +20,7 @@ import {
   encodeVaultSnapshot,
   encryptEntry,
   generateSalt,
-  generateVaultKey,
+  generateVaultKey, generateRecoveryKey, wrapRecoveryEnvelope,
   kdfParamsFrom,
   sealManifest,
   wrapVaultKey,
@@ -68,10 +69,10 @@ const vaultKey = generateVaultKey();
 const salt = generateSalt(16);
 const masterKey = deriveMasterKey(PASSWORD, salt, profile);
 
-function master() {
+function master(key = masterKey) {
   return wrapVaultKey({
     vaultKey,
-    wrappingKey: masterKey,
+    wrappingKey: key,
     vaultId: VAULT_ID,
     type: "master",
     vaultKeyVersion: 1,
@@ -97,8 +98,10 @@ function sealEntries(entries: readonly VaultEntry[]): EncryptedEntry[] {
   });
 }
 
-function goodRevision(revision: number, entries: readonly VaultEntry[]) {
-  const envelopes = [master()];
+function goodRevision(revision: number, entries: readonly VaultEntry[], kit?: Uint8Array, key = masterKey) {
+  const envelopes = [master(key)];
+  if (kit) envelopes.push(wrapRecoveryEnvelope({reason:"create",vaultId:VAULT_ID,vaultKeyVersion:1,
+    vaultKey, recoveryKey:kit}));
   const encrypted = sealEntries(entries);
   return encodeVaultSnapshot({
     vaultId: VAULT_ID,
@@ -127,6 +130,7 @@ function poisonedRevision(revision: number) {
 }
 
 function stubServer(head: number, rows: readonly VaultRevisionSummary[], wire: Record<number, unknown>) {
+  if (!wire[head]) wire[head] = poisonedRevision(head);
   api.getVault = async () =>
     Promise.resolve({
       vaultId: VAULT_ID,
@@ -266,7 +270,7 @@ test("history confirmation refuses unverified legacy recovery before writing", a
 });
 
 test("history confirmation keeps CAS conflict and the existing pin intact", async () => {
-  stubServer(4, [row(2)], { 2: goodRevision(2, [ENTRY]) });
+  stubServer(4, [row(2)], { 2: goodRevision(2, [ENTRY]), 4: poisonedRevision(4) });
   const pinned = { vaultId: VAULT_ID, revision: 4, vaultKeyVersion: 1, cryptoProtocolVersion: 1 as const };
   savePin(pinned);
   const found = await findRecoverableRevision(VAULT_ID, PASSWORD);
@@ -274,4 +278,53 @@ test("history confirmation keeps CAS conflict and the existing pin intact", asyn
   api.commitSnapshot = async () => { throw new ApiError(409, { currentRevision: 5 }); };
   await assert.rejects(() => restoreRecoveredRevision(VAULT_ID, PASSWORD, found), CommitConflict);
   assert.deepEqual(loadPin(VAULT_ID), pinned);
+});
+
+test("recovery keeps the replacement kit and cannot reauthorize a previous one", async () => {
+  const old = goodRevision(2,[ENTRY],generateRecoveryKey());
+  const current = goodRevision(4,[ENTRY],generateRecoveryKey());
+  const broken = {...current,entries:[]};
+  stubServer(4,[row(2)],{2:old,4:broken});
+  const found = await findRecoverableRevision(VAULT_ID,PASSWORD);
+  assert.ok(found);
+  let commits = 0;
+  api.commitSnapshot = async (vaultId,payload) => {
+    commits++;
+    assert.deepEqual(payload.envelopes,current.envelopes);
+    assert.notDeepEqual(payload.envelopes,old.envelopes);
+    return {...payload,vaultId};
+  };
+  broken.envelopes = old.envelopes;
+  await assert.rejects(restoreRecoveredRevision(VAULT_ID,PASSWORD,found), IntegrityError);
+  assert.equal(commits,0);
+  broken.envelopes = current.envelopes;
+  await restoreRecoveredRevision(VAULT_ID,PASSWORD,found);
+  assert.equal(commits,1);
+});
+
+test("current password unlocks historical content after change, lock aborts an in-flight recovery", async () => {
+  const changed = PASSWORD + "-new";
+  const key = deriveMasterKey(changed, salt, profile);
+  const active = goodRevision(4,[ENTRY],undefined,key);
+  zeroize(key);
+  stubServer(4,[row(2)],{2:goodRevision(2,[ENTRY]),4:{...active,entries:[]}});
+  assert.equal(await findRecoverableRevision(VAULT_ID,PASSWORD),null);
+  const found = await findRecoverableRevision(VAULT_ID,changed);
+  assert.ok(found);
+  let epoch=0;
+  let commits=0;
+  const live=captureVaultLiveness(VAULT_ID,()=>epoch,()=>VAULT_ID);
+  api.commitSnapshot = async (vaultId,payload) => {
+    commits++;
+    assert.deepEqual(payload.envelopes,active.envelopes);
+    return {...payload,vaultId};
+  };
+  const late = restoreRecoveredRevision(VAULT_ID,changed,found,live);
+  epoch++;
+  await assert.rejects(late,VaultLockedError);
+  await assert.rejects(restoreRecoveredRevision(VAULT_ID,PASSWORD,found));
+  assert.equal(commits,0);
+  const restored = await restoreRecoveredRevision(VAULT_ID,changed,found);
+  assert.equal(commits,1);
+  assert.equal(restored.entries[0]!.password,ENTRY.password);
 });

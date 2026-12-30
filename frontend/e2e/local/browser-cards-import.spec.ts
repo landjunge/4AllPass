@@ -44,7 +44,7 @@ async function stubDesktopShell(page: Page): Promise<void> {
             const profileId = args?.profileId ?? "";
             if (browserId === "safari") throw new Error("Safari import is not this slice");
             const host = browserId === "firefox" ? "addons.mozilla.org" : "mail.example";
-            return [
+            return {skipped: browserId === "firefox" ? null : 2, rows: [
               {
                 url: `https://${host}/`,
                 username: profileId === "Profile 1" ? "arbeit" : "ada",
@@ -52,7 +52,7 @@ async function stubDesktopShell(page: Page): Promise<void> {
                 title: host,
                 source: `${browserId}:${profileId}`,
               },
-            ];
+            ]};
           }
           if (cmd === "sidecar_http") {
             const res = await origFetch(`${location.origin}${args?.path ?? ""}`, {
@@ -107,6 +107,7 @@ test("browser-card import review lists host and username, never the password", a
 
   const review = page.getByTestId("import-review");
   await expect(review).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Übersprungene Zeilen · 4");
   await expect(review).toContainText("ada");
   await expect(review).toContainText("arbeit");
   await expect(review).toContainText("mail.example");

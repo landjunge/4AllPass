@@ -1,5 +1,13 @@
 import SwiftUI
 
+// Synthetic events use window coordinates. CI displays can be smaller than
+// the viewports under test. Only this invisible fixture may extend off screen.
+private final class FixtureWindow: NSWindow {
+  override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+    frameRect
+  }
+}
+
 @main struct DeskTests {
   @MainActor static func main() {
     _ = NSApplication.shared
@@ -40,7 +48,7 @@ import SwiftUI
       if op == "profiles" { return #"[{"id":"test","name":"Fixture","installed":true,"profiles":[{"id":"user","name":"Test"}]}]"# }
       return "[]"
     })
-    let window = NSWindow(
+    let window = FixtureWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1256, height: 780),
       styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered,
       defer: false)
@@ -51,6 +59,7 @@ import SwiftUI
     window.contentView = root
     window.alphaValue = 0
     window.orderFrontRegardless()
+    window.setContentSize(NSSize(width: 1256, height: 780))
     defer { window.orderOut(nil) }
     func snap(_ name: String) async throws {
       try await Task.sleep(nanoseconds: 500_000_000)
@@ -85,6 +94,7 @@ import SwiftUI
       try await Task.sleep(nanoseconds: 200_000_000)
     }
     try await snap("login")
+    precondition(root.bounds.size == NSSize(width: 1256, height: 780))
     guard model.state.local == true, Catalog.bundled?.films.count == 156 else {
       throw Engine.Failure.startup
     }
@@ -201,6 +211,7 @@ import SwiftUI
       model.go(.editor)
       model.values = ["title": "Beispiel", "kind": "api", "password": "fixture"]
       try await snap("edit-\(width)")
+      precondition(root.bounds.size == NSSize(width: width, height: 780))
     }
     try await click(55, 750)
     guard model.page == .home else { print("cancel missed"); exit(1) }

@@ -35,12 +35,16 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 <p align="center">
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="macOS Apple Silicon DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon DMG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="macOS Intel DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel DMG · 0.1.2-rc.4" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg" title="macOS Intel PKG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel PKG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_amd64.AppImage" title="4AllPass_0.1.2-rc.4_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.4" width="190" height="52"></a>
 </p>
-<p align="center">DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.</p>
+<p align="center"><strong>macOS Apple Silicon</strong> · DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.<br><strong>macOS Intel</strong> · PKG mit dem macOS-Installationsprogramm öffnen. / Open the PKG in macOS Installer.</p>
 <!-- AUTO-DOWNLOADS:END -->
+
+**Intel-Mac** · [PKG](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg) · [SHA-256](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg.sha256) · [PKG-Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg.manifest.json)
+
+Das Installationspaket ist unsigniert. Es enthält dieselbe ad hoc signierte RC4-App wie das ursprüngliche Intel-DMG. Der entpackte Dienst startete als normaler Benutzer mit synthetischen Testdaten. Installation und Bedienung dieser PKG-Fassung sind noch ungeprüft. Verwende ein isoliertes Testsystem ohne bestehende Installation. Brich ab, wenn macOS die Installation blockiert.
 
 <p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian-Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Serverhinweise</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS-2">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json">Manifest</a></p>
 
@@ -105,7 +109,7 @@ Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4All
 | **Entwicklungsstand** | Der aktuelle Quellstand richtet die Desktop-Ansicht an KiraBridge aus und erhält die Dubletten-Vorschau bei einem Sprachwechsel. In der Dubletten-Vorschau hat jedes Gruppen-Kontrollkästchen einen eindeutigen Namen für Hilfstechnologien. Ändert sich der Tresor, ist eine neue Prüfung nötig. [UI-Schema](docs/UI-SCHEMA.md) |
 | **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. [Sicherheitsgrenzen](docs/security-boundary.md) |
 
-Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von Maschinenzugriffen und die Paketressourcen. Eine vollständige native Abnahme von Installation, Bedienung, Import, Autofill und Wiederherstellung auf allen Plattformen steht aus. Das [Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) weist den lokalen Intel-Bau und die GitHub-Bauten für Apple Silicon und Linux getrennt aus. Alle vier Pakete verwenden denselben RC4-Quellstand.
+Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von Maschinenzugriffen und die Paketressourcen. Eine vollständige native Abnahme von Installation, Bedienung, Import, Autofill und Wiederherstellung auf allen Plattformen steht aus. Das [ursprüngliche Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) weist den lokalen Intel-Bau und die GitHub-Bauten für Apple Silicon und Linux getrennt aus. Das Intel-PKG verwendet denselben RC4-Quellstand und hat ein eigenes Manifest im Abschnitt oben.
 
 ## Installation
 

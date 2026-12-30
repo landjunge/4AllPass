@@ -90,8 +90,9 @@ class MacPolicy(unittest.TestCase):
                                browser_download_url=f"https://github.com/{repo}/releases/download/{tag}/{filename}"))
         def render():
             return links.render(repo, links.choose([release], repo))
-        self.assertNotIn(".pkg", render()[1])
-        with patch.dict(links.REVIEWED_PKGS, {name: "a"*64}):
+        with patch.dict(links.REVIEWED_PKGS, {}, clear=True):
+            self.assertNotIn(".pkg", render()[1])
+        with patch.dict(links.REVIEWED_PKGS, {name: "a"*64}, clear=True):
             buttons, html = render()
             self.assertIn("Intel PKG", html)
             self.assertIn("Apple Silicon DMG", html)

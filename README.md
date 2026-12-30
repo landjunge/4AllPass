@@ -94,7 +94,7 @@ For new v1 trash items the recovery window is 14 days. Manually emptying trash s
 
 ## Downloads
 
-The 0.1.2-rc.4 candidate is based on [#354](https://github.com/landjunge/4AllPass/pull/354). Packages qualify individually. Both macOS builds require notarization and Windows requires a verified publisher. A successful build alone does not qualify a download.
+The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/pull/354). On Intel and Apple Silicon the app uses an ad hoc signature without Apple Developer ID or notarization. Windows Setup is unsigned. Gatekeeper or SmartScreen may warn or block installation. Keep these protections enabled. Verify the source and SHA-256 before use. A checksum cannot identify the publisher.
 
 **Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
 
@@ -109,7 +109,7 @@ RC3 package checks included sidecar startup and the machine-access denial cases.
 ## Installation
 
 1. If upgrading from an earlier preview, read the security notice above first. Create an encrypted backup before updating.
-2. Download the appropriate package from the buttons above or the release and compare the SHA-256 checksum. Use the matching DMG on macOS, x64 Setup on Windows, or x64 AppImage on Linux. If macOS blocks the ad-hoc-signed app on first launch after you have verified its source and SHA-256 checksum, choose **System Settings → Privacy & Security → Open Anyway** for this app. [Apple instructions](https://support.apple.com/en-us/102445)
+2. Choose a package listed in the release and verify its SHA-256 against the manifest. If your system blocks it, stop.
 3. Open 4AllPass and create a local vault or open your existing vault. [Terminal installation and updates](docs/install-terminal.md)
 
 Changing the storage server requires signing out at the previous server first. Sessions without a recorded server binding require a new sign-in.

@@ -72,3 +72,70 @@ class Release(unittest.TestCase):
             side.unlink()
             with self.assertRaises(FileNotFoundError):
                 stage(root, root/"missing", "a"*40, "v1")
+
+    def test_explicit_preview(self):
+        from package_machine_deny import DENY_CASES
+        from verify_release import check_preview
+
+        tag = "v0.1.2-rc.4"
+        draft = dict(tagName=tag, isDraft=True, isPrerelease=True,
+                     body="macOS: ad hoc, not notarized. Windows: unsigned. Gatekeeper, SmartScreen.")
+        for changes in ({"tagName": "v0.1.2"}, {"isDraft": False}, {"isPrerelease": False}, {"body": ""}):
+            with self.assertRaises(ValueError):
+                check_preview({**draft, **changes}, tag)
+        for other in ("v0.1.2", "v0.1.2-rc.5", "v1.0.0"):
+            with self.assertRaises(ValueError):
+                check_preview(dict(draft, tagName=other), other)
+        for platform, triple, suffix in [
+            ("macOS", "aarch64-apple-darwin", "aarch64.dmg"),
+            ("macOS-Intel", "x86_64-apple-darwin", "x64.dmg"),
+            ("Windows", "x86_64-pc-windows-msvc", "x64-setup.exe"),
+            ("Linux", "x86_64-unknown-linux-gnu", "amd64.AppImage"),
+        ]:
+            with self.subTest(platform=platform), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                folder = root / ("4AllPass-" + platform)
+                meta = folder / "dist/release-metadata"
+                meta.mkdir(parents=True)
+                license_data = (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes()
+                (meta / "LICENSE").write_bytes(license_data)
+                file = folder / ("4AllPass_" + tag[1:] + "_" + suffix)
+                file.write_bytes(b"fixture")
+                digest = hashlib.sha256(file.read_bytes()).hexdigest()
+                side = file.with_name(file.name + ".sha256")
+                side.write_text(f"{digest}  {file.name}\n")
+                identity = dict(version=tag[1:], source_commit="a"*40,
+                                license_sha256=hashlib.sha256(license_data).hexdigest())
+                manifest = dict(**identity, platform=platform, mac_approved=False, windows_approved=False,
+                                artifacts=[dict(name=file.name, sha256=digest)])
+                (meta / f"source-{platform}.json").write_text(json.dumps(manifest))
+                runtime = dict(signature_valid=True, hardened_runtime=True, three_cs_exceptions_enabled=False,
+                               architecture="arm64" if platform == "macOS" else "x86_64")
+                evidence = dict(**identity, sidecar_sha256="b"*64, sidecar_embedded_license=True,
+                                uses_personal_vault_or_account=False, native_ap4_icon=True,
+                                third_party_notice_inventory_in_resources=True, signing="ad-hoc",
+                                macos_code_signature_valid=True, dmg_root_license=True,
+                                macos_runtime_policy=dict(parent=runtime, bundled_core=runtime),
+                                authenticode_status="NotSigned", nsis_resources_license=True,
+                                appimage_resources_license=True, isolated_packaged_sidecar_database_startup=True,
+                                packaged_ui_and_ap4_favicon_served=True, packaged_machine_handoff_deny_v1=True,
+                                machine_handoff_deny_checks=list(DENY_CASES))
+                report = meta / f"package-check-{triple}.json"
+                report.write_text(json.dumps(evidence))
+                (meta / f"sidecar-preflight-{triple}.json").write_text(json.dumps(evidence))
+                stage(root, root/"ok", "a"*40, tag, platform, preview=draft)
+                if platform != "Linux":
+                    with self.assertRaises(ValueError):
+                        stage(root, root/"strict", "a"*40, tag, platform)
+                changes = [{"machine_handoff_deny_checks": []}, {"source_commit": "b"*40},
+                           {"uses_personal_vault_or_account": True}, {"sidecar_sha256": "c"*64}]
+                if platform.startswith("macOS"):
+                    changes.extend([{"macos_code_signature_valid": False}, {"signing": "unknown"},
+                                    {"macos_runtime_policy": dict(parent=runtime,
+                                        bundled_core=dict(runtime, hardened_runtime=False))}])
+                if platform == "Windows":
+                    changes.append({"authenticode_status": "HashMismatch"})
+                for change in changes:
+                    report.write_text(json.dumps({**evidence, **change}))
+                    with self.assertRaises(ValueError):
+                        stage(root, root/"invalid", "a"*40, tag, platform, preview=draft)

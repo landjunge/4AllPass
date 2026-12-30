@@ -13,6 +13,12 @@ on:
         description: "Desktop installers workflow run ID"
         required: true
         type: string
+      policy:
+        description: "Signed by default. RC4 preview requires a draft prerelease with warnings."
+        type: choice
+        required: true
+        default: signed
+        options: [signed, preview-rc4]
       target:
         description: "All installers or one independently verified platform"
         type: choice
@@ -57,18 +63,31 @@ jobs:
 
       - name: Verify and stage the selected installers
         env:
+          GH_TOKEN: ${{ github.token }}
+          POLICY: ${{ inputs.policy }}
           TARGET: ${{ inputs.target }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          python3 scripts/verify_release.py stage "$BUILD_SHA" "$TAG" "$TARGET"
+          case "$POLICY" in
+            signed) python3 scripts/verify_release.py stage "$BUILD_SHA" "$TAG" "$TARGET" ;;
+            preview-rc4)
+              gh release view "$TAG" --json tagName,isDraft,isPrerelease,body |
+                python3 scripts/verify_release.py preview-rc4 "$BUILD_SHA" "$TAG" "$TARGET" ;;
+            *) exit 1 ;;
+          esac
 
       - name: Upload installers to the existing release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          POLICY: ${{ inputs.policy }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)" = "$BUILD_SHA"
+          if [[ "$POLICY" == preview-rc4 ]]; then
+            gh release view "$TAG" --json tagName,isDraft,isPrerelease,body |
+              python3 scripts/verify_release.py preview-draft "$TAG"
+          fi
           gh release upload "$TAG" release/*

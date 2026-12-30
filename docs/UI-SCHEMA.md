@@ -156,10 +156,22 @@ V7 · Sicherung / Backup — „Aus anderer Sicherung kopieren“ / “Copy from
 Choose the source master password or recovery key, then a file. Confirm copies of active entries
 in the open destination. The existing same-vault restore remains a separate action.
 
+Browserimport / Browser import
+Die Vorschau nennt die Anzahl übersprungener Chromium-Zeilen. Die Anzahl enthält
+auch leere oder ungeeignete Zeilen und entspricht keiner Zahl verlorener Passwörter.
+The preview reports skipped Chromium rows, including empty and unsupported records.
+
 V7 · Tresore verwalten / Manage vaults
 Gesperrte Tresorauswahl → Papierkorb laden → vollständige Tresor-ID und Ablaufzeit prüfen.
 Einzelaktion oder Leeren aller angezeigten Tresore nach Bestätigung. Der Papierkorb für
 Einträge bleibt im geöffneten Tresor. Fehlende Freigabe und unbekanntes Ergebnis bleiben sichtbar.
+
+V4 / V7 · Einträge / Entries
+Beim Verschieben benennt die Bestätigung die 14 Tage und frühere Revisionen.
+Serverkonten bestätigen den Auftrag mit dem Kontopasswort. Bei Bedarf fragt die
+App getrennt nach dem früheren Masterpasswort oder Wiederherstellungsschlüssel
+je Schlüsselgeneration. Abbrechen verwirft die Eingabe. Über die Rückholung
+entscheidet der Dienst anhand seiner Frist. Externe Kopien bleiben ungeprüft.
 
 Lokale Bereinigung unbestätigt / Local cleanup unconfirmed — offene Belege je Konto und Ziel werden beim erneuten Laden der Tresorliste geprüft.
 

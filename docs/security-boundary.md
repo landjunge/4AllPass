@@ -826,4 +826,9 @@ are disabled under FOURALLPASS_ENVIRONMENT=production.
 The server learns opaque entry IDs that are currently in trash, the expiry timestamp,
 and suppression IDs after cleanup. Erasure modifies previously sealed history only through
 a separate coordinated operation. Older descriptions of immutable snapshots apply
-outside that operation. See [retention, migration and limits](trash-and-recovery.md).
+outside that operation. The service can advance an authorized schedule without
+an unlocked client. A malicious storage operator could retain previous data or
+apply a supplied successor early. The server clock, durable writes, scheduler
+availability and backup custody remain trusted operational boundaries.
+Current credentials, access digest and the selected historical digest must
+verify before forward repair. See [retention, migration and limits](trash-and-recovery.md).

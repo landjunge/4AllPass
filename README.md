@@ -35,15 +35,15 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.3/4AllPass_0.1.2-rc.3_aarch64.dmg" title="4AllPass_0.1.2-rc.3_aarch64.dmg herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon 0.1.2-rc.3" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="4AllPass_0.1.2-rc.4_x64.dmg herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.3/4AllPass_0.1.2-rc.3_x64.dmg" title="4AllPass_0.1.2-rc.3_x64.dmg herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel 0.1.2-rc.3" width="190" height="52"></a>
-  &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.3/4AllPass_0.1.2-rc.3_x64-setup.exe" title="4AllPass_0.1.2-rc.3_x64-setup.exe herunterladen / download"><img src="assets/readme/download-windows.svg" alt="Download Windows 0.1.2-rc.3" width="190" height="52"></a>
-  &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.3/4AllPass_0.1.2-rc.3_amd64.AppImage" title="4AllPass_0.1.2-rc.3_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.3" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_amd64.AppImage" title="4AllPass_0.1.2-rc.4_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.4" width="190" height="52"></a>
 </p>
 <!-- AUTO-DOWNLOADS:END -->
+
+<p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Server guide</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json">Manifest</a></p>
+
+**RC4 · Preview for synthetic test data.** The Intel app uses ad hoc signing without notarization. Apple Silicon and Windows are pending. [Warnings and test limits](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4)
 
 > **Security notice for 0.1.2-rc.3 and older previews:** [The RC3 release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
 > closed the machine-access path: every request was denied,
@@ -59,7 +59,7 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 
 **A local password vault today. Task-specific access for AI is the goal.**
 
-If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. This development branch requires a paired desktop client for the local vault. Read the security notice above if you used an older preview.
+If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. RC4 requires a paired desktop client for the local vault. Read the security notice above if you used an older preview.
 
 Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is to let you authorize the use of a service for one task without showing the key to the AI. That protected access is not available for production use, and an independent security audit is still pending.
 
@@ -86,15 +86,15 @@ verified media available during an interrupted update.
 
 On macOS, the desktop app saves encrypted backups and share files under `~/Documents/KiraBridge Family/4AllPass/`. The recovery kit still uses the normal download flow.
 
-### Development branch and existing data
+### Preview and existing data
 
-This is a test candidate. Use a disposable profile and a separate database. A server upgrade needs the matching Alembic migration and clients. Production registration is closed unless the operator explicitly enables it. Existing release downloads below do not contain these changes.
+This is a test candidate. Use a disposable profile and a separate database. A server upgrade needs the matching Alembic migration and clients. Production registration is closed unless the operator explicitly enables it.
 
 For new v1 trash items the recovery window is 14 days. Manually emptying trash starts database cleanup immediately. Removing an entry across history requires an open vault and access to every affected revision. Account users also confirm with their account password. Offline copies, exports and backups can survive database cleanup. [What can be verified](docs/trash-and-recovery.md)
 
 ## Downloads
 
-The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/pull/354). On Intel and Apple Silicon the app uses an ad hoc signature without Apple Developer ID or notarization. Windows Setup is unsigned. Gatekeeper or SmartScreen may warn or block installation. Keep these protections enabled. Verify the source and SHA-256 before use. A checksum cannot identify the publisher.
+The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/pull/354). On Intel the app uses an ad hoc signature without Apple Developer ID or notarization. The unsigned Windows installer is pending a local VM build. Gatekeeper or SmartScreen may warn or block installation. Keep these protections enabled. Verify the source and SHA-256 before use. A checksum cannot identify the publisher.
 
 **Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
 
@@ -104,13 +104,13 @@ The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/
 | **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. The duplicate preview gives each group a distinct checkbox name for assistive technology. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
 | **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. [Security boundaries](docs/security-boundary.md) |
 
-RC3 package checks included sidecar startup and the machine-access denial cases. Independent security audit is still pending.
+RC4 package checks cover isolated core startup, denied machine handoffs and bundled resources. Full native testing of installation, UI, import, autofill and recovery across all platforms remains outstanding. The [manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json) distinguishes the local Intel build from Linux builds on GitHub. All three packages use the same RC4 commit.
 
 ## Installation
 
 1. If upgrading from an earlier preview, read the security notice above first. Create an encrypted backup before updating.
 2. Choose a package listed in the release and verify its SHA-256 against the manifest. If your system blocks it, stop.
-3. Open 4AllPass and create a local vault or open your existing vault. [Terminal installation and updates](docs/install-terminal.md)
+3. Use a disposable test profile and synthetic data. Use the direct downloads for RC4. The [terminal scripts](docs/install-terminal.md) still default to RC3.
 
 Changing the storage server requires signing out at the previous server first. Sessions without a recorded server binding require a new sign-in.
 
@@ -118,7 +118,7 @@ After a confirmed rotation, the client can resume the remaining device revocatio
 
 ## Documentation
 
-- [RC3 release and checksums](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) · [Older preview security notice](docs/release-notes/0.1.2-rc.2-security-notice.md)
+- [RC4 preview and checksums](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4) · [Older preview security notice](docs/release-notes/0.1.2-rc.2-security-notice.md)
 - [Autofill](docs/autofill-extension.md) · [Recovery](docs/recovery.md) · [Optional sync](docs/browser-sync.md)
 - [Technical documentation](docs/README.md) · [Security reporting](SECURITY.md) · [Report a bug](https://github.com/landjunge/4AllPass/issues)
 - [Technical details and project history](docs/README-REFERENCE-20261130.md#für-entwickler)
@@ -129,7 +129,7 @@ On macOS, the SwiftUI toolbar lets you switch between Vault, Browser, Access and
 
 Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
 
-These controls describe the [source tree](docs/UI-SCHEMA.md). The linked Intel download (`0.1.2-rc.3`) has not been verified to include them.
+These controls describe the [source tree](docs/UI-SCHEMA.md). Full interactive acceptance of the Intel app remains outstanding. The first Apple Silicon packaging attempt failed to link. Some synthetic unlocks took over a minute on the hosted Apple Silicon runner.
 
 4AllPass is part of the Netzwerkpunkt tool family. Voice workflows through KiraBridge keep the vault’s existing security boundaries. [Product page](https://4allpass.netzwerkpunkt.de/)
 

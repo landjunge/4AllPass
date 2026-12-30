@@ -37,6 +37,11 @@ struct Entries: View {
         Text("SFTP").tag("sftp")
         Text("★").tag("★")
       }.labelsHidden().pickerStyle(.segmented)
+      #if DESK_UI_TEST
+        .background(GeometryReader { proxy in
+          Color.clear.preference(key: EntryFilterFrame.self, value: proxy.frame(in: .global))
+        }.allowsHitTesting(false))
+      #endif
       if filtered.isEmpty {
         VStack(spacing: 16) {
           Image(systemName: "key").font(.largeTitle).foregroundColor(accent)

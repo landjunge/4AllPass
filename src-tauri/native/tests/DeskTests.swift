@@ -8,6 +8,15 @@ private final class FixtureWindow: NSWindow {
   }
 }
 
+// AppKit control metrics vary across macOS versions. Observe only the
+// layout of the actual picker, without changing its size or event handling.
+struct EntryFilterFrame: PreferenceKey {
+  static let defaultValue = CGRect.zero
+  static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+    value = nextValue()
+  }
+}
+
 @main struct DeskTests {
   @MainActor static func main() {
     _ = NSApplication.shared
@@ -54,7 +63,9 @@ private final class FixtureWindow: NSWindow {
       defer: false)
     window.titlebarAppearsTransparent = true
     window.titleVisibility = .hidden
-    let root = NSHostingView(rootView: Desk(model: model))
+    var filterFrame = CGRect.zero
+    let root = NSHostingView(rootView: Desk(model: model)
+      .onPreferenceChange(EntryFilterFrame.self) { filterFrame = $0 })
     if #available(macOS 13.3, *) { root.safeAreaRegions = [] }
     window.contentView = root
     window.alphaValue = 0
@@ -202,10 +213,22 @@ private final class FixtureWindow: NSWindow {
       }
       try await snap(tab.rawValue)
     }
-    for (x,value) in [(380,"web"),(628,"api"),(870,"sftp"),(1100,"★"),(120,"all")] {
-      try await click(CGFloat(x),322)
-      guard model.filter == value else { print("filter missed",value); exit(1) }
+    let filters = ["all", "web", "api", "sftp", "★"]
+    precondition(model.filter == "all")
+    for index in [1, 2, 3, 4, 0] {
+      let frame = filterFrame
+      guard !frame.isEmpty, root.bounds.contains(frame), frame.minY > 171 else {
+        print("invalid filter frame", frame)
+        exit(1)
+      }
+      let x = frame.minX + (CGFloat(index) + 0.5) * frame.width / CGFloat(filters.count)
+      try await click(x, frame.midY)
+      guard model.filter == filters[index] else {
+        print("filter missed", filters[index], frame, "actual", model.filter)
+        exit(1)
+      }
     }
+    print("PASS five entry filter mouse targets", filterFrame)
     for width in [800, 820, 1256, 1440] {
       window.setContentSize(NSSize(width: width, height: 780))
       model.go(.editor)

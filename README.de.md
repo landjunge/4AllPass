@@ -39,6 +39,10 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
+<p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian-Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Serverhinweise</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json">Manifest</a></p>
+
+**RC4 · Vorabversion für synthetische Testdaten.** Die Intel-App ist ad hoc signiert und nicht notarisiert. Apple Silicon und Windows stehen noch aus. [Warnhinweise und Prüfgrenzen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4)
+
 > **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** [Das RC3-Release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
 > schloss den Maschinenzugriff: Jede Anfrage wurde abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
 > Vorabversionen (v0.1.0, v0.1.1, desktop); dort gab der Maschinenzugriff nach
@@ -53,7 +57,7 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 
 **Ein lokaler Passworttresor für heute. Freigaben pro KI-Auftrag sind das Ziel.**
 
-Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. Dieser Entwicklungsstand lässt am lokalen Tresor nur gekoppelte Desktop-Clients zu. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
+Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. RC4 lässt am lokalen Tresor nur gekoppelte Desktop-Clients zu. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
 
 Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge/blob/main/README.de.md) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
 
@@ -80,15 +84,15 @@ und halten die zuletzt geprüften Medien bei einer unterbrochenen Aktualisierung
 
 Unter macOS speichert die Desktop-App verschlüsselte Backups und Freigabedateien in `~/Documents/KiraBridge Family/4AllPass/`. Das Recovery-Kit nutzt weiterhin den normalen Downloadweg.
 
-### Entwicklungsstand und bestehende Daten
+### Vorabversion und bestehende Daten
 
-Dieser Prüfstand ist für ein separates Profil mit synthetischen Testdaten vorgesehen. Die Servermigration benötigt passende Clients. In der Produktionskonfiguration muss die Registrierung ausdrücklich aktiviert werden. Die unten aufgeführten Downloads enthalten diese Änderungen noch nicht.
+Dieser Prüfstand ist für ein separates Profil mit synthetischen Testdaten vorgesehen. Die Servermigration benötigt passende Clients. In der Produktionskonfiguration muss die Registrierung ausdrücklich aktiviert werden.
 
 Neue Papierkorbeinträge und ganze v1-Tresore sind 14 Tage lang wiederherstellbar. Manuelles Leeren startet die Datenbankbereinigung sofort. Für einzelne Einträge muss der Tresor geöffnet sein und alle betroffenen Revisionen müssen lesbar sein. Bei Konten ist außerdem das Kontopasswort erforderlich. Offline-Kopien, Exporte und Sicherungen können erhalten bleiben. [Prüfgrenzen und Wiederherstellung](docs/trash-and-recovery.md)
 
 ## Downloads
 
-Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4AllPass/pull/354). Die Mac-App für Intel und Apple Silicon ist ad hoc signiert, ohne Apple Developer ID und ohne Notarisierung. Das Windows-Setup ist unsigniert. Gatekeeper oder SmartScreen können warnen oder die Installation blockieren. Lass diese Schutzfunktionen aktiv. Prüfe vor der Verwendung Quelle und SHA-256. Die Prüfsumme bestätigt keine Herausgeberidentität.
+Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4AllPass/pull/354). Die Mac-App für Intel ist ad hoc signiert, ohne Apple Developer ID und ohne Notarisierung. Das Windows-Setup hat keine Herausgebersignatur und steht noch aus. Gatekeeper oder SmartScreen können warnen oder die Installation blockieren. Lass diese Schutzfunktionen aktiv. Prüfe vor der Verwendung Quelle und SHA-256. Die Prüfsumme bestätigt keine Herausgeberidentität.
 
 **Private Testpakete:** Installierte Entwicklungsstände können aktueller sein als die öffentlichen Downloads. Private Pakete sind keine öffentlichen Releases.
 
@@ -98,13 +102,13 @@ Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4All
 | **Entwicklungsstand** | Der aktuelle Quellstand richtet die Desktop-Ansicht an KiraBridge aus und erhält die Dubletten-Vorschau bei einem Sprachwechsel. In der Dubletten-Vorschau hat jedes Gruppen-Kontrollkästchen einen eindeutigen Namen für Hilfstechnologien. Ändert sich der Tresor, ist eine neue Prüfung nötig. [UI-Schema](docs/UI-SCHEMA.md) |
 | **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. [Sicherheitsgrenzen](docs/security-boundary.md) |
 
-Die Paketprüfungen für RC3 belegten unter anderem Sidecar-Start und die vorgesehenen Ablehnungen des Maschinenzugriffs. Eine vollständige unabhängige Sicherheitsprüfung steht aus.
+Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von Maschinenzugriffen und die Paketressourcen. Eine vollständige native Abnahme von Installation, Bedienung, Import, Autofill und Wiederherstellung auf allen Plattformen steht aus. Das [Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json) weist den lokalen Intel-Bau und die Linux-Bauten auf GitHub getrennt aus. Alle drei Pakete verwenden denselben RC4-Quellstand.
 
 ## Installation
 
 1. Lies bei einem Wechsel von einer älteren Vorabversion zuerst den Sicherheitshinweis oben. Lege vor der Aktualisierung eine verschlüsselte Sicherung an.
 2. Wähle ein im Release aufgeführtes Paket und vergleiche seine SHA-256 mit dem Manifest. Brich ab, wenn das System die Ausführung blockiert.
-3. Öffne 4AllPass und lege einen lokalen Tresor an oder öffne deinen bestehenden Tresor. [Terminal-Installation und Aktualisierung](docs/install-terminal.md)
+3. Verwende ein eigenes Testprofil mit synthetischen Daten. Nutze für RC4 die direkten Downloads. Die [Terminal-Skripte](docs/install-terminal.md) wählen standardmäßig RC3.
 
 Beim Serverwechsel meldet dich die App zuerst am bisherigen Server ab. Bei einer Sitzung ohne gespeicherte Serverzuordnung musst du dich erneut anmelden.
 
@@ -112,7 +116,7 @@ Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Gerätee
 
 ## Dokumentation
 
-- [RC3-Release und Prüfsummen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3) · [Details zu älteren Vorabversionen](docs/release-notes/0.1.2-rc.2-security-notice.md)
+- [RC4-Vorabversion und Prüfsummen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4) · [Details zu älteren Vorabversionen](docs/release-notes/0.1.2-rc.2-security-notice.md)
 - [Autofill](docs/autofill-extension.md) · [Wiederherstellung](docs/recovery.md) · [Optionale Synchronisierung](docs/browser-sync.md)
 - [Technischer Einstieg](docs/README.md) · [Sicherheitsprobleme melden](SECURITY.md) · [Fehler melden](https://github.com/landjunge/4AllPass/issues)
 - [Technische Details und Projektverlauf](docs/README-REFERENCE-20261130.md#für-entwickler)
@@ -123,7 +127,7 @@ Auf dem Mac wechselst du über die SwiftUI-Leiste zwischen Tresor, Browser, Zugr
 
 In der Kopfzeile wechseln Symbol und Name zur jeweiligen App. Auf dem Mac öffnet Launch Services die installierte App. Wenn der Wechsel fehlschlägt, zeigt 4AllPass einen Hinweis und wiederholt den Versuch nicht automatisch. Mit dem Magneten in der Titelleiste bewegst du die Familienfenster gemeinsam oder einzeln. Die beiden Showboxen lassen sich auch bei gesperrtem Tresor einblenden. Sie zeigen ausschließlich öffentliche Inhalte.
 
-Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Für den verlinkten Intel-Download (`0.1.2-rc.3`) sind die Bedienelemente nicht bestätigt.
+Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Die vollständige Bedienprüfung der Intel-App steht aus. Auf Apple Silicon ist der erste Paketbau beim Linken gescheitert. Auf dem Apple-Silicon-Runner dauerte das Entsperren im synthetischen Test teils über eine Minute.
 
 4AllPass gehört zur Netzwerkpunkt-Werkzeugfamilie. Sprachsteuerung über KiraBridge ändert die Sicherheitsgrenzen des Tresors nicht. [Produktseite](https://4allpass.netzwerkpunkt.de/)
 

@@ -10,7 +10,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db, get_session_store, get_writable_vault
-from app.api.rate_limit import enforce_rate_limit
+from app.api.rate_limit import enforce_rate_limit, enforce_write_rate_limit
 from app.api.routes.auth import LOCAL_ACCOUNT_EMAIL, password_work
 from app.core.config import get_settings
 from app.core.security import verify_account_password
@@ -19,10 +19,10 @@ from app.db.session import get_session_factory
 from app.models.device import Device
 from app.models.snapshot import VaultSnapshot
 from app.models.user import User
-from app.models.vault import PendingEntry, RemovedEntry, RemovedVault, Vault, VaultTrash
-from app.models.entry import EncryptedEntry
+from app.models.vault import ExpiryQueue, PendingEntry, RemovedEntry, RemovedVault, Vault, VaultTrash
+from app.services import expiry
 from app.schemas.common import WriteModel
-from app.schemas.snapshot import SnapshotCommit, WireSealedManifest, WireVaultSnapshot
+from app.schemas.snapshot import ManifestChange, SnapshotCommit, WireVaultSnapshot
 from app.core.limits import ID_CHARS_MAX
 from app.services.snapshots import RETENTION_MS, RevisionConflict, commit_snapshot, load_active_snapshot, now_ms, snapshot_to_wire
 
@@ -47,10 +47,11 @@ class Decision(Confirmation):
 
 async def confirm(request: Request, user: Owner, store: Annotated[SessionStore, Depends(get_session_store)],
                   form: Confirmation) -> None:
-    await enforce_rate_limit(store, request, "trash")
     # Local accounts are only reachable through the paired desktop dependency.
     if get_settings().is_local() and user.email == LOCAL_ACCOUNT_EMAIL and not user.account_password_hash:
+        await enforce_write_rate_limit(store, request, "paired-trash")
         return
+    await enforce_rate_limit(store, request, "trash")
     if not user.account_password_hash or not form.accountPassword or not await password_work(
         verify_account_password, form.accountPassword.get_secret_value(), user.account_password_hash
     ):
@@ -173,7 +174,8 @@ async def sweep(db: AsyncSession) -> int:
         if item and item.expires_at <= now_ms():
             await erase(db, vault_id, item.ticket)
             count += 1
-    return count
+    await db.flush()
+    return count + await expiry.sweep_entries(db, now_ms())
 
 
 async def cleanup_loop():
@@ -184,20 +186,41 @@ async def cleanup_loop():
         except Exception:
             logging.getLogger(__name__).error("Vault cleanup incomplete")
             count = 0
-        await asyncio.sleep(0 if count == 32 else 30)
+        await asyncio.sleep(0 if count >= 32 else 30)
 
 
-class Replacement(WriteModel):
-    revision: int = Field(strict=True, ge=1)
-    original: WireSealedManifest
-    replacement: WireSealedManifest
+class Arm(Confirmation):
+    head: SnapshotCommit
+
+
+@router.get("/{vault_id}/deadlines")
+async def read_deadlines(vault: Annotated[Vault, Depends(get_writable_vault)], db: DB):
+    queue = await db.get(ExpiryQueue, vault.id)
+    due = await expiry.deadlines(db, vault.id)
+    return {"vaultId": str(vault.id), "revision": queue.revision if queue else None,
+            "batches": [step["ids"] for step in queue.steps] if queue else [],
+            "pending": [{"id": k, "expiresAt": v} for k, v in due.items()]}
+
+
+@router.post("/{vault_id}/arm", response_model=WireVaultSnapshot)
+async def arm(form: Arm, request: Request, user: Owner, db: DB,
+              vault: Annotated[Vault, Depends(get_writable_vault)],
+              store: Annotated[SessionStore, Depends(get_session_store)]):
+    if vault.crypto_protocol_version != 1 or not form.head.expiry_steps or form.head.carry_expiry:
+        raise HTTPException(409, "unsupported schedule")
+    await confirm(request, user, store, form)
+    try:
+        stored = await commit_snapshot(db, vault, form.head, authorized=True)
+    except RevisionConflict as exc:
+        raise HTTPException(409, "vault changed") from exc
+    return snapshot_to_wire(vault.id, stored)
 
 
 class Purge(Confirmation):
     automatic: bool = Field(default=False, strict=True)
     head: SnapshotCommit
     ids: list[str] = Field(min_length=1, max_length=10000)
-    replacements: list[Replacement] = Field(min_length=1, max_length=10000)
+    replacements: list[ManifestChange] = Field(min_length=1, max_length=10000)
 
 
 @router.post("/{vault_id}/entries", response_model=WireVaultSnapshot)
@@ -225,28 +248,11 @@ async def purge_entries(form: Purge, request: Request, user: Owner, db: DB,
             PendingEntry.vault_id == vault.id, PendingEntry.expires_at <= now_ms())))
         if not ids <= due:
             raise HTTPException(409, "deadline not reached")
-    plans = {p.revision: p for p in form.replacements}
-    affected = list(await db.scalars(select(VaultSnapshot).where(
-        VaultSnapshot.vault_id == vault.id,
-        VaultSnapshot.id.in_(select(EncryptedEntry.snapshot_id).where(EncryptedEntry.entry_id.in_(ids))),
-    )))
-    if len(plans) != len(form.replacements) or set(plans) != {snap.revision for snap in affected}:
-        raise HTTPException(409, "incomplete history")
-    for snap in affected:
-        plan = plans[snap.revision]
-        if (snap.vault_key_version != active.vault_key_version or
-                snap.sealed_manifest != plan.original.model_dump(by_alias=True) or
-                plan.original == plan.replacement):
-            raise HTTPException(409, "unverified history")
+    if form.head.carry_expiry:
+        raise HTTPException(409, "removal needs a fresh plan")
+    await expiry.rewrite(db, vault.id, ids, form.replacements)
     try:
-        published = await commit_snapshot(db, vault, form.head, purged=ids)
+        published = await commit_snapshot(db, vault, form.head, purged=ids, authorized=True)
     except RevisionConflict as exc:
         raise HTTPException(409, "vault changed") from exc
-    for snap in affected:
-        snap.sealed_manifest = plans[snap.revision].replacement.model_dump(by_alias=True)
-    await db.execute(delete(EncryptedEntry).where(
-        EncryptedEntry.snapshot_id.in_([s.id for s in affected]), EncryptedEntry.entry_id.in_(ids)
-    ))
-    db.add_all(RemovedEntry(vault_id=vault.id, entry_id=value) for value in ids)
-    await db.flush()
     return snapshot_to_wire(vault.id, published)

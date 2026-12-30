@@ -7,7 +7,7 @@ from sqlalchemy import BigInteger, ForeignKey, Integer, String, select
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.db.types import GUID
+from app.db.types import GUID, OpaqueJSON
 from app.models.mixins import CreatedUpdatedAtMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
@@ -100,3 +100,14 @@ class PendingEntry(Base):
     vault_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("vaults.id", ondelete="CASCADE"), primary_key=True)
     entry_id: Mapped[str] = mapped_column(String(256), primary_key=True)
     expires_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class ExpiryQueue(Base):
+    """Client-sealed transitions only. No account proofs, key material or entry bodies."""
+    __tablename__ = "expiry_queues"
+
+    vault_id: Mapped[uuid.UUID] = mapped_column(GUID, ForeignKey("vaults.id", ondelete="CASCADE"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    due: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    retry_after: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    steps: Mapped[list[dict]] = mapped_column(OpaqueJSON, nullable=False)

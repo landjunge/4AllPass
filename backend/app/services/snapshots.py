@@ -251,12 +251,14 @@ async def sync_deadlines(db: AsyncSession, vault: Vault, payload: SnapshotCommit
             await db.delete(row)
         elif entry_id not in marked:
             raise HTTPException(409, "pending trash would be lost")
+        elif not purged and row.expires_at <= now:
+            raise HTTPException(410, "retention expired")
     for entry_id in marked - pending.keys():
         db.add(PendingEntry(vault_id=vault.id, entry_id=entry_id, expires_at=now + RETENTION_MS))
 
 
 async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommit,
-                          *, purged: set[str] | None = None) -> VaultSnapshot:
+                          *, purged: set[str] | None = None, authorized: bool = False) -> VaultSnapshot:
     if payload.crypto_protocol_version not in (1, 2):
         raise HTTPException(status_code=422, detail="unsupported cryptoProtocolVersion")
     if payload.crypto_protocol_version != vault.crypto_protocol_version:
@@ -306,6 +308,8 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
                     detail="snapshot includes envelope for a revoked device",
                 )
 
+    if payload.crypto_protocol_version != 1 and (payload.expiry_steps or payload.carry_expiry):
+        raise HTTPException(409, "unsupported expiry protocol")
     await sync_deadlines(db, vault, payload, purged or set())
     snapshot = VaultSnapshot(
         vault_id=vault.id,
@@ -318,7 +322,7 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
     try:
         await db.flush()
     except IntegrityError as exc:
-        await db.rollback()
+        # The route rolls back its transaction, the background sweep its own savepoint.
         raise RevisionConflict(current_revision) from exc
 
     try:
@@ -338,4 +342,7 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
         .options(selectinload(VaultSnapshot.envelopes), selectinload(VaultSnapshot.entries))
     )
     stored = result.scalar_one()
+    if payload.crypto_protocol_version == 1:
+        from app.services.expiry import install
+        await install(db, vault, payload, authorized=authorized)
     return stored

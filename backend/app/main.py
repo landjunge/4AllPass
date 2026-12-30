@@ -211,7 +211,7 @@ def create_app(*, desktop_token: bytes | None = None) -> FastAPI:
         # FastAPI's default validation payload includes the rejected input.
         # Restrict this projection to account registration, preserving all
         # unrelated endpoint behavior and never returning a password value.
-        if request.scope.get("endpoint") in {trash.move, trash.decide, trash.empty, trash.purge_entries, auth.login}:
+        if request.scope.get("endpoint") in {trash.move, trash.decide, trash.empty, trash.arm, trash.purge_entries, auth.login}:
             return JSONResponse({"detail": "invalid confirmation"}, status_code=422)
         if request.scope.get("endpoint") is auth.register:
             errors = [item for item in error.errors() if item.get("loc") == ("body", "password")]

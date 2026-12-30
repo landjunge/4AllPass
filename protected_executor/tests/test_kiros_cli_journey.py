@@ -89,8 +89,48 @@ print(json.dumps({"version":"kiros-cli-owner-v1","account_id":"acct","project_jo
     def test_particle_receipt(self):
         self.journey("particle-ai/particle-1:free", 0)
 
-    def test_paid_flash_receipt(self):
-        self.journey(gate.FLASH, 0.0000123)
+    def cli_models(self):
+        result = subprocess.run(
+            [sys.executable, "-B", "-c",
+             "from kiros.vault_request import MODELS;import json;print(json.dumps(MODELS))"],
+            env=dict(self.env, PYTHONPATH=str(KIROS)), check=True, text=True, capture_output=True, timeout=10,
+        )
+        return json.loads(result.stdout)
+
+    def test_cli_paid_contract(self):
+        if gate.FLASH in self.cli_models():
+            self.journey(gate.FLASH, 0.0000123)
+            return
+        # A free-only KirOS must reject rather than substitute another route.
+        with self.assertRaises(subprocess.CalledProcessError) as rejected:
+            self.cli("request", "--model", gate.FLASH, prompt="Hello")
+        self.assertEqual(rejected.exception.returncode, 2)
+        self.assertIn("invalid choice", rejected.exception.stderr)
+        self.assertFalse(list((self.root / "requests").iterdir()))
+
+    def test_paid_v2_gate_and_journal_without_cli(self):
+        # Independent contract fixture. This does not certify a paid CLI journey.
+        rid = "b" * 32
+        folder = self.root / "requests" / rid
+        folder.mkdir(mode=0o700)
+        request = {"version": gate.FLASH_VERSION, "id": rid, "model": gate.FLASH, "prompt": "Hello"}
+        path = folder / "request.json"
+        path.write_text(json.dumps(request))
+        path.chmod(0o600)
+        child, review = self.offer(rid)
+        self.assertEqual(review["request"], request)
+        self.assertFalse((folder / "started.json").exists())
+        self.send(child, {"confirm": review["binding"]})
+        self.assertEqual(json.loads(child.stdout.readline()), {"dispatch": gate.body_of(request)})
+        self.send(child, {
+            "id": "gen-fixture", "generation": "gen-fixture", "model": gate.FLASH,
+            "resolved": gate.FLASH, "total_cost": 0.0000123, "cost": 0.0000123, "answer": "Hi",
+        })
+        self.assertEqual(json.loads(child.stdout.readline()), {"state": "settled", "request_id": rid})
+        self.assertEqual(child.wait(timeout=10), 0)
+        receipt = json.loads((folder / "receipt.json").read_text())
+        self.assertEqual(receipt["cost_microusd"], 13)
+        self.assertEqual(receipt["answer"], "Hi")
 
     def journey(self, model, cost):
         request = self.cli("request", "--model", model, prompt="Hello")

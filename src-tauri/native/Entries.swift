@@ -39,7 +39,7 @@ struct Entries: View {
       }.labelsHidden().pickerStyle(.segmented)
       #if DESK_UI_TEST
         .background(GeometryReader { proxy in
-          Color.clear.preference(key: EntryFilterFrame.self, value: proxy.frame(in: .global))
+          Color.clear.preference(key: EntryFilterFrame.self, value: [proxy.frame(in: .global)])
         }.allowsHitTesting(false))
       #endif
       if filtered.isEmpty {

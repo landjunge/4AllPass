@@ -37,12 +37,11 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.4",
-    "tsx": "^4.20.0",
-    "glob": "11.1.0"
+    "tsx": "^4.20.0"
   },
   "overrides": {
-    "glob": {
-      "minimatch": "11.0.8"
+    "workbox-build": {
+      "glob": "15.0.20"
     }
   }
 }

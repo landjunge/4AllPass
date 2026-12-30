@@ -55,7 +55,7 @@ PACKAGE_JSON_FIXED = (
 )
 PACKAGERS = (
     "scripts/build_release.py",
-    "scripts/make-dmg.sh",
+    "scripts/make_pkg.py",
     "scripts/package-sidecar.py",
     "scripts/check-release-license.py",
     "native/macos/scripts/build_app.py",
@@ -231,7 +231,7 @@ PACKAGER_PROOFS = {
         '(output / "LICENSE").write_bytes(license_bytes)',
         'license_bytes = Path("LICENSE").read_bytes()',
     ),
-    "scripts/make-dmg.sh": ('cp "$ROOT/LICENSE" "$STAGE/LICENSE"',),
+    "scripts/make_pkg.py": ('license_bytes = (root / "LICENSE").read_bytes()',),
     "scripts/package-sidecar.py": ("f\"{root / 'LICENSE'}{os.pathsep}.\",",),
     "scripts/check-release-license.py": (
         'license_bytes = (ROOT / "LICENSE").read_bytes()',

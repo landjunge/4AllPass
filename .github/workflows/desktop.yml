@@ -3,8 +3,7 @@ name: Desktop installers
 # Not on every PR — PyInstaller + Rust release is slow.
 # Explicit dispatch builds immutable candidate artifacts only.
 # Historical desktop tag/releases are preserved; publication is a separate verified step.
-# Notarization / Authenticode run only when repo secrets are present.
-# Without secrets the build stays ad-hoc (right-click Open / SmartScreen).
+# macOS defaults to signed PKG. Only the exact RC4 rebuild permits a preview.
 # Never use `secrets.*` in `if:` — GitHub invalidates the whole file (Unrecognized named-value: secrets).
 
 on:
@@ -14,9 +13,9 @@ on:
         description: 'Select only a failed platform for a targeted rebuild'
         type: choice
         default: all
-        options: [all, macOS, macOS-Intel, Windows, Linux]
+        options: [all, macOS, Windows, Linux]
       rc4_apple:
-        description: 'Rebuild only the tagged RC4 Apple Silicon source with the current toolchain'
+        description: 'Explicit ad hoc RC4 Apple Silicon PKG preview only'
         required: false
         type: boolean
         default: false
@@ -54,8 +53,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           targets = [
-              {"name": "macOS", "os": "macos-latest", "bundle": "app"},
-              {"name": "macOS-Intel", "os": "macos-15-intel", "bundle": "app"},
+              {"name": "macOS", "os": "macos-26", "bundle": "app"},
               {"name": "Windows", "os": "windows-latest", "bundle": "nsis"},
               {"name": "Linux", "os": "ubuntu-22.04", "bundle": "appimage"},
           ]
@@ -80,6 +78,14 @@ jobs:
         with:
           fetch-depth: ${{ inputs.rc4_apple && '0' || '1' }}
           persist-credentials: false
+      - name: Require native ARM and save the exact reviewed packaging tools
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && "$(uname -m)" == arm64 && "$(id -u)" != 0 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir "$RUNNER_TEMP/pkg-tools"
+          git archive "$GITHUB_SHA" scripts | tar -xf - -C "$RUNNER_TEMP/pkg-tools"
       - name: Bind the Apple Silicon rebuild to the published RC4 source
         if: inputs.rc4_apple
         env:
@@ -126,12 +132,6 @@ jobs:
             libfuse2
       - run: npm ci
       - run: npm run build
-      - name: Locked Intel build backends
-        if: matrix.name == 'macOS-Intel'
-        run: |
-          python -m pip install --require-hashes --only-binary=:all: -r backend/requirements-intel-build.lock
-          command -v cmake
-          command -v ninja
       - name: Sidecar (PyInstaller local core)
         shell: bash
         env:
@@ -140,10 +140,6 @@ jobs:
         run: |
           set -euo pipefail
           allow=(--only-binary=:all:)
-          if [[ "$PLATFORM" == macOS-Intel ]]; then
-            export OPENSSL_DIR="$(brew --prefix openssl@3)"
-            allow+=(--no-binary=argon2-cffi-bindings,cbor2,cryptography --no-build-isolation)
-          fi
           python -m pip install --require-hashes "${allow[@]}" -r backend/requirements-runtime.lock -r backend/requirements-sidecar.txt
           python -m pip check
           python scripts/package-sidecar.py
@@ -154,17 +150,21 @@ jobs:
         run: bash src-tauri/native/tests/run.sh
       - name: Preserve third-party notices
         run: python scripts/collect-release-notices.py
-      - name: Import Apple certificate
-        if: runner.os == 'macOS'
+      - name: Import Apple application and installer certificates
+        if: runner.os == 'macOS' && !inputs.rc4_apple
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          INSTALLER_CERT: ${{ secrets.APPLE_INSTALLER_CERTIFICATE }}
+          INSTALLER_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_PASSWORD }}
         run: |
-          if [ -z "$APPLE_CERTIFICATE" ]; then
-            echo "No APPLE_CERTIFICATE secret; skip import (ad-hoc)."
-            exit 0
-          fi
+          set -euo pipefail
+          test -n "$APPLE_CERTIFICATE"
+          test -n "$INSTALLER_CERT"
+          umask 077
+          installer_cert="$RUNNER_TEMP/installer.p12"
+          printf '%s' "$INSTALLER_CERT" | base64 --decode > "$installer_cert"
           CERT="$RUNNER_TEMP/apple.p12"
           KEYCHAIN="$RUNNER_TEMP/app-signing.keychain-db"
           echo "$APPLE_CERTIFICATE" | base64 --decode > "$CERT"
@@ -173,6 +173,8 @@ jobs:
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security import "$CERT" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security import "$installer_cert" -P "$INSTALLER_PASSWORD" -T /usr/bin/pkgbuild -t cert -f pkcs12 -k "$KEYCHAIN"
+          rm -f "$CERT" "$installer_cert"
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security list-keychain -d user -s "$KEYCHAIN"
       - name: Import Windows certificate
@@ -202,6 +204,9 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           TAURI_WINDOWS_SIGNING_CERT: ${{ secrets.WINDOWS_CERTIFICATE_THUMBPRINT }}
         run: |
+          if [[ "$RUNNER_OS" == macOS && "${{ inputs.rc4_apple }}" == true ]]; then
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER
+          fi
           # GitHub sets missing secrets to empty. Tauri then runs `security import` and fails.
           # Unset empty vars so the build stays ad-hoc (signingIdentity "-").
           for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
@@ -225,31 +230,20 @@ jobs:
           else
             npx tauri build --bundles "${{ matrix.bundle }}"
           fi
-      - name: macOS DMG
-        if: runner.os == 'macOS'
-        run: bash scripts/make-dmg.sh
-      - name: Notarize macOS DMG
+      - name: Create the native Apple Silicon PKG and check its contents
         if: runner.os == 'macOS'
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MAC_PKG_POLICY: ${{ inputs.rc4_apple && 'preview-rc4' || 'signed' }}
+          APPLE_INSTALLER_IDENTITY: ${{ !inputs.rc4_apple && secrets.APPLE_INSTALLER_IDENTITY || '' }}
+          APPLE_ID: ${{ !inputs.rc4_apple && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ !inputs.rc4_apple && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ !inputs.rc4_apple && secrets.APPLE_TEAM_ID || '' }}
         run: |
-          if [ -z "$APPLE_ID" ]; then
-            echo "No APPLE_ID secret; skip notarization (Phase A paused)."
-            exit 0
+          set -euo pipefail
+          python "$RUNNER_TEMP/pkg-tools/scripts/make_pkg.py"
+          if [[ "$MAC_PKG_POLICY" == signed ]]; then
+            echo "MAC_SIGNED_AND_NOTARIZED=1" >> "$GITHUB_ENV"
           fi
-          DMG="$(ls src-tauri/target/release/bundle/dmg/*.dmg | head -1)"
-          test -n "$DMG"
-          xcrun notarytool submit "$DMG" \
-            --apple-id "$APPLE_ID" \
-            --password "$APPLE_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" \
-            --wait
-          xcrun stapler staple "$DMG"
-          xcrun stapler validate "$DMG"
-          spctl --assess --type execute --verbose src-tauri/target/release/bundle/macos/4AllPass.app
-          echo "MAC_SIGNED_AND_NOTARIZED=1" >> "$GITHUB_ENV"
       - name: Verify Windows installer publisher
         if: runner.os == 'Windows'
         env:
@@ -264,7 +258,13 @@ jobs:
             'WINDOWS_PUBLISHER_VALID=1' >> $env:GITHUB_ENV
           }
       - name: Verify license and isolated sidecar startup
+        if: runner.os != 'macOS'
         run: python scripts/check-release-license.py --built
+      - name: Exercise the exact packaged core in temporary storage
+        if: runner.os == 'macOS'
+        env:
+          FOURALLPASS_CHECKOUT: ${{ github.workspace }}
+        run: python "$RUNNER_TEMP/pkg-tools/scripts/check-release-license.py" --built
       - name: SHA-256 sidecars
         shell: bash
         run: |
@@ -272,7 +272,7 @@ jobs:
           import hashlib
           import pathlib
           roots = [
-              pathlib.Path("src-tauri/target/release/bundle/dmg"),
+              pathlib.Path("src-tauri/target/release/bundle/pkg"),
               pathlib.Path("src-tauri/target/release/bundle/nsis"),
               pathlib.Path("src-tauri/target/release/bundle/appimage"),
           ]
@@ -289,12 +289,15 @@ jobs:
                       "license_sha256": hashlib.sha256(pathlib.Path("LICENSE").read_bytes()).hexdigest(),
                       "license": "Netzwerkpunkt Personal Use License 1.0",
                       "legal_review": False, "artifacts": []}
+          if platform_name == "macOS":
+              manifest.update(workflow_sha=os.environ["GITHUB_SHA"], run_id=os.environ["GITHUB_RUN_ID"],
+                              build_origin="github-arm64")
           for root in roots:
               if not root.is_dir():
                   continue
               for path in root.iterdir():
                   name = path.name
-                  if not (name.endswith(".dmg") or name.endswith(".exe") or name.endswith(".AppImage")):
+                  if not (name.endswith(".pkg") or name.endswith(".exe") or name.endswith(".AppImage")):
                       continue
                   if name.endswith(".sha256"):
                       continue
@@ -303,6 +306,10 @@ jobs:
                   sidecar.write_text(f"{digest}  {name}\n", encoding="utf-8")
                   print(f"{name} {digest}")
                   manifest["artifacts"].append({"name": name, "sha256": digest})
+          if platform_name == "macOS":
+              record, = manifest["artifacts"]
+              if record["name"] != f"4AllPass_{manifest['version']}_aarch64.pkg":
+                  raise ValueError("Unexpected Mac artifact")
           (metadata / ("source-" + platform_name + ".json")).write_text(json.dumps(manifest, indent=2) + "\n")
           for item in pathlib.Path("dist/release-checks").glob("*.json"):
               shutil.copy2(item, metadata / item.name)
@@ -314,8 +321,8 @@ jobs:
           path: |
             dist/release-metadata/*
             dist/third-party-licenses/**
-            src-tauri/target/release/bundle/dmg/*.dmg
-            src-tauri/target/release/bundle/dmg/*.sha256
+            src-tauri/target/release/bundle/pkg/*.pkg
+            src-tauri/target/release/bundle/pkg/*.pkg.sha256
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/nsis/*.sha256
             src-tauri/target/release/bundle/appimage/*.AppImage

@@ -20,11 +20,11 @@ on:
         default: signed
         options: [signed, preview-rc4, preview-rc4-apple]
       target:
-        description: "All installers or one independently verified platform"
+        description: "GitHub-built platforms only. Intel is staged locally."
         type: choice
         required: true
+        options: [macOS, Windows, Linux, all]
         default: all
-        options: [all, macOS, macOS-Intel, Windows, Linux]
       tag:
         description: "Existing release tag (for example v0.1.2-rc.4)"
         required: true
@@ -69,9 +69,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           POLICY: ${{ inputs.policy }}
           TARGET: ${{ inputs.target }}
+          RUN_ID: ${{ inputs.run_id }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          test ! -e artifacts/4AllPass-macOS-Intel
           case "$POLICY" in
             signed) python3 scripts/verify_release.py stage "$BUILD_SHA" "$TAG" "$TARGET" ;;
             preview-rc4)

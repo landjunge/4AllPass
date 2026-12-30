@@ -268,6 +268,8 @@ private final class Fixture: NSObject, URLSessionTaskDelegate {
         #"{"rows":[{"title":"Test","username":"fixture","password":"fixture-only","url":"https://example.org","source":"fixture"}],"skipped":3}"#
       let browser = try run("browser-preview", ["file": sample])
       precondition((browser["preview"] as? [Dict])?.count == 1 && browser["skipped"] as? Int == 3)
+      let unknown = try run("browser-preview", ["file": #"{"rows":[],"skipped":null}"#])
+      precondition(unknown["incomplete"] as? Bool == true)
       try rejected("browser-preview", ["file": #"{"rows":[],"skipped":-1}"#])
       try run("cancel")
       func browserImport(_ file: String) throws -> [Dict] {

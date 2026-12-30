@@ -160,6 +160,7 @@ Browserimport / Browser import
 Die Vorschau nennt die Anzahl übersprungener Chromium-Zeilen. Die Anzahl enthält
 auch leere oder ungeeignete Zeilen und entspricht keiner Zahl verlorener Passwörter.
 The preview reports skipped Chromium rows, including empty and unsupported records.
+Firefox totals remain unknown. Combined results show a lower bound.
 
 V7 · Tresore verwalten / Manage vaults
 Gesperrte Tresorauswahl → Papierkorb laden → vollständige Tresor-ID und Ablaufzeit prüfen.

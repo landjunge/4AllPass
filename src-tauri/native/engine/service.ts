@@ -298,7 +298,7 @@ async function run(op:string, p:Record<string,string>) {
       if(!Array.isArray(rows)||(skipped!==null&&(!Number.isSafeInteger(skipped)||skipped<0)))throw Error()
       pending=entriesFromBrowserLogins(rows)
       browserPending=true
-      return present({preview:pending.map(row),skipped:(skipped??0)+rows.length-pending.length})
+      return present({preview:pending.map(row),incomplete:skipped===null,skipped:(skipped??0)+rows.length-pending.length})
     }
     case "preview":
       clearPending()

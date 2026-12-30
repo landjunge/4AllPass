@@ -35,7 +35,11 @@ export function VaultImportReview({
                 })
               : t({ de: "Klartextdatei übernehmen", en: "Import plaintext file" })}
         </h2>
-        {!!pending.skipped && <p role="status">{t({de:"Übersprungene Zeilen", en:"Skipped rows"})} · {pending.skipped}</p>}
+        {pending.incomplete && <p role="status">{t({de:"Firefox meldet keine vollständige Anzahl übersprungener Zeilen.",
+          en:"Firefox does not report a complete skipped row count."})}</p>}
+        {!!pending.skipped && <p role="status">{pending.incomplete
+          ? t({de:"Übersprungene Zeilen mindestens",en:"Minimum skipped rows"})
+          : t({de:"Übersprungene Zeilen",en:"Skipped rows"})} · {pending.skipped}</p>}
         <p>
           {pending.source === "share"
             ? t({

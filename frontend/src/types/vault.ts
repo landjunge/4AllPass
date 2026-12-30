@@ -17,6 +17,7 @@ export type ImportSource = "plaintext" | "share" | "browser";
 
 export interface ImportPending {
   skipped?: number;
+  incomplete?: boolean;
   count: number;
   entries: VaultEntry[];
   source: ImportSource;

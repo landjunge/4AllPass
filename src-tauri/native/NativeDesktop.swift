@@ -35,6 +35,7 @@ struct Reply: Decodable {
   var revisions: [Revision]?
   var preview: [Row]?
   var skipped: Int?
+  var incomplete: Bool?
   var past: [Row]?
   var inspected: Int?
   var candidate, broken, count: Int?

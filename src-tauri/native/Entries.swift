@@ -222,7 +222,9 @@ struct ImportReview: View {
   var body: some View {
     let entries = m.info.preview ?? []
     Text(m.t("Import prüfen", "Review import")).font(.title2.bold())
-    if let skipped = m.info.skipped, skipped > 0 {
+    if m.info.incomplete == true {
+      Text(m.t("Anzahl übersprungener Firefox-Zeilen unbekannt.", "Skipped Firefox row count unknown."))
+    } else if let skipped = m.info.skipped, skipped > 0 {
       Text(m.t("Übersprungene Zeilen", "Skipped rows") + " · " + String(skipped))
     }
     Text(

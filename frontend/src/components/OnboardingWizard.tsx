@@ -10,7 +10,7 @@ export function OnboardingWizard({
   onDone,
 }: {
   vaultId: string;
-  onLogins: (rows: BrowserLoginRow[], skipped?: number) => void;
+  onLogins: (rows: BrowserLoginRow[], skipped?: number, incomplete?: boolean) => void;
   onEnsureDemoLogin: () => Promise<void>;
   onDone: () => void;
 }): ReactNode {

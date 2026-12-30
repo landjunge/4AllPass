@@ -345,14 +345,16 @@ export function useVaultState() {
     }
   }
 
-  function ingestBrowserLogins(rows: BrowserLoginRow[], skipped = 0): void {
+  function ingestBrowserLogins(rows: BrowserLoginRow[], skipped = 0, incomplete = false): void {
     const pending = browserLoginsToPending(rows);
     const omitted = skipped + rows.length - (pending?.entries.length ?? 0);
     if (!pending) {
-      window.alert(t({ de: "Keine Passwörter gelesen. Übersprungene Zeilen", en: "No passwords read. Skipped rows" }) + " · " + omitted);
+      window.alert(incomplete
+        ? t({de:"Keine Passwörter gelesen. Anzahl übersprungener Zeilen unbekannt.",en:"No passwords read. Skipped row count unknown."})
+        : t({de:"Keine Passwörter gelesen. Übersprungene Zeilen",en:"No passwords read. Skipped rows"}) + " · " + omitted);
       return;
     }
-    setImportPending({...pending, skipped:omitted});
+    setImportPending({...pending, skipped:omitted, incomplete});
   }
 
   async function ensureDemoLogin(): Promise<void> {

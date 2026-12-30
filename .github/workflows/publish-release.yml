@@ -14,11 +14,11 @@ on:
         required: true
         type: string
       policy:
-        description: "Signed by default. RC4 preview requires a draft prerelease with warnings."
+        description: "Signed by default. RC4 draft or single pending RC4 Apple Silicon supplement only."
         type: choice
         required: true
         default: signed
-        options: [signed, preview-rc4]
+        options: [signed, preview-rc4, preview-rc4-apple]
       target:
         description: "All installers or one independently verified platform"
         type: choice
@@ -47,12 +47,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.run_id }}
+          POLICY: ${{ inputs.policy }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF" = refs/heads/main && "$RUN_ID" =~ ^[1-9][0-9]*$ && "$TAG" =~ ^v[0-9][0-9A-Za-z._-]*$ ]]
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | python3 scripts/verify_release.py source "$GITHUB_REPOSITORY" "$commit"
+          mode=source
+          if [[ "$POLICY" == preview-rc4-apple ]]; then mode=rc4-apple-source; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | python3 scripts/verify_release.py "$mode" "$GITHUB_REPOSITORY" "$commit"
           echo "BUILD_SHA=$commit" >> "$GITHUB_ENV"
       - name: Download built installers
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -74,6 +77,9 @@ jobs:
             preview-rc4)
               gh release view "$TAG" --json tagName,isDraft,isPrerelease,body |
                 python3 scripts/verify_release.py preview-rc4 "$BUILD_SHA" "$TAG" "$TARGET" ;;
+            preview-rc4-apple)
+              gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" |
+                python3 scripts/verify_release.py preview-rc4-apple "$BUILD_SHA" "$TAG" "$TARGET" ;;
             *) exit 1 ;;
           esac
 
@@ -89,5 +95,8 @@ jobs:
           if [[ "$POLICY" == preview-rc4 ]]; then
             gh release view "$TAG" --json tagName,isDraft,isPrerelease,body |
               python3 scripts/verify_release.py preview-draft "$TAG"
+          elif [[ "$POLICY" == preview-rc4-apple ]]; then
+            gh api "repos/$GH_REPO/releases/tags/$TAG" |
+              python3 scripts/verify_release.py rc4-apple-destination "$BUILD_SHA" "$TAG"
           fi
           gh release upload "$TAG" release/*

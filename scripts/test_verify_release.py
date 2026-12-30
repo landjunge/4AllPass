@@ -124,6 +124,23 @@ class Release(unittest.TestCase):
                 report.write_text(json.dumps(evidence))
                 (meta / f"sidecar-preflight-{triple}.json").write_text(json.dumps(evidence))
                 stage(root, root/"ok", "a"*40, tag, platform, preview=draft)
+                if platform == "macOS":
+                    from verify_release import RC4, RC4_MANIFEST
+
+                    public = dict(tag_name=tag, target_commitish=RC4, draft=False, prerelease=True, id=503591062,
+                                  body=draft["body"], assets=[dict(name="release-manifest.json", digest=RC4_MANIFEST)])
+                    with self.assertRaises(ValueError):
+                        stage(root, root/"wrong-product", RC4, tag, platform, apple=public)
+                    originals = {path: path.read_text() for path in meta.glob("*.json")}
+                    for path, data in originals.items():
+                        path.write_text(json.dumps(dict(json.loads(data), source_commit=RC4)))
+                    stage(root, root/"arm", RC4, tag, platform, apple=public)
+                    self.assertEqual({p.name for p in (root/"arm").iterdir()}, {file.name, side.name})
+                    report.write_text(json.dumps(dict(evidence, source_commit=RC4, signing="unknown")))
+                    with self.assertRaises(ValueError):
+                        stage(root, root/"unverified-apple", RC4, tag, platform, apple=public)
+                    for path, data in originals.items():
+                        path.write_text(data)
                 if platform != "Linux":
                     with self.assertRaises(ValueError):
                         stage(root, root/"strict", "a"*40, tag, platform)
@@ -139,3 +156,34 @@ class Release(unittest.TestCase):
                     report.write_text(json.dumps({**evidence, **change}))
                     with self.assertRaises(ValueError):
                         stage(root, root/"invalid", "a"*40, tag, platform, preview=draft)
+
+    def test_only_the_designated_rc4_apple_run_and_published_preview(self):
+        from verify_release import RC4, RC4_APPLE_WORKFLOW, RC4_MANIFEST, check_apple_source, check_apple_destination
+
+        repo = "landjunge/4AllPass"
+        run = dict(repository={"full_name": repo}, head_repository={"full_name": repo}, head_branch="main",
+                   head_sha=RC4_APPLE_WORKFLOW, event="workflow_dispatch", status="completed", conclusion="success",
+                   path=".github/workflows/desktop.yml", id=52706924695)
+        check_apple_source(run, repo, RC4)
+        for override in (dict(id=1), dict(head_sha=RC4), dict(conclusion="failure"), dict(event="push")):
+            with self.assertRaises(ValueError):
+                check_apple_source({**run, **override}, repo, RC4)
+        with self.assertRaises(ValueError):
+            check_apple_source(run, repo, "a" * 40)
+        with self.assertRaises(ValueError):
+            check_run(run, repo, RC4)
+        tag = "v0.1.2-rc.4"
+        assets = [dict(name="release-manifest.json", digest=RC4_MANIFEST)]
+        public = dict(tag_name=tag, target_commitish=RC4, draft=False, prerelease=True, id=503591062,
+                      body="macOS: ad hoc, not notarized. Windows: unsigned. Gatekeeper, SmartScreen.", assets=assets)
+        check_apple_destination(public, RC4, tag)
+        for override in (dict(draft=True), dict(prerelease=False), dict(body=""), dict(id=1), dict(assets=[]),
+                         dict(target_commitish="main"), dict(tag_name="v1"), dict(assets=assets*2),
+                         dict(assets=[dict(name="release-manifest.json", digest="changed")]),
+                         dict(assets=assets+[dict(name="4AllPass_0.1.2-rc.4_aarch64.dmg")]),
+                         dict(assets=assets+[dict(name="4AllPass_0.1.2-rc.4_aarch64.dmg.sha256")])):
+            with self.assertRaises(ValueError):
+                check_apple_destination({**public, **override}, RC4, tag)
+        for target in ("all", "Windows", "macOS-Intel", "Linux"):
+            with self.assertRaises(ValueError):
+                stage(None, None, RC4, tag, target, apple=public)

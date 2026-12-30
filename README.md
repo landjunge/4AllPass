@@ -43,9 +43,9 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
-<p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Server guide</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json">Manifest</a></p>
+<p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Server guide</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS-2">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json">Manifest</a></p>
 
-**RC4 · Preview for synthetic test data.** The Intel app uses ad hoc signing without notarization. Apple Silicon and Windows are pending. [Warnings and test limits](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4)
+**RC4 · Preview for synthetic test data.** Both Mac apps use ad hoc signing without notarization. The Windows package is pending. [Warnings and test limits](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4)
 
 > **Security notice for 0.1.2-rc.3 and older previews:** [The RC3 release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
 > closed the machine-access path: every request was denied,
@@ -96,7 +96,7 @@ For new v1 trash items the recovery window is 14 days. Manually emptying trash s
 
 ## Downloads
 
-The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/pull/354). On Intel the app uses an ad hoc signature without Apple Developer ID or notarization. The unsigned Windows installer is pending a local VM build. Gatekeeper or SmartScreen may warn or block installation. Keep these protections enabled. Verify the source and SHA-256 before use. A checksum cannot identify the publisher.
+The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/pull/354). On Intel and Apple Silicon the app uses an ad hoc signature without Apple Developer ID or notarization. The unsigned Windows installer is pending a local VM build. Gatekeeper or SmartScreen may warn or block installation. Keep these protections enabled. Verify the source and SHA-256 before use. A checksum cannot identify the publisher.
 
 **Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
 
@@ -106,7 +106,7 @@ The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/
 | **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. The duplicate preview gives each group a distinct checkbox name for assistive technology. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
 | **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. [Security boundaries](docs/security-boundary.md) |
 
-RC4 package checks cover isolated core startup, denied machine handoffs and bundled resources. Full native testing of installation, UI, import, autofill and recovery across all platforms remains outstanding. The [manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json) distinguishes the local Intel build from Linux builds on GitHub. All three packages use the same RC4 commit.
+RC4 package checks cover isolated core startup, denied machine handoffs and bundled resources. Full native testing of installation, UI, import, autofill and recovery across all platforms remains outstanding. The [manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) distinguishes the local Intel build from Apple Silicon and Linux builds on GitHub. All four packages use the same RC4 commit.
 
 ## Installation
 
@@ -131,7 +131,7 @@ On macOS, the SwiftUI toolbar lets you switch between Vault, Browser, Access and
 
 Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
 
-These controls describe the [source tree](docs/UI-SCHEMA.md). Full interactive acceptance of the Intel app remains outstanding. The first Apple Silicon packaging attempt failed to link. Some synthetic unlocks took over a minute on the hosted Apple Silicon runner.
+These controls describe the [source tree](docs/UI-SCHEMA.md). Full interactive acceptance of both Mac packages remains outstanding. Some synthetic unlocks took over a minute on the hosted Apple Silicon runner.
 
 4AllPass is part of the Netzwerkpunkt tool family. Voice workflows through KiraBridge keep the vault’s existing security boundaries. [Product page](https://4allpass.netzwerkpunkt.de/)
 

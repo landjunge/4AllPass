@@ -41,9 +41,9 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
-<p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian-Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Serverhinweise</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json">Manifest</a></p>
+<p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian-Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Serverhinweise</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS-2">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json">Manifest</a></p>
 
-**RC4 · Vorabversion für synthetische Testdaten.** Die Intel-App ist ad hoc signiert und nicht notarisiert. Apple Silicon und Windows stehen noch aus. [Warnhinweise und Prüfgrenzen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4)
+**RC4 · Vorabversion für synthetische Testdaten.** Beide Mac-Apps sind ad hoc signiert und nicht notarisiert. Das Windows-Paket steht noch aus. [Warnhinweise und Prüfgrenzen](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.4)
 
 > **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** [Das RC3-Release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
 > schloss den Maschinenzugriff: Jede Anfrage wurde abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
@@ -94,7 +94,7 @@ Neue Papierkorbeinträge und ganze v1-Tresore sind 14 Tage lang wiederherstellba
 
 ## Downloads
 
-Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4AllPass/pull/354). Die Mac-App für Intel ist ad hoc signiert, ohne Apple Developer ID und ohne Notarisierung. Das Windows-Setup hat keine Herausgebersignatur und steht noch aus. Gatekeeper oder SmartScreen können warnen oder die Installation blockieren. Lass diese Schutzfunktionen aktiv. Prüfe vor der Verwendung Quelle und SHA-256. Die Prüfsumme bestätigt keine Herausgeberidentität.
+Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4AllPass/pull/354). Die Mac-App für Intel und Apple Silicon ist ad hoc signiert, ohne Apple Developer ID und ohne Notarisierung. Das Windows-Setup hat keine Herausgebersignatur und steht noch aus. Gatekeeper oder SmartScreen können warnen oder die Installation blockieren. Lass diese Schutzfunktionen aktiv. Prüfe vor der Verwendung Quelle und SHA-256. Die Prüfsumme bestätigt keine Herausgeberidentität.
 
 **Private Testpakete:** Installierte Entwicklungsstände können aktueller sein als die öffentlichen Downloads. Private Pakete sind keine öffentlichen Releases.
 
@@ -104,7 +104,7 @@ Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4All
 | **Entwicklungsstand** | Der aktuelle Quellstand richtet die Desktop-Ansicht an KiraBridge aus und erhält die Dubletten-Vorschau bei einem Sprachwechsel. In der Dubletten-Vorschau hat jedes Gruppen-Kontrollkästchen einen eindeutigen Namen für Hilfstechnologien. Ändert sich der Tresor, ist eine neue Prüfung nötig. [UI-Schema](docs/UI-SCHEMA.md) |
 | **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. [Sicherheitsgrenzen](docs/security-boundary.md) |
 
-Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von Maschinenzugriffen und die Paketressourcen. Eine vollständige native Abnahme von Installation, Bedienung, Import, Autofill und Wiederherstellung auf allen Plattformen steht aus. Das [Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest.json) weist den lokalen Intel-Bau und die Linux-Bauten auf GitHub getrennt aus. Alle drei Pakete verwenden denselben RC4-Quellstand.
+Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von Maschinenzugriffen und die Paketressourcen. Eine vollständige native Abnahme von Installation, Bedienung, Import, Autofill und Wiederherstellung auf allen Plattformen steht aus. Das [Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) weist den lokalen Intel-Bau und die GitHub-Bauten für Apple Silicon und Linux getrennt aus. Alle vier Pakete verwenden denselben RC4-Quellstand.
 
 ## Installation
 
@@ -129,7 +129,7 @@ Auf dem Mac wechselst du über die SwiftUI-Leiste zwischen Tresor, Browser, Zugr
 
 In der Kopfzeile wechseln Symbol und Name zur jeweiligen App. Auf dem Mac öffnet Launch Services die installierte App. Wenn der Wechsel fehlschlägt, zeigt 4AllPass einen Hinweis und wiederholt den Versuch nicht automatisch. Mit dem Magneten in der Titelleiste bewegst du die Familienfenster gemeinsam oder einzeln. Die beiden Showboxen lassen sich auch bei gesperrtem Tresor einblenden. Sie zeigen ausschließlich öffentliche Inhalte.
 
-Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Die vollständige Bedienprüfung der Intel-App steht aus. Auf Apple Silicon ist der erste Paketbau beim Linken gescheitert. Auf dem Apple-Silicon-Runner dauerte das Entsperren im synthetischen Test teils über eine Minute.
+Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Die vollständige Bedienprüfung beider Mac-Pakete steht aus. Auf dem Apple-Silicon-Runner dauerte das Entsperren im synthetischen Test teils über eine Minute.
 
 4AllPass gehört zur Netzwerkpunkt-Werkzeugfamilie. Sprachsteuerung über KiraBridge ändert die Sicherheitsgrenzen des Tresors nicht. [Produktseite](https://4allpass.netzwerkpunkt.de/)
 

@@ -92,6 +92,8 @@ Neue Papierkorbeinträge und ganze v1-Tresore sind 14 Tage lang wiederherstellba
 
 ## Downloads
 
+Der Kandidat 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4AllPass/pull/354). Jedes Paket muss seine Freigabeprüfungen einzeln bestehen. Beide macOS-Pakete benötigen eine Notarisierung, Windows eine bestätigte Herausgebersignatur.
+
 **Private Testpakete:** Installierte Entwicklungsstände können aktueller sein als die öffentlichen Downloads. Private Pakete sind keine öffentlichen Releases.
 
 | Stand | Verfügbarkeit |

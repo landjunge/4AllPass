@@ -1,7 +1,7 @@
 name: Publish release assets
 
 # Manual publication of already-built, independently verified artifacts.
-# This workflow does not build, sign or verify a candidate. It moves the four
+# This workflow does not build, sign or verify a candidate. It moves the selected
 # desktop installers from one existing desktop.yml run to an existing release
 # tag, then verifies the downloaded installer checksums against their .sha256
 # sidecars before upload. Publication remains an explicit maintainer action.
@@ -13,8 +13,14 @@ on:
         description: "Desktop installers workflow run ID"
         required: true
         type: string
+      target:
+        description: "All installers or one independently verified platform"
+        type: choice
+        required: true
+        default: all
+        options: [all, macOS, macOS-Intel, Windows, Linux]
       tag:
-        description: "Existing release tag (for example v0.1.2-rc.3)"
+        description: "Existing release tag (for example v0.1.2-rc.4)"
         required: true
         type: string
 
@@ -49,12 +55,13 @@ jobs:
           github-token: ${{ github.token }}
           path: artifacts
 
-      - name: Verify and stage the four installers
+      - name: Verify and stage the selected installers
         env:
+          TARGET: ${{ inputs.target }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          python3 scripts/verify_release.py stage "$BUILD_SHA" "$TAG"
+          python3 scripts/verify_release.py stage "$BUILD_SHA" "$TAG" "$TARGET"
 
       - name: Upload installers to the existing release
         env:
@@ -64,4 +71,4 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)" = "$BUILD_SHA"
-          gh release upload "$TAG" release/*.dmg release/*.exe release/*.AppImage release/*.sha256
+          gh release upload "$TAG" release/*

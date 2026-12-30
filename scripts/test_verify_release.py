@@ -44,8 +44,28 @@ class Release(unittest.TestCase):
             windows.write_text(json.dumps({**json.loads(original), "windows_approved": False}))
             with self.assertRaises(ValueError):
                 stage(root, root/"unsigned", "a"*40, "v1")
+            with self.assertRaises(ValueError):
+                stage(root, root/"unsigned-one", "a"*40, "v1", "Windows")
+            for platform in ("macOS", "macOS-Intel"):
+                mac = root / f"4AllPass-{platform}/dist/release-metadata/source-{platform}.json"
+                original_mac = mac.read_text()
+                mac.write_text(json.dumps({**json.loads(original_mac), "mac_approved": False}))
+                with self.assertRaises(ValueError):
+                    stage(root, root/"unapproved", "a"*40, "v1", platform)
+                mac.write_text(original_mac)
+            for target in ("", "linux", "../Windows", "*"):
+                with self.assertRaises(ValueError):
+                    stage(root, root/"invalid", "a"*40, "v1", target)
+            stage(root, root/"linux", "a"*40, "v1", "Linux")
+            self.assertEqual({p.name for p in (root/"linux").iterdir()}, {file.name, side.name})
+            with self.assertRaises(ValueError):
+                stage(root, root/"wrong-source", "b"*40, "v1", "Linux")
+            with self.assertRaises(ValueError):
+                stage(root, root/"wrong-tag", "a"*40, "v0", "Linux")
             windows.write_text(original)
             file.write_bytes(b"different")
+            with self.assertRaises(ValueError):
+                stage(root, root/"changed-one", "a"*40, "v1", "Linux")
             with self.assertRaises(ValueError):
                 stage(root, root/"changed", "a"*40, "v1")
             file.write_bytes(b"fixture")

@@ -94,6 +94,8 @@ For new v1 trash items the recovery window is 14 days. Manually emptying trash s
 
 ## Downloads
 
+The 0.1.2-rc.4 candidate is based on [#354](https://github.com/landjunge/4AllPass/pull/354). Packages qualify individually. Both macOS builds require notarization and Windows requires a verified publisher. A successful build alone does not qualify a download.
+
 **Private test builds:** An installed development build may be newer than the public downloads. Private packages are not public releases.
 
 | Status | Availability |

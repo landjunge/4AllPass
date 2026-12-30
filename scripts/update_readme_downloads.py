@@ -182,7 +182,9 @@ LEGACY_RC4 = {
     "4AllPass_0.1.2-rc.4_aarch64.dmg": "74f93ec639e7c9060600095f2695491b8697e6ab8c8ab392f91e22bd64fe5bb9",
     "4AllPass_0.1.2-rc.4_x64.dmg": "a0814fb2cd356d0df04bb4d8951b04ef08b39ea9a128c8f856e2615f0f13c7d0",
 }
-REVIEWED_PKGS = {}
+REVIEWED_PKGS = {
+    "4AllPass_0.1.2-rc.4_x64.pkg": "e5d2df74108e2109d74a89e9036b1fcdf3f390588f7c3a537a37c801359db02b",
+}
 
 
 def verified_mac(tag, asset):
@@ -343,15 +345,16 @@ def render(repo, chosen):
         )
     block = '<p align="center">\n  ' + "\n  &nbsp;\n  ".join(links) + "\n</p>"
     if repo.lower() == "landjunge/4allpass":
-        formats = [ext for ext in ("dmg", "pkg") if any(
-            label.startswith("macOS ") and asset["name"].endswith("." + ext)
-            for label, (_, asset) in chosen.items())]
+        formats = [(label, Path(chosen[label][1]["name"]).suffix[1:]) for label in ORDER
+                   if label.startswith("macOS ") and label in chosen]
         notes = {
             "dmg": "DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.",
             "pkg": "PKG mit dem macOS-Installationsprogramm öffnen. / Open the PKG in macOS Installer.",
         }
         if formats:
-            block += '\n<p align="center">' + "<br>".join(notes[ext] for ext in formats) + "</p>"
+            block += '\n<p align="center">' + "<br>".join(
+                f"<strong>{label}</strong> · {notes[ext]}" for label, ext in formats
+            ) + "</p>"
     return buttons, block
 
 

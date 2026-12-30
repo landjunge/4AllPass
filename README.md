@@ -37,12 +37,16 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 <p align="center">
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="macOS Apple Silicon DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon DMG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
-  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="macOS Intel DMG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel DMG · 0.1.2-rc.4" width="190" height="52"></a>
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg" title="macOS Intel PKG · 0.1.2-rc.4 herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel PKG · 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_amd64.AppImage" title="4AllPass_0.1.2-rc.4_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.4" width="190" height="52"></a>
 </p>
-<p align="center">DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.</p>
+<p align="center"><strong>macOS Apple Silicon</strong> · DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.<br><strong>macOS Intel</strong> · PKG mit dem macOS-Installationsprogramm öffnen. / Open the PKG in macOS Installer.</p>
 <!-- AUTO-DOWNLOADS:END -->
+
+**Intel Mac** · [PKG](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg) · [SHA-256](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg.sha256) · [PKG manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.pkg.manifest.json)
+
+The installer is unsigned. It contains the same ad hoc signed RC4 app as the original Intel disk image. The extracted core started as a regular user with synthetic data. Installation and GUI acceptance of this PKG remain untested. Use an isolated test system without an existing installation. Stop if macOS blocks the installer.
 
 <p align="center"><a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_server_amd64.oci.tar.gz">Debian Server · amd64 · OCI</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SERVER.md">Server guide</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/SHA256SUMS-2">SHA-256</a> · <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json">Manifest</a></p>
 
@@ -107,7 +111,7 @@ The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/
 | **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. The duplicate preview gives each group a distinct checkbox name for assistive technology. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
 | **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. [Security boundaries](docs/security-boundary.md) |
 
-RC4 package checks cover isolated core startup, denied machine handoffs and bundled resources. Full native testing of installation, UI, import, autofill and recovery across all platforms remains outstanding. The [manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) distinguishes the local Intel build from Apple Silicon and Linux builds on GitHub. All four packages use the same RC4 commit.
+RC4 package checks cover isolated core startup, denied machine handoffs and bundled resources. Full native testing of installation, UI, import, autofill and recovery across all platforms remains outstanding. The [original manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) distinguishes the local Intel build from Apple Silicon and Linux builds on GitHub. The Intel PKG uses that same RC4 commit and has its own manifest above.
 
 ## Installation
 

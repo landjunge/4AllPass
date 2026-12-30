@@ -1,0 +1,34 @@
+name: Debian server images
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full main commit to build and verify (40 lowercase hex digits)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build, reload and test the selected Debian server images
+        env:
+          CI_RUNNER_KIND: ${{ runner.environment }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: bash scripts/package-debian-server.sh
+      - name: Preserve the tested archive, checksums and build record
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: 4AllPass-Debian-amd64
+          path: dist/server/
+          if-no-files-found: error
+          compression-level: 0

@@ -84,22 +84,37 @@ class MacPolicy(unittest.TestCase):
         repo = "landjunge/4AllPass"
         assets = []
         release = dict(tag_name=tag, published_at="2026-12-30", draft=False, assets=assets)
-        name = "4AllPass_0.1.2-rc.4_x64.pkg"
-        for filename, digest in {**links.LEGACY_RC4, name: "a"*64}.items():
+        intel = "4AllPass_0.1.2-rc.4_x64.pkg"
+        arm = "4AllPass_0.1.2-rc.4_aarch64.pkg"
+        pins = {intel: "a"*64, arm: "b"*64}
+        for filename, digest in {**pins, arm[:-3]+"dmg": "c"*64, intel[:-3]+"zip": "d"*64}.items():
             assets.append(dict(name=filename, size=1, state="uploaded", digest="sha256:" + digest,
                                browser_download_url=f"https://github.com/{repo}/releases/download/{tag}/{filename}"))
+
         def render():
             return links.render(repo, links.choose([release], repo))
+
         with patch.dict(links.REVIEWED_PKGS, {}, clear=True):
-            self.assertNotIn(".pkg", render()[1])
-        with patch.dict(links.REVIEWED_PKGS, {name: "a"*64}, clear=True):
+            self.assertNotIn("macOS", render()[1])
+        with patch.dict(links.REVIEWED_PKGS, pins, clear=True):
             buttons, html = render()
-            self.assertIn("Intel PKG", html)
-            self.assertIn("Apple Silicon DMG", html)
-            self.assertIn("PKG · 0.1.2-rc.4", buttons[Path("assets/readme/download-macos-intel.svg")])
-            self.assertNotIn("_x64.dmg", html)
-            assets[-1]["digest"] = "sha256:" + "b"*64
-            self.assertNotIn(".pkg", render()[1])
+            for cpu, slug in (("Apple Silicon", "apple-silicon"), ("Intel", "intel")):
+                self.assertIn(f'title="macOS {cpu} PKG', html)
+                self.assertIn(f'alt="Download macOS {cpu} PKG', html)
+                svg = buttons[Path(f"assets/readme/download-macos-{slug}.svg")]
+                self.assertIn(f"macOS {cpu} PKG", svg)
+                self.assertIn(">PKG · 0.1.2-rc.4</text>", svg)
+            self.assertNotIn(".dmg", html)
+            self.assertNotIn(".zip", html)
+            for bad in (dict(size=0), dict(size=-1), dict(state="starter"), dict(digest="sha256:" + pins[intel]),
+                        dict(browser_download_url=assets[0]["browser_download_url"])):
+                with patch.dict(assets[1], bad):
+                    page = render()[1]
+                    self.assertIn(intel, page)
+                    self.assertNotIn("Apple Silicon", page)
+                    self.assertNotIn(".dmg", page)
+            with patch.dict(release, draft=True):
+                self.assertNotIn("macOS", render()[1])
 
     def test_workflows(self):
         root = Path(__file__).resolve().parents[1]

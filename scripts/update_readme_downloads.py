@@ -5,9 +5,9 @@ Every button links straight to the installation file (``browser_download_url``),
 never to a release page, so one click starts the download. Drafts are ignored;
 prereleases count because the products currently ship previews only.
 
-Shared by KiraBridge, ThreadDesk and 4AllPass; the three copies are identical
-(see TOOL_VERSION). Desktop buttons come from the newest unprefixed ``v*``
-release. KiraBridge's Debian server track (``linux-*`` tags) is a second lane
+For 4AllPass, each Mac button requires a published PKG with its reviewed
+filename, tag, digest and public URL. Other desktop buttons come from the
+newest unprefixed v* release. KiraBridge's Debian server track (``linux-*`` tags) is a second lane
 and shows as optional ``Debian Remote``. ``windows-*`` tags stay unused.
 Only the block between the AUTO-DOWNLOADS markers in README.md / README.de.md
 and the generated ``assets/readme/download-<platform>.svg`` buttons are
@@ -34,7 +34,7 @@ import urllib.request
 from html import escape
 from pathlib import Path
 
-TOOL_VERSION = "2.2.0"
+TOOL_VERSION = "2.3.0"
 START, END = "<!-- AUTO-DOWNLOADS:START -->", "<!-- AUTO-DOWNLOADS:END -->"
 BUTTON_DIR = Path("assets/readme")
 API = "https://api.github.com"
@@ -176,13 +176,9 @@ def newest_lane(releases, wanted, required=None):
     return None
 
 
-# Retain the two already published disk images until each CPU has a reviewed PKG.
-# Add new PKG digests only after native checks and an anonymous byte-for-byte readback.
-LEGACY_RC4 = {
-    "4AllPass_0.1.2-rc.4_aarch64.dmg": "74f93ec639e7c9060600095f2695491b8697e6ab8c8ab392f91e22bd64fe5bb9",
-    "4AllPass_0.1.2-rc.4_x64.dmg": "a0814fb2cd356d0df04bb4d8951b04ef08b39ea9a128c8f856e2615f0f13c7d0",
-}
+# Add PKG digests only after native checks and an anonymous byte-for-byte readback.
 REVIEWED_PKGS = {
+    "4AllPass_0.1.2-rc.4_aarch64.pkg": "8aa86861fdd7d3c29b640c87031480dce267c617c1ff306972441c992a8bda27",
     "4AllPass_0.1.2-rc.4_x64.pkg": "e5d2df74108e2109d74a89e9036b1fcdf3f390588f7c3a537a37c801359db02b",
 }
 
@@ -191,18 +187,14 @@ def verified_mac(tag, asset):
     name = asset.get("name", "")
     if not re.fullmatch(r"v[0-9][0-9a-z.-]*", tag):
         return None
-    if name.endswith(".pkg"):
-        digest = REVIEWED_PKGS.get(name)
-    else:
-        digest = LEGACY_RC4.get(name)
+    digest = REVIEWED_PKGS.get(name)
     if not digest or asset.get("digest") != "sha256:" + digest:
         return None
-    if (asset.get("state") != "uploaded" or not asset.get("size")
+    if (asset.get("state") != "uploaded" or type(asset.get("size")) is not int or asset["size"] <= 0
             or asset.get("browser_download_url") != f"https://github.com/landjunge/4AllPass/releases/download/{tag}/{name}"):
         return None
     for arch, label in (("x64", "macOS Intel"), ("aarch64", "macOS Apple Silicon")):
-        ext = "pkg" if name.endswith(".pkg") else "dmg"
-        if name == f"4AllPass_{tag[1:]}_{arch}.{ext}":
+        if name == f"4AllPass_{tag[1:]}_{arch}.pkg":
             return label
     return None
 
@@ -210,8 +202,8 @@ def verified_mac(tag, asset):
 def choose(releases, repo=None):
     """Newest desktop release plus newest linux-* Debian Remote, independently.
 
-    Desktop (unprefixed v*) still offers only that one release: missing
-    platforms stay empty. linux-* is a second track; its Linux installer
+    4AllPass selects reviewed Mac PKGs independently per CPU. Other desktop
+    platforms stay empty if the newest desktop release lacks an installer. linux-* is a second track; its Linux installer
     becomes ``Debian Remote``. windows-* tags never fill a button. A 4AllPass
     AppImage on v* stays ``Linux``.
     """
@@ -226,8 +218,7 @@ def choose(releases, repo=None):
             for asset in release.get("assets", []):
                 tag = release["tag_name"]
                 label = verified_mac(tag, asset)
-                if label and (label not in chosen or (asset["name"].endswith(".pkg")
-                              and chosen[label][1]["name"].endswith(".dmg"))):
+                if label and label not in chosen:
                     chosen[label] = (tag, asset)
     remote = newest_lane(releases, "remote", required="Linux")
     if remote:
@@ -331,7 +322,7 @@ def render(repo, chosen):
         if repo.lower() == "landjunge/4allpass" and label.startswith("macOS "):
             if verified_mac(tag, asset) != label:
                 raise ValueError("Unverified Mac installer")
-            version = Path(asset["name"]).suffix[1:].upper() + " · " + version
+            version = "PKG · " + version
         path = BUTTON_DIR / f"download-{slug(label)}.svg"
         buttons[path] = button_svg(label, version, color)
         url = escape(asset["browser_download_url"], quote=True)
@@ -344,17 +335,9 @@ def render(repo, chosen):
             f'alt="{alt}" width="190" height="52"></a>'
         )
     block = '<p align="center">\n  ' + "\n  &nbsp;\n  ".join(links) + "\n</p>"
-    if repo.lower() == "landjunge/4allpass":
-        formats = [(label, Path(chosen[label][1]["name"]).suffix[1:]) for label in ORDER
-                   if label.startswith("macOS ") and label in chosen]
-        notes = {
-            "dmg": "DMG öffnen und 4AllPass.app nach /Applications kopieren. / Open the DMG and copy 4AllPass.app to /Applications.",
-            "pkg": "PKG mit dem macOS-Installationsprogramm öffnen. / Open the PKG in macOS Installer.",
-        }
-        if formats:
-            block += '\n<p align="center">' + "<br>".join(
-                f"<strong>{label}</strong> · {notes[ext]}" for label, ext in formats
-            ) + "</p>"
+    if repo.lower() == "landjunge/4allpass" and any(k.startswith("macOS ") for k in chosen):
+        block += ('\n<p align="center">PKG mit dem macOS-Installationsprogramm öffnen. '
+                  '/ Open the PKG in macOS Installer.</p>')
     return buttons, block
 
 

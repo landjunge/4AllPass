@@ -5,8 +5,9 @@
 Für die öffentliche Mac-Vorabversion RC4 gelten die Direktdownloads in der
 [deutschen README](../README.de.md). Wähle die passende Prozessorarchitektur
 und vergleiche die SHA-256-Prüfsumme mit dem veröffentlichten Manifest.
-Die beiden bestehenden DMGs sind nicht notarisiert. Wenn macOS die
-Installation blockiert, brich ab. Die Prüfung des Betriebssystems bleibt aktiv.
+Beide PKGs sind unsigniert. Die Apps sind ad hoc signiert und nicht
+notarisiert. Wenn macOS die Installation blockiert, brich ab. Lass die
+Schutzfunktionen des Betriebssystems aktiv.
 
 Das [Terminalskript](../scripts/install.sh) wählt standardmäßig
 `v0.1.2-rc.3`. Auf dem Mac akzeptiert es ausschließlich ein passendes,
@@ -32,8 +33,9 @@ heruntergeladene Skripte und gewählte Version prüfen.
 ## English
 
 Use the [README downloads](../README.md) for the public RC4 preview. Check
-the processor and SHA-256 against the release manifest. Both existing Mac
-disk images lack notarization. Stop if macOS blocks installation.
+the processor and SHA-256 against the matching PKG manifest. Both Mac
+installers are unsigned. The apps have ad hoc signatures and no Apple
+notarization. Stop if macOS blocks installation.
 
 The shell script defaults to `v0.1.2-rc.3`. On Mac it requires Python 3.8+
 and a matching PKG accepted by macOS. A missing package stops the update.

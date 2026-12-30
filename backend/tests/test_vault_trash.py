@@ -392,3 +392,80 @@ async def test_offline_restore_guard_refuses_pre_deletion_copy(client, engine, m
         await verify(conn, current, lambda: clock)
         with pytest.raises(ValueError):
             await verify(conn, old, lambda: clock)
+
+
+async def test_expiry_after_interrupted_metadata_revoke(client, engine, monkeypatch):
+    from app.services import snapshots
+    from tests.security.helpers import DEVICE_A, _cred_b64, _device_envelope, _dke_path
+
+    clock = 1_640_000_000_000
+    monkeypatch.setattr(snapshots, "now_ms", lambda: clock)
+    monkeypatch.setattr(trash, "now_ms", lambda: clock)
+    email, owner = await _signup(client)
+    vid = await _vault(client, owner)
+    url = "/api/v1/vaults/" + vid
+    headers = _auth(owner)
+    entries = [_entry("keep"), _entry("drop")]
+    envelopes = [_master_envelope(), _device_envelope(DEVICE_A)]
+    assert (await _commit(client, owner, vid, entries=entries, envelopes=envelopes,
+                          sealedManifest=_sealed_manifest())).status_code == 200
+    registered = await client.post(url + "/devices", headers=headers,
+                                   json={"deviceId": DEVICE_A, "label": "Phone"})
+    assert registered.status_code == 200
+    login = await client.post("/api/v1/auth/login", headers={"X-Device-Id": DEVICE_A},
+                              json={"email": email, "password": PASSWORD})
+    assert login.status_code == 200
+    phone = {**_auth(login.json()["token"]), "X-Device-Id": DEVICE_A}
+    assert (await client.get(url + "/snapshot", headers=phone)).status_code == 200
+    head = dict(proposal(2, entries, ["drop"]), envelopes=envelopes)
+    assert (await arm(client, owner, vid, head)).status_code == 200
+    before = (await client.get(url + "/snapshot", headers=headers)).json()
+    revoked = await client.delete(url + "/devices/" + DEVICE_A, headers=headers)
+    assert revoked.status_code == 200 and revoked.json()["revokedAt"] is not None
+
+    # An interrupted client never commits the envelope removal. Neither a
+    # normal writer nor a password-confirmed trash request can reattach it.
+    replay = dict(proposal(3, entries, ["drop"]), envelopes=envelopes)
+    for result in (await _commit(client, owner, vid, **replay), await arm(client, owner, vid, replay)):
+        assert result.status_code == 422 and "revoked device" in result.text
+    step = head["expirySteps"][0]
+    manual = {k: v for k, v in before.items() if k != "vaultId"}
+    manual.update(revision=3, expectedRevision=2, entries=entries[:1], sealedManifest=step["successor"])
+    denied = await client.post(f"/api/v1/vault-trash/{vid}/entries", headers=headers, json={
+        "accountPassword": PASSWORD, "ids": step["ids"], "head": manual, "replacements": step["replacements"],
+    })
+    assert denied.status_code == 422 and "revoked device" in denied.text
+    clock += 14 * 86400000
+
+    # Even the worker must fail closed on an altered device envelope.
+    from app.services import expiry
+
+    async def tamper(db, vault, payload, **kwargs):
+        device = next(env for env in payload.envelopes if env.type == "device")
+        device.ciphertext = _master_envelope()["ciphertext"]
+        return await snapshots.commit_snapshot(db, vault, payload, **kwargs)
+
+    with monkeypatch.context() as context:
+        context.setattr(expiry, "commit_snapshot", tamper)
+        async with AsyncSession(engine) as db, db.begin():
+            assert await trash.sweep(db) == 0
+    assert (await client.get(url + "/snapshot", headers=headers)).status_code == 503
+    clock += 300000  # retry interval after a failed transaction
+    async with AsyncSession(engine) as db, db.begin():
+        assert await trash.sweep(db) == 1
+    async with AsyncSession(engine) as db, db.begin():
+        assert await trash.sweep(db) == 0
+    for path in ("/snapshot", "/revisions/1", "/revisions/2", "/revisions/3"):
+        response = await client.get(url + path, headers=headers)
+        assert response.status_code == 200 and response.json()["entries"] == entries[:1]
+        assert (await client.get(url + path, headers=phone)).status_code == 401
+    result = (await client.get(url + "/snapshot", headers=headers)).json()
+    assert result["revision"] == 3 and result["sealedManifest"] == head["expirySteps"][0]["successor"]
+    # The presealed manifest covers the exact envelope set. The separate
+    # device-key endpoint must remain blocked even after the clock advances.
+    assert {e["type"]: e for e in result["envelopes"]} == {e["type"]: e for e in before["envelopes"]}
+    blocked = await client.get(_dke_path(vid, DEVICE_A, _cred_b64(), 3), headers=headers)
+    assert blocked.status_code == 409 and "revoked" in blocked.text
+    fourth = dict(revision=4, entries=entries[:1], sealedManifest=_sealed_manifest())
+    assert (await _commit(client, owner, vid, **fourth, envelopes=envelopes)).status_code == 422
+    assert (await _commit(client, owner, vid, **fourth, envelopes=envelopes[:1])).status_code == 200

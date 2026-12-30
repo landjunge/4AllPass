@@ -91,7 +91,7 @@ def _sealed_manifest_from_storage(value: dict | None) -> WireSealedManifest | No
     return WireSealedManifest.model_validate(value)
 
 
-def snapshot_to_wire(vault_id, snapshot: VaultSnapshot) -> WireVaultSnapshot:
+def _wire_envelopes(snapshot: VaultSnapshot) -> list[WireKeyEnvelope]:
     envelopes: list[WireKeyEnvelope] = []
     for env in snapshot.envelopes:
         kdf = None
@@ -111,6 +111,11 @@ def snapshot_to_wire(vault_id, snapshot: VaultSnapshot) -> WireVaultSnapshot:
                 kdf=kdf,
             )
         )
+    return envelopes
+
+
+def snapshot_to_wire(vault_id, snapshot: VaultSnapshot) -> WireVaultSnapshot:
+    envelopes = _wire_envelopes(snapshot)
     entries = [
         WireEncryptedEntry(
             id=entry.entry_id,
@@ -258,7 +263,8 @@ async def sync_deadlines(db: AsyncSession, vault: Vault, payload: SnapshotCommit
 
 
 async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommit,
-                          *, purged: set[str] | None = None, authorized: bool = False) -> VaultSnapshot:
+                          *, purged: set[str] | None = None, authorized: bool = False,
+                          _expiry_source: VaultSnapshot | None = None) -> VaultSnapshot:
     if payload.crypto_protocol_version not in (1, 2):
         raise HTTPException(status_code=422, detail="unsupported cryptoProtocolVersion")
     if payload.crypto_protocol_version != vault.crypto_protocol_version:
@@ -300,13 +306,20 @@ async def commit_snapshot(db: AsyncSession, vault: Vault, payload: SnapshotCommi
         )
     )
     revoked_ids = set(revoked.scalars().all())
-    if revoked_ids:
-        for env in payload.envelopes:
-            if env.type == "device" and env.device_id in revoked_ids:
-                raise HTTPException(
-                    status_code=422,
-                    detail="snapshot includes envelope for a revoked device",
-                )
+    if any(env.type == "device" and env.device_id in revoked_ids for env in payload.envelopes):
+        # A metadata DELETE can commit before the client removes the envelope.
+        # A presealed expiry manifest authenticates the existing envelope set:
+        # only the offline worker may carry it unchanged from this locked head.
+        # Password-confirmed arm/purge requests also set authorized and must
+        # never inherit this exception. No request field selects the source.
+        unchanged_expiry = (
+            current is not None and _expiry_source is current
+            and payload.crypto_protocol_version == 1 and authorized and bool(purged)
+            and payload.vault_key_version == current.vault_key_version
+            and payload.envelopes == _wire_envelopes(current)
+        )
+        if not unchanged_expiry:
+            raise HTTPException(status_code=422, detail="snapshot includes envelope for a revoked device")
 
     if payload.crypto_protocol_version != 1 and (payload.expiry_steps or payload.carry_expiry):
         raise HTTPException(409, "unsupported expiry protocol")

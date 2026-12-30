@@ -137,7 +137,7 @@ async def advance(db, vault, queue, now):
         expiry_steps=queue.steps[1:],
     )
     await rewrite(db, vault.id, ids, step.replacements)
-    await commit_snapshot(db, vault, head, purged=ids, authorized=True)
+    await commit_snapshot(db, vault, head, purged=ids, authorized=True, _expiry_source=current)
 
 
 async def sweep_entries(db, now):

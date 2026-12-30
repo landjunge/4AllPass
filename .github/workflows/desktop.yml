@@ -15,6 +15,11 @@ on:
         type: choice
         default: all
         options: [all, macOS, macOS-Intel, Windows, Linux]
+      rc4_apple:
+        description: 'Rebuild only the tagged RC4 Apple Silicon source with the current toolchain'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: desktop-installers-${{ inputs.target || 'all' }}
@@ -38,8 +43,12 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           REQUESTED_TARGET: ${{ inputs.target || 'all' }}
+          RC4_APPLE: ${{ inputs.rc4_apple }}
         run: |
           set -eu
+          if [[ "$RC4_APPLE" == true && "$REQUESTED_TARGET" != macOS ]]; then
+            exit 1
+          fi
           python3 scripts/check-release-license.py
           python3 scripts/sync-approved-icons.py --check
           python3 - <<'PY'
@@ -68,6 +77,23 @@ jobs:
       matrix: ${{ fromJSON(needs.gate.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: ${{ inputs.rc4_apple && '0' || '1' }}
+          persist-credentials: false
+      - name: Bind the Apple Silicon rebuild to the published RC4 source
+        if: inputs.rc4_apple
+        env:
+          REQUESTED_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" = refs/heads/main && "$REQUESTED_TARGET" = macOS && "$(uname -m)" = arm64 ]]
+          source_sha=bf7e63e38ae1d8ac3a4a4fb2b49efcdb5a359a03
+          test "$(git rev-parse 'refs/tags/v0.1.2-rc.4^{commit}')" = "$source_sha"
+          git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
+          git checkout --detach "$source_sha"
+          test "$(git rev-parse HEAD)" = "$source_sha"
+          test -z "$(git status --porcelain)"
+          echo "Building $source_sha with workflow $GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
@@ -186,6 +212,14 @@ jobs:
               unset "$v"
             fi
           done
+          if [[ "$RUNNER_OS" == macOS && "$(uname -m)" == arm64 ]]; then
+            # SwiftUI objects use the compiler-rt platform availability helper.
+            # Rust's final link omits Clang's default runtime libraries.
+            runtime="$(xcrun clang -print-resource-dir)/lib/darwin/libclang_rt.osx.a"
+            test -s "$runtime"
+            xcrun nm -arch arm64 -gU "$runtime" | grep ' T ___isPlatformVersionAtLeast$'
+            export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-Clink-arg=$runtime"
+          fi
           if [ "$RUNNER_OS" = macOS ]; then
             npx tauri build --features native-desk --bundles "${{ matrix.bundle }}"
           else

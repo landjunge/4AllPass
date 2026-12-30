@@ -59,9 +59,9 @@ _Aufnahmen aus einem Beispieltresor folgen; keine privaten Tresordaten werden ge
 
 Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. Dieser Entwicklungsstand lässt am lokalen Tresor nur gekoppelte Desktop-Clients zu. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
 
-Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
+Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge/blob/main/README.de.md) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
 
-[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge-Family#readme)
 
 **Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/4AllPass/issues).
 

@@ -45,15 +45,6 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 </p>
 <!-- AUTO-DOWNLOADS:END -->
 
-> **Sicherheitshinweis zu 0.1.2-rc.3 und älteren Vorabversionen:** [Das RC3-Release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
-> schloss den Maschinenzugriff: Jede Anfrage wurde abgelehnt, auch nach „Erlauben“. Betroffen sind 0.1.2-rc.2 und ältere
-> Vorabversionen (v0.1.0, v0.1.1, desktop); dort gab der Maschinenzugriff nach
-> „Erlauben“ das echte gespeicherte Geheimnis als `access_token` an das verbundene
-> Programm weiter. Wer das dort erlaubt hat, sollte aktualisieren und den Zugang
-> beim jeweiligen Anbieter ändern oder widerrufen. Ein Update holt bereits
-> herausgegebene Kopien nicht zurück.
-> [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
->
 > **Security notice for 0.1.2-rc.3 and older previews:** [The RC3 release](https://github.com/landjunge/4AllPass/releases/tag/v0.1.2-rc.3)
 > closed the machine-access path: every request was denied,
 > including after "Allow". 0.1.2-rc.2 and older previews (v0.1.0, v0.1.1, desktop)

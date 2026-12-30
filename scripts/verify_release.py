@@ -6,6 +6,8 @@ import re
 import shutil
 import sys
 
+from package_machine_deny import reusable_startup_evidence
+
 PLATFORMS = {"macOS": ".dmg", "macOS-Intel": ".dmg", "Windows": ".exe", "Linux": ".AppImage"}
 
 
@@ -22,17 +24,72 @@ def check_run(run, repo, commit):
     require(run["head_branch"] == "main")
 
 
-def stage(root, output, commit, tag):
+def check_preview(release, tag):
+    """The exception belongs only to the explicitly authorized RC4 draft."""
+    require(tag == release["tagName"] == "v0.1.2-rc.4")
+    require(release["isDraft"] is True and release["isPrerelease"] is True)
+    for notice in ("macOS: ad hoc, not notarized", "Windows: unsigned", "Gatekeeper", "SmartScreen"):
+        require(notice in release["body"])
+
+
+def check_preview_package(folder, manifest):
+    platform = manifest["platform"]
+    triple, suffix = {
+        "macOS": ("aarch64-apple-darwin", "aarch64.dmg"),
+        "macOS-Intel": ("x86_64-apple-darwin", "x64.dmg"),
+        "Windows": ("x86_64-pc-windows-msvc", "x64-setup.exe"),
+        "Linux": ("x86_64-unknown-linux-gnu", "amd64.AppImage"),
+    }[platform]
+    require(manifest["artifacts"][0]["name"] == f"4AllPass_{manifest['version']}_{suffix}")
+    meta = folder / "dist/release-metadata"
+    report = json.loads((meta / f"package-check-{triple}.json").read_text())
+    preflight = json.loads((meta / f"sidecar-preflight-{triple}.json").read_text())
+    license_digest = hashlib.sha256((Path(__file__).resolve().parents[1] / "LICENSE").read_bytes()).hexdigest()
+    require(manifest["license_sha256"] == license_digest)
+    require(hashlib.sha256((meta / "LICENSE").read_bytes()).hexdigest() == license_digest)
+    require(re.fullmatch(r"[a-f0-9]{64}", report["sidecar_sha256"]))
+    for evidence in (report, preflight):
+        require(evidence["version"] == manifest["version"])
+        require(evidence["source_commit"] == manifest["source_commit"])
+        require(evidence["license_sha256"] == license_digest)
+        require(evidence["uses_personal_vault_or_account"] is False)
+        require(evidence["sidecar_embedded_license"] is True)
+        require(reusable_startup_evidence(evidence, report))
+    require(report["native_ap4_icon"] is True)
+    require(report["third_party_notice_inventory_in_resources"] is True)
+    if platform.startswith("macOS"):
+        require(manifest["mac_approved"] is False and report["signing"] == "ad-hoc")
+        require(report["macos_code_signature_valid"] is True and report["dmg_root_license"] is True)
+        for binary in ("parent", "bundled_core"):
+            policy = report["macos_runtime_policy"][binary]
+            require(policy["signature_valid"] is True and policy["hardened_runtime"] is True)
+            require(policy["three_cs_exceptions_enabled"] is False)
+            require(policy["architecture"] == ("arm64" if platform == "macOS" else "x86_64"))
+    elif platform == "Windows":
+        require(manifest["windows_approved"] is False and report["authenticode_status"] == "NotSigned")
+        require(report["nsis_resources_license"] is True)
+    else:
+        require(report["appimage_resources_license"] is True)
+
+
+def stage(root, output, commit, tag, target="all", *, preview=None):
+    if preview is not None:
+        check_preview(preview, tag)
+    require(target == "all" or target in PLATFORMS)
     files = []
     names = set()
     for platform, extension in PLATFORMS.items():
+        if target != "all" and platform != target:
+            continue
         folder = root / ("4AllPass-" + platform)
         manifest = json.loads((folder / "dist/release-metadata" / ("source-" + platform + ".json")).read_text())
         require(manifest["source_commit"] == commit and manifest["platform"] == platform)
         require(tag == "v" + manifest["version"])
-        if platform.startswith("macOS"):
+        if preview is not None:
+            check_preview_package(folder, manifest)
+        elif platform.startswith("macOS"):
             require(manifest.get("mac_approved") is True)
-        if platform == "Windows":
+        elif platform == "Windows":
             require(manifest.get("windows_approved") is True)
         record, = manifest["artifacts"]
         file, = folder.rglob("*" + extension)
@@ -45,6 +102,7 @@ def stage(root, output, commit, tag):
         require(digest == record["sha256"])
         require(checksum.read_text() == f"{digest}  {file.name}\n")
         files.extend((file, checksum))
+    require(len(files) == (2 * len(PLATFORMS) if target == "all" else 2))
     output.mkdir()
     for file in files:
         shutil.copyfile(file, output / file.name)
@@ -53,7 +111,13 @@ def stage(root, output, commit, tag):
 if __name__ == "__main__":
     if sys.argv[1] == "source":
         check_run(json.load(sys.stdin), sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "preview-draft":
+        check_preview(json.load(sys.stdin), sys.argv[2])
+    elif sys.argv[1] == "preview-rc4":
+        release = json.load(sys.stdin)
+        check_preview(release, sys.argv[3])
+        stage(Path("artifacts"), Path("release"), sys.argv[2], sys.argv[3], sys.argv[4], preview=release)
     elif sys.argv[1] == "stage":
-        stage(Path("artifacts"), Path("release"), sys.argv[2], sys.argv[3])
+        stage(Path("artifacts"), Path("release"), sys.argv[2], sys.argv[3], *sys.argv[4:])
     else:
         raise ValueError("unrecognized verification")

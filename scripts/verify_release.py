@@ -28,8 +28,37 @@ def check_preview(release, tag):
     """The exception belongs only to the explicitly authorized RC4 draft."""
     require(tag == release["tagName"] == "v0.1.2-rc.4")
     require(release["isDraft"] is True and release["isPrerelease"] is True)
+    check_warnings(release["body"])
+
+
+def check_warnings(body):
     for notice in ("macOS: ad hoc, not notarized", "Windows: unsigned", "Gatekeeper", "SmartScreen"):
-        require(notice in release["body"])
+        require(notice in body)
+
+
+# This one rebuild used an updated workflow to check out the original tagged
+# sources. Neither signed releases nor other tags accept this split provenance.
+RC4 = "bf7e63e38ae1d8ac3a4a4fb2b49efcdb5a359a03"
+RC4_APPLE_WORKFLOW = "18652aef18764c7ffe46f3bbb997025082131d34"
+RC4_MANIFEST = "sha256:d250dc2ad7359534db5b59d365cb51cf5a120fcf516c0009e54bfbdf613b5201"
+
+
+def check_apple_source(run, repo, commit):
+    require(repo == "landjunge/4AllPass" and commit == RC4)
+    require(run["id"] == 52706924695)
+    check_run(run, repo, RC4_APPLE_WORKFLOW)
+
+
+def check_apple_destination(release, commit, tag):
+    require(tag == release["tag_name"] == "v0.1.2-rc.4" and release["id"] == 503591062)
+    require(release["target_commitish"] == commit == RC4)
+    require(release["prerelease"] is True and release["draft"] is False)
+    check_warnings(release["body"])
+    assets = {asset["name"]: asset for asset in release["assets"]}
+    require(len(assets) == len(release["assets"]))
+    require(assets.get("release-manifest.json", {}).get("digest") == RC4_MANIFEST)
+    name = "4AllPass_0.1.2-rc.4_aarch64.dmg"
+    require(name not in assets and name + ".sha256" not in assets)
 
 
 def check_preview_package(folder, manifest):
@@ -72,7 +101,10 @@ def check_preview_package(folder, manifest):
         require(report["appimage_resources_license"] is True)
 
 
-def stage(root, output, commit, tag, target="all", *, preview=None):
+def stage(root, output, commit, tag, target="all", *, preview=None, apple=None):
+    if apple is not None:
+        require(preview is None and target == "macOS")
+        check_apple_destination(apple, commit, tag)
     if preview is not None:
         check_preview(preview, tag)
     require(target == "all" or target in PLATFORMS)
@@ -85,7 +117,7 @@ def stage(root, output, commit, tag, target="all", *, preview=None):
         manifest = json.loads((folder / "dist/release-metadata" / ("source-" + platform + ".json")).read_text())
         require(manifest["source_commit"] == commit and manifest["platform"] == platform)
         require(tag == "v" + manifest["version"])
-        if preview is not None:
+        if preview is not None or apple is not None:
             check_preview_package(folder, manifest)
         elif platform.startswith("macOS"):
             require(manifest.get("mac_approved") is True)
@@ -111,6 +143,12 @@ def stage(root, output, commit, tag, target="all", *, preview=None):
 if __name__ == "__main__":
     if sys.argv[1] == "source":
         check_run(json.load(sys.stdin), sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "rc4-apple-source":
+        check_apple_source(json.load(sys.stdin), sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "rc4-apple-destination":
+        check_apple_destination(json.load(sys.stdin), sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "preview-rc4-apple":
+        stage(Path("artifacts"), Path("release"), sys.argv[2], sys.argv[3], sys.argv[4], apple=json.load(sys.stdin))
     elif sys.argv[1] == "preview-draft":
         check_preview(json.load(sys.stdin), sys.argv[2])
     elif sys.argv[1] == "preview-rc4":

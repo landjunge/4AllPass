@@ -35,6 +35,8 @@ _Screenshots from a sample vault will follow; no private vault data is shown._
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
+  <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_aarch64.dmg" title="4AllPass_0.1.2-rc.4_aarch64.dmg herunterladen / download"><img src="assets/readme/download-macos-apple-silicon.svg" alt="Download macOS Apple Silicon 0.1.2-rc.4" width="190" height="52"></a>
+  &nbsp;
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_x64.dmg" title="4AllPass_0.1.2-rc.4_x64.dmg herunterladen / download"><img src="assets/readme/download-macos-intel.svg" alt="Download macOS Intel 0.1.2-rc.4" width="190" height="52"></a>
   &nbsp;
   <a href="https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/4AllPass_0.1.2-rc.4_amd64.AppImage" title="4AllPass_0.1.2-rc.4_amd64.AppImage herunterladen / download"><img src="assets/readme/download-linux.svg" alt="Download Linux 0.1.2-rc.4" width="190" height="52"></a>

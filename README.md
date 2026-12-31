@@ -63,7 +63,8 @@ The PKGs are unsigned. The Intel build ran locally and the Apple Silicon build r
 > are affected; there, after "Allow", machine access passed the actual stored
 > secret to the connected program as `access_token`. If you allowed that, update
 > and change or revoke the credential at its provider. Updating does not recall
-> copies already handed out.
+> copies already handed out. The installers for these older previews have been
+> removed. Their release pages remain for reference.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
 <!-- family-discovery-v1 -->
@@ -73,7 +74,7 @@ The PKGs are unsigned. The Intel build ran locally and the Apple Silicon build r
 
 If you know 1Password or Bitwarden, the starting point is familiar: save passwords and other credentials in a vault and use them when you need them. RC4 requires a paired desktop client for the local vault. Read the security notice above if you used an older preview.
 
-Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is to let you authorize the use of a service for one task without showing the key to the AI. That protected access is not available for production use, and an independent security audit is still pending.
+Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is to let you authorize the use of a service for one task without showing the key to the AI. RC4 includes a first, narrow version on the Mac: you approve single text requests from KirOS. It needs manual setup and is not ready for production use. General access for other programs remains blocked, and an independent security audit is still pending.
 
 [KiraBridge Family overview](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
 
@@ -87,16 +88,20 @@ Together with [KiraBridge](https://github.com/landjunge/KiraBridge), the goal is
 
 ## Features
 
-The optional left and right Showboxes can display separate help campaigns in
-the vault desk. The browser and Mac app use the same player and keep the last
-verified media available during an interrupted update.
+The Mac app has a native SwiftUI interface. The Linux app uses the web interface.
+Differences are noted below. Optional Showboxes on the left and right can each
+display their own help, stories or campaigns.
 
-- **Manage logins.** Save credentials in an encrypted vault and find entries when you need them. Review imported items before committing them.
+- **Manage logins.** Save credentials in an encrypted vault and find entries when you need them. Copy usernames, passwords and one-time codes, and mark favorites.
+- **Import existing logins.** Import files from Bitwarden (JSON), 1Password (JSON or 1PIF), KeePass (XML) or CSV. On the Mac you can also read saved logins from Chrome, Brave, Edge and Firefox. Review the entries before adding them. Export files are unencrypted, so delete them afterwards.
+- **Check API keys.** Check GitHub, OpenAI, OpenRouter and Stripe keys directly with the provider. Each check starts only when you ask for it.
+- **Clean up duplicates.** The web interface suggests duplicates and long-unchanged entries. You choose what to merge or move to trash. The Mac app does not offer this yet.
 - **Use autofill when you choose.** Autofill requires the saved web origin and a matching credential type. Local extensions without desktop pairing are blocked. [Set up autofill](docs/autofill-extension.md)
-- **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. [Recovery](docs/recovery.md)
+- **Back up and recover entries.** Create an encrypted backup and keep recovery material separately. Save a backup before upgrading. You can restore single entries or a whole earlier version. [Recovery](docs/recovery.md)
 - **Choose where data lives.** The vault can stay local. Encrypted sync is optional and needs a separate setup. There is currently no hosted service.
+- **Approve single KirOS requests on the Mac.** 4AllPass shows the exact text, model and maximum cost. After you approve, the app contacts OpenRouter itself, so KirOS never receives the key. TollGate records the cost: free models or at most USD 0.0005 per request. You can also allow one price review per day while the key's entry stays open. This requires a manual setup of KirOS and TollGate. [Setup and limits](protected_executor/KIROS-CLI.md)
 
-On macOS, the desktop app saves encrypted backups and share files under `~/Documents/KiraBridge Family/4AllPass/`. The recovery kit still uses the normal download flow.
+On macOS, the app asks where to save encrypted backups and share files.
 
 ### Preview and existing data
 
@@ -113,8 +118,8 @@ The 0.1.2-rc.4 preview is based on [#354](https://github.com/landjunge/4AllPass/
 | Status | Availability |
 | --- | --- |
 | **Published preview** | The buttons above show available installers by platform. [Releases and checksums](https://github.com/landjunge/4AllPass/releases) |
-| **Development source** | The current desktop source follows the KiraBridge layout and preserves the duplicate preview when you switch languages. The duplicate preview gives each group a distinct checkbox name for assistive technology. A change to the vault requires a fresh check. [UI schema](docs/UI-SCHEMA.md) |
-| **In preparation** | Production protected machine access and protected browser sign-in remain unavailable. [Security boundaries](docs/security-boundary.md) |
+| **Development source** | As of 31 December 2026, the app code on `main` matches RC4. Later changes only affect packaging and documentation. [UI schema](docs/UI-SCHEMA.md) |
+| **In preparation** | General protected machine access and protected browser sign-in remain unavailable. Signed writes to a storage server are off by default, and the app cannot create the signatures yet. [Security boundaries](docs/security-boundary.md) |
 
 RC4 package checks cover isolated core startup, denied machine handoffs and bundled resources. Full native testing of installation, UI, import, autofill and recovery across all platforms remains outstanding. The [original manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) distinguishes the local Intel build from Apple Silicon and Linux builds on GitHub. Both Mac PKGs use that same RC4 commit. Each has a separate manifest linked above.
 
@@ -135,13 +140,13 @@ After a confirmed rotation, the client can resume the remaining device revocatio
 - [Technical documentation](docs/README.md) · [Security reporting](SECURITY.md) · [Report a bug](https://github.com/landjunge/4AllPass/issues)
 - [Technical details and project history](docs/README-REFERENCE-20261130.md#für-entwickler)
 
-### macOS window controls in this source branch
+### macOS window controls
 
-On macOS, the SwiftUI toolbar lets you switch between Vault, Browser, Access and Settings or lock the vault. When space is tight, selecting a login opens its editor in place of the list. Cancel takes you back. The two Showbox buttons control the left and right panels independently. Refresh checks the local service without closing the editor.
+The toolbar lets you switch between Vault, Browser and Access or lock the vault. The gear in the title bar opens Settings, and the globe switches between German and English. Selecting a login opens its editor in place of the list. Cancel takes you back. The two Showbox buttons control the left and right panels independently. Refresh checks the local service without closing the editor.
 
 Select an icon or name in the header to switch apps. On Mac, Launch Services opens the installed app. If switching fails, 4AllPass shows a notice and never retries automatically. Use the magnet in the title bar to move family windows together or independently. Both Showboxes display only public content and can be opened while the vault is locked.
 
-These controls describe the [source tree](docs/UI-SCHEMA.md). Full interactive acceptance of both Mac packages remains outstanding. Some synthetic unlocks took over a minute on the hosted Apple Silicon runner.
+These controls are part of RC4. [UI schema](docs/UI-SCHEMA.md) Full interactive acceptance of both Mac packages remains outstanding. Some synthetic unlocks took over a minute on the hosted Apple Silicon runner.
 
 4AllPass is part of the Netzwerkpunkt tool family. Voice workflows through KiraBridge keep the vault’s existing security boundaries. [Product page](https://4allpass.netzwerkpunkt.de/)
 

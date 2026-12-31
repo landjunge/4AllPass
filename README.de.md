@@ -61,7 +61,8 @@ Die PKGs sind unsigniert. Die Intel-App wurde lokal gebaut, die Apple-Silicon-Ap
 > „Erlauben“ das echte gespeicherte Geheimnis als `access_token` an das verbundene
 > Programm weiter. Wer das dort erlaubt hat, sollte aktualisieren und den Zugang
 > beim jeweiligen Anbieter ändern oder widerrufen. Ein Update holt bereits
-> herausgegebene Kopien nicht zurück.
+> herausgegebene Kopien nicht zurück. Die Installer dieser älteren Vorabversionen
+> sind entfernt. Ihre Release-Seiten bleiben zum Nachlesen bestehen.
 > [Details](docs/release-notes/0.1.2-rc.2-security-notice.md)
 
 <!-- family-discovery-v1 -->
@@ -71,7 +72,7 @@ Die PKGs sind unsigniert. Die Intel-App wurde lokal gebaut, die Apple-Silicon-Ap
 
 Wenn du 1Password oder Bitwarden kennst, kennst du den Ausgangspunkt: Passwörter und andere Zugangsdaten kommen in einen Tresor und sind bei Bedarf griffbereit. RC4 lässt am lokalen Tresor nur gekoppelte Desktop-Clients zu. Falls du eine ältere Vorabversion genutzt hast, lies den Sicherheitshinweis oben.
 
-Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge/blob/main/README.de.md) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. Dieser geschützte Zugriff ist noch nicht für den produktiven Einsatz verfügbar. Eine unabhängige Sicherheitsprüfung steht noch aus.
+Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge/blob/main/README.de.md) sollst du künftig einen Zugang für einen bestimmten Auftrag freigeben können, ohne dass die KI den Schlüssel zu sehen bekommt. RC4 enthält dafür auf dem Mac eine erste, eng begrenzte Fassung: Du gibst einzelne Textaufträge von KirOS frei. Sie muss von Hand eingerichtet werden und ist noch nicht für den produktiven Einsatz gedacht. Der allgemeine Zugriff für andere Programme bleibt gesperrt. Eine unabhängige Sicherheitsprüfung steht noch aus.
 
 [KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge-Family#readme)
 
@@ -85,16 +86,20 @@ Zusammen mit [KiraBridge](https://github.com/landjunge/KiraBridge/blob/main/READ
 
 ## Funktionen
 
-Die optionalen Showboxen links und rechts können unterschiedliche Hilfen am
-Tresor-Schreibtisch anzeigen. Browser und Mac-App verwenden dieselbe Wiedergabe
-und halten die zuletzt geprüften Medien bei einer unterbrochenen Aktualisierung bereit.
+Die Mac-App hat eine native SwiftUI-Oberfläche. Die Linux-App nutzt die Weboberfläche.
+Unterschiede stehen bei den Funktionen. Die optionalen Showboxen links und rechts
+können jeweils eigene Hilfen, Stories oder Kampagnen anzeigen.
 
-- **Anmeldungen verwalten.** Lege Zugangsdaten im verschlüsselten Tresor ab und finde passende Einträge bei Bedarf wieder. Der Browser-Import lässt sich vor der Übernahme prüfen.
+- **Anmeldungen verwalten.** Lege Zugangsdaten im verschlüsselten Tresor ab und finde passende Einträge bei Bedarf wieder. Du kannst Benutzernamen, Passwörter und Einmalcodes kopieren und Favoriten markieren.
+- **Vorhandene Zugänge übernehmen.** Importiere Dateien aus Bitwarden (JSON), 1Password (JSON oder 1PIF), KeePass (XML) oder CSV. Auf dem Mac liest die App auf Wunsch auch gespeicherte Logins aus Chrome, Brave, Edge und Firefox. Du prüfst die Einträge vor der Übernahme. Exportdateien sind unverschlüsselt, lösche sie danach.
+- **API-Schlüssel prüfen.** Prüfe Schlüssel von GitHub, OpenAI, OpenRouter und Stripe direkt beim Anbieter. Jede Prüfung startet nur auf deinen Klick.
+- **Dubletten aufräumen.** Die Weboberfläche schlägt Dubletten und lange unveränderte Einträge vor. Du entscheidest, was zusammengeführt wird oder in den Papierkorb kommt. In der Mac-App fehlt diese Funktion noch.
 - **Autofill bewusst verwenden.** Die gespeicherte Webadresse muss in Protokoll, Host und Port übereinstimmen. Ungekoppelte lokale Erweiterungen bleiben gesperrt. [Autofill einrichten](docs/autofill-extension.md)
-- **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. [Wiederherstellung](docs/recovery.md)
+- **Daten sichern und wiederherstellen.** Lege ein verschlüsseltes Backup an und halte die Wiederherstellungsdaten getrennt bereit. Bewahre vor Aktualisierungen eine Sicherung auf. Einzelne Einträge oder ein ganzer früherer Stand lassen sich zurückholen. [Wiederherstellung](docs/recovery.md)
 - **Speicher selbst wählen.** Der Tresor kann lokal bleiben. Verschlüsselte Synchronisierung ist optional und setzt eine eigene Einrichtung voraus. Ein gehosteter Dienst wird derzeit nicht angeboten.
+- **Einzelne KirOS-Aufträge auf dem Mac freigeben.** 4AllPass zeigt dir den genauen Text, das Modell und die Höchstkosten. Nach deiner Freigabe spricht die App selbst mit OpenRouter, KirOS bekommt den Schlüssel nicht. TollGate verbucht die Kosten: kostenlose Modelle oder höchstens 0,0005 USD pro Auftrag. Auf Wunsch erlaubst du zusätzlich eine Preisprüfung pro Tag, solange der Eintrag des Schlüssels geöffnet bleibt. KirOS und TollGate müssen dafür von Hand eingerichtet werden. [Einrichtung und Grenzen](protected_executor/KIROS-CLI.md)
 
-Unter macOS speichert die Desktop-App verschlüsselte Backups und Freigabedateien in `~/Documents/KiraBridge Family/4AllPass/`. Das Recovery-Kit nutzt weiterhin den normalen Downloadweg.
+Unter macOS fragt die App, wo sie verschlüsselte Backups und Freigabedateien speichern soll.
 
 ### Vorabversion und bestehende Daten
 
@@ -111,8 +116,8 @@ Die Vorabversion 0.1.2-rc.4 basiert auf [#354](https://github.com/landjunge/4All
 | Stand | Verfügbarkeit |
 | --- | --- |
 | **Veröffentlichte Vorabversion** | Die Schaltflächen oben zeigen verfügbare Installer je Plattform. [Releases und Prüfsummen](https://github.com/landjunge/4AllPass/releases) |
-| **Entwicklungsstand** | Der aktuelle Quellstand richtet die Desktop-Ansicht an KiraBridge aus und erhält die Dubletten-Vorschau bei einem Sprachwechsel. In der Dubletten-Vorschau hat jedes Gruppen-Kontrollkästchen einen eindeutigen Namen für Hilfstechnologien. Ändert sich der Tresor, ist eine neue Prüfung nötig. [UI-Schema](docs/UI-SCHEMA.md) |
-| **In Vorbereitung** | Produktiver, geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. [Sicherheitsgrenzen](docs/security-boundary.md) |
+| **Entwicklungsstand** | Stand 31. Dezember 2026 entspricht der App-Code auf `main` der RC4. Spätere Änderungen betreffen nur Paketbau und Dokumentation. [UI-Schema](docs/UI-SCHEMA.md) |
+| **In Vorbereitung** | Allgemeiner geschützter Maschinenzugriff und geschützte Browser-Anmeldung sind weiterhin nicht verfügbar. Signierte Schreibzugriffe auf einen Speicherserver sind standardmäßig aus, und die App kann die Signaturen noch nicht erzeugen. [Sicherheitsgrenzen](docs/security-boundary.md) |
 
 Die RC4-Paketprüfungen umfassen den isolierten Dienststart, die Ablehnung von Maschinenzugriffen und die Paketressourcen. Eine vollständige native Abnahme von Installation, Bedienung, Import, Autofill und Wiederherstellung auf allen Plattformen steht aus. Das [ursprüngliche Manifest](https://github.com/landjunge/4AllPass/releases/download/v0.1.2-rc.4/release-manifest-2.json) weist den lokalen Intel-Bau und die GitHub-Bauten für Apple Silicon und Linux getrennt aus. Die beiden Mac-PKGs verwenden denselben RC4-Quellstand. Für jedes PKG gilt das oben verlinkte eigene Manifest.
 
@@ -133,13 +138,13 @@ Nach einem bestätigten Schlüsselwechsel kann die App den ausstehenden Gerätee
 - [Technischer Einstieg](docs/README.md) · [Sicherheitsprobleme melden](SECURITY.md) · [Fehler melden](https://github.com/landjunge/4AllPass/issues)
 - [Technische Details und Projektverlauf](docs/README-REFERENCE-20261130.md#für-entwickler)
 
-### Fenstersteuerung für macOS in diesem Quellstand
+### Fenstersteuerung für macOS
 
-Auf dem Mac wechselst du über die SwiftUI-Leiste zwischen Tresor, Browser, Zugriff und Einstellungen. Dort kannst du auch den Tresor sperren. Bei wenig Platz öffnet sich der ausgewählte Eintrag anstelle der Liste. Mit „Abbrechen“ kommst du zurück. Die Showboxen links und rechts lassen sich einzeln einblenden. „Aktualisieren“ prüft den lokalen Dienst, ohne das Formular zu schließen.
+Über die Leiste wechselst du zwischen Tresor, Browser und Zugriff. Dort kannst du auch den Tresor sperren. Das Zahnrad in der Titelleiste öffnet die Einstellungen, der Globus wechselt zwischen Deutsch und Englisch. Ein ausgewählter Eintrag öffnet sich anstelle der Liste. Mit „Abbrechen“ kommst du zurück. Die Showboxen links und rechts lassen sich einzeln einblenden. „Aktualisieren“ prüft den lokalen Dienst, ohne das Formular zu schließen.
 
 In der Kopfzeile wechseln Symbol und Name zur jeweiligen App. Auf dem Mac öffnet Launch Services die installierte App. Wenn der Wechsel fehlschlägt, zeigt 4AllPass einen Hinweis und wiederholt den Versuch nicht automatisch. Mit dem Magneten in der Titelleiste bewegst du die Familienfenster gemeinsam oder einzeln. Die beiden Showboxen lassen sich auch bei gesperrtem Tresor einblenden. Sie zeigen ausschließlich öffentliche Inhalte.
 
-Diese Angaben beziehen sich auf den [Quellstand](docs/UI-SCHEMA.md). Die vollständige Bedienprüfung beider Mac-Pakete steht aus. Auf dem Apple-Silicon-Runner dauerte das Entsperren im synthetischen Test teils über eine Minute.
+Diese Bedienung ist Teil von RC4. [UI-Schema](docs/UI-SCHEMA.md) Die vollständige Bedienprüfung beider Mac-Pakete steht aus. Auf dem Apple-Silicon-Runner dauerte das Entsperren im synthetischen Test teils über eine Minute.
 
 4AllPass gehört zur Netzwerkpunkt-Werkzeugfamilie. Sprachsteuerung über KiraBridge ändert die Sicherheitsgrenzen des Tresors nicht. [Produktseite](https://4allpass.netzwerkpunkt.de/)
 
